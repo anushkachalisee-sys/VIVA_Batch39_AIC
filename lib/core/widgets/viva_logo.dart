@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import '../constants/app_assets.dart';
 
 /// Reusable VIVA Logo component.
 /// Uses the official VIVA logo image asset from `assets/images/viva_logo.png`.
 class VivaLogo extends StatelessWidget {
-  static const String assetPath = 'assets/images/logo/soundwave.png';
+  static const String assetPath = AppAssets.soundwaveLogo;
 
   final double? width;
   final double? height;
