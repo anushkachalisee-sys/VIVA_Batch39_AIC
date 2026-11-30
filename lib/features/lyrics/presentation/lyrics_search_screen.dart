@@ -338,13 +338,13 @@ class _LyricsSearchScreenState extends State<LyricsSearchScreen> {
                     // Song Match Card 1: Midnight Dreams
                     _buildSongMatchCard(
                       context,
-                      coverImagePath: 'assets/images/artists/lana_del_rey.jpg',
-                      title: 'Midnight Dreams',
-                      artist: 'Luna Rae',
+                      coverImagePath: AppAssets.lanaDelRey,
+                      title: 'Ultraviolence',
+                      artist: 'Lana Del Rey',
                       matchPercent: '92%',
                       beforeSnippet: '...',
-                      highlightedSnippet: 'dancing in the moonlight',
-                      afterSnippet: '... hearts in the city glow',
+                      highlightedSnippet: 'Jim raised me up ',
+                      afterSnippet: '... but it felt like true love',
                     ),
 
                     const SizedBox(height: 14),
@@ -352,13 +352,13 @@ class _LyricsSearchScreenState extends State<LyricsSearchScreen> {
                     // Song Match Card 2: Afterglow Avenue
                     _buildSongMatchCard(
                       context,
-                      coverImagePath: 'assets/images/artists/the_weekend.jpg',
-                      title: 'Afterglow Avenue',
-                      artist: 'The Wild Hours',
+                      coverImagePath: AppAssets.theWeekend,
+                      title: 'Blinding Lights',
+                      artist: 'The Weekend',
                       matchPercent: '78%',
-                      beforeSnippet: 'We were ',
-                      highlightedSnippet: 'dancing in the moonlight',
-                      afterSnippet: ', chasing the afterglow...',
+                      beforeSnippet: 'I said',
+                      highlightedSnippet: 'ooh, blinded by the lights',
+                      afterSnippet: ', cant sleep without your touch...',
                     ),
 
                     const SizedBox(height: 16),

@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "1009188976708",
+    "project_id": "viva-253ed",
+    "storage_bucket": "viva-253ed.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1009188976708:android:568847caba4740a2be2411",
+        "android_client_info": {
+          "package_name": "com.viva.viva"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1009188976708-7gr2382ali7vj6hfgf7dll4j96jmbv4k.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBe-B9bVHeYGF1CilyMellqRS7lZfsHEXI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1009188976708-7gr2382ali7vj6hfgf7dll4j96jmbv4k.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
