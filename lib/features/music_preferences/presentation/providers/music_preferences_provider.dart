@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:viva/core/constants/app_assets.dart';
 
 /// ViewModel managing state and business logic for the Music Preferences onboarding screen.
 /// Follows Clean Architecture and separation of concerns without backend/Firebase ties.
@@ -46,12 +47,12 @@ class MusicPreferencesProvider extends ChangeNotifier {
   String _artistSearchQuery = '';
   String get artistSearchQuery => _artistSearchQuery;
   final Map<String, String> artistImages = const {
-    'Lana Del Rey': 'assets/images/artists/lana_del_rey.jpg',
-    'Ariana Grande': 'assets/images/artists/ariana_grande.jpg',
-    'Justin Bieber': 'assets/images/artists/justin_bieber.jpg',
-    'Daniel Caesar': 'assets/images/artists/daniel_caesar.jpg',
-    'SZA': 'assets/images/artists/sza.jpg',
-    'The Weekend': 'assets/images/artists/the_weekend.jpg',
+    'Lana Del Rey': AppAssets.lanaDelRey,
+    'Ariana Grande': AppAssets.arianaGrande,
+    'Justin Bieber': AppAssets.justinBieber,
+    'Daniel Caesar': AppAssets.danielCaesar,
+    'SZA': AppAssets.sza,
+    'The Weekend': AppAssets.theWeekend,
   };
 
 

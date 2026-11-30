@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/constants/app_assets.dart';
 import '../../../../core/constants/colors.dart';
 
 /// Header component for VIVA Artist Registration screen.
@@ -95,7 +96,7 @@ class ArtistVivaHeader extends StatelessWidget {
               height: 54,
               width: 90,
               child: Image.asset(
-                'assets/images/logo/soundwave.png',
+                AppAssets.soundwaveLogo,
                 fit: BoxFit.contain,
                 errorBuilder: (context, error, stackTrace) {
                   return const Icon(

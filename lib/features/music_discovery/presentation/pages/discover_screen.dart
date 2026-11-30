@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:viva/core/constants/app_assets.dart';
 import 'package:viva/features/profile/presentation/listener/pages/listener_profile_page.dart';
 import 'package:viva/app/routes/app_routes.dart';
 import 'package:viva/features/profile/presentation/listener/widgets/profile_bottom_navigation.dart';
@@ -216,7 +217,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                           ClipRRect(
                             borderRadius: BorderRadius.circular(14),
                             child: Image.asset(
-                              'assets/images/artists/lana_del_rey.jpg',
+                              AppAssets.lanaDelRey,
                               width: 110,
                               height: 110,
                               fit: BoxFit.cover,
@@ -333,10 +334,10 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                       children: [
                         Expanded(
                           child: _buildMusicCard(
-                            imagePath: 'assets/images/artists/sza.jpg',
-                            title: 'Midnight Dreams',
-                            artistGenre: 'Luna Rae · Dream pop',
-                            description: 'Because you like dream pop',
+                            imagePath: AppAssets.sza,
+                            title: 'Ctrl',
+                            artistGenre: 'SZA · R&B, hip-hop',
+                            description: 'Because you like R&B',
                             isLiked: _isMidnightDreamsLiked,
                             onLikeToggle: () {
                               setState(() {
@@ -348,9 +349,9 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                         const SizedBox(width: 14),
                         Expanded(
                           child: _buildMusicCard(
-                            imagePath: 'assets/images/artists/justin_bieber.jpg',
-                            title: 'Neon Monsoon',
-                            artistGenre: 'Aarya K · Indie electronic',
+                            imagePath: AppAssets.justinBieber,
+                            title: 'Purpose',
+                            artistGenre: 'Justin Bieber · R&B, Dance-Pop',
                             description: 'Inspired by your recent likes',
                             isLiked: _isNeonMonsoonLiked,
                             onLikeToggle: () {
@@ -387,7 +388,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                           // Artist profile image
                           const CircleAvatar(
                             radius: 30,
-                            backgroundImage: AssetImage('assets/images/artists/lana_del_rey.jpg'),
+                            backgroundImage: AssetImage(AppAssets.lanaDelRey),
                           ),
                           const SizedBox(width: 14),
                           // Details
@@ -406,7 +407,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                                 ),
                                 const SizedBox(height: 2),
                                 const Text(
-                                  'Luna Rae',
+                                  'Lana Del Rey',
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontSize: 16,
