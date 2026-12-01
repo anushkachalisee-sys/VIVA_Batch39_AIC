@@ -4,12 +4,15 @@ import '../../features/lyrics/presentation/lyrics_search_screen.dart';
 import '../../features/mood/presentation/pages/mood_selection_page.dart';
 import '../../features/music_discovery/presentation/pages/discover_screen.dart';
 import '../../features/music_discovery/presentation/pages/discover_artists_screen.dart';
+import '../../features/music_discovery/data/models/artist_item.dart';
+import '../../features/artist_profile/presentation/artist_profile_screen.dart';
 import '../../features/authentication/presentation/listener/user_login_page.dart';
 import '../../features/authentication/presentation/password/check_your_inbox_screen.dart';
 import '../../features/authentication/presentation/password/forgot_password_screen.dart';
 import '../../features/artist_profile/presentation/artist_profile_setup_screen.dart';
 import '../../features/profile/presentation/listener/pages/edit_profile_screen.dart';
 import '../../shared/enums/auth_role.dart';
+import '../../core/constants/app_assets.dart';
 
 /// Navigation routes for VIVA.
 class AppRoutes {
@@ -19,6 +22,7 @@ class AppRoutes {
   static const String moodSelection = '/mood-selection';
   static const String discover = '/discover';
   static const String discoverArtists = '/discover-artists';
+  static const String artistProfile = '/artist-profile';
   static const String forgotPassword = '/forgot-password';
   static const String checkYourInbox = '/check-your-inbox';
   static const String artistProfileSetup = '/artist-profile-setup';
@@ -31,6 +35,22 @@ class AppRoutes {
         moodSelection: (context) => const MoodSelectionScreen(),
         discover: (context) => const DiscoverScreen(),
         discoverArtists: (context) => const DiscoverArtistsScreen(),
+        artistProfile: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          if (args is ArtistItem) {
+            return ArtistProfileScreen(artist: args);
+          }
+          return ArtistProfileScreen(
+            artist: ArtistItem(
+              id: '0',
+              name: 'The Weeknd',
+              genre: 'Pop',
+              followerCount: '54.2M followers',
+              imagePath: AppAssets.theWeekend,
+              description: 'Global pop icon.',
+            ),
+          );
+        },
         artistProfileSetup: (context) => const ArtistProfileSetupScreen(),
         editProfile: (context) => const EditProfileScreen(),
         forgotPassword: (context) {

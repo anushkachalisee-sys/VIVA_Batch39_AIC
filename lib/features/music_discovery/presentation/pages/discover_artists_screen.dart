@@ -1,30 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:viva/core/constants/app_assets.dart';
 import 'package:viva/core/constants/colors.dart';
-
-class ArtistItem {
-  final String id;
-  final String name;
-  final String genre;
-  final String followerCount;
-  final String imagePath;
-  final String description;
-  bool isFollowing;
-  bool isFavourite;
-  bool isFeatured;
-
-  ArtistItem({
-    required this.id,
-    required this.name,
-    required this.genre,
-    required this.followerCount,
-    required this.imagePath,
-    required this.description,
-    this.isFollowing = false,
-    this.isFavourite = false,
-    this.isFeatured = false,
-  });
-}
+import 'package:viva/app/routes/app_routes.dart';
+import '../../data/models/artist_item.dart';
 
 class DiscoverArtistsScreen extends StatefulWidget {
   const DiscoverArtistsScreen({super.key});
@@ -178,15 +156,13 @@ class _DiscoverArtistsScreenState extends State<DiscoverArtistsScreen> {
     );
   }
 
-  void _onArtistTap(ArtistItem artist) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Opening profile for ${artist.name} (Artist Profile screen coming in next task)'),
-        backgroundColor: AppColors.surfaceElevated,
-        duration: const Duration(seconds: 1),
-        behavior: SnackBarBehavior.floating,
-      ),
+  void _onArtistTap(ArtistItem artist) async {
+    await Navigator.pushNamed(
+      context,
+      AppRoutes.artistProfile,
+      arguments: artist,
     );
+    setState(() {});
   }
 
   @override
