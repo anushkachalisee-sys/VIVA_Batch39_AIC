@@ -260,6 +260,24 @@ class _DiscoverArtistsScreenState extends State<DiscoverArtistsScreen> {
                           ),
                           child: IconButton(
                             padding: EdgeInsets.zero,
+                            icon: const Icon(Icons.favorite_border, size: 16, color: AppColors.primaryPink),
+                            onPressed: () async {
+                              await Navigator.pushNamed(context, AppRoutes.favouriteArtists);
+                              setState(() {});
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: IconButton(
+                            padding: EdgeInsets.zero,
                             icon: const Icon(Icons.notifications_outlined, size: 16, color: Colors.white),
                             onPressed: () {
                               ScaffoldMessenger.of(context).showSnackBar(
