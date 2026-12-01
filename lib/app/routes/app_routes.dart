@@ -3,6 +3,7 @@ import '../../features/authentication/presentation/artist/artist_login_page.dart
 import '../../features/lyrics/presentation/lyrics_search_screen.dart';
 import '../../features/mood/presentation/pages/mood_selection_page.dart';
 import '../../features/music_discovery/presentation/pages/discover_screen.dart';
+import '../../features/music_discovery/presentation/pages/discover_artists_screen.dart';
 import '../../features/authentication/presentation/listener/user_login_page.dart';
 import '../../features/authentication/presentation/password/check_your_inbox_screen.dart';
 import '../../features/authentication/presentation/password/forgot_password_screen.dart';
@@ -17,6 +18,7 @@ class AppRoutes {
   static const String lyricsSearch = '/lyrics-search';
   static const String moodSelection = '/mood-selection';
   static const String discover = '/discover';
+  static const String discoverArtists = '/discover-artists';
   static const String forgotPassword = '/forgot-password';
   static const String checkYourInbox = '/check-your-inbox';
   static const String artistProfileSetup = '/artist-profile-setup';
@@ -28,6 +30,7 @@ class AppRoutes {
         lyricsSearch: (context) => const LyricsSearchScreen(),
         moodSelection: (context) => const MoodSelectionScreen(),
         discover: (context) => const DiscoverScreen(),
+        discoverArtists: (context) => const DiscoverArtistsScreen(),
         artistProfileSetup: (context) => const ArtistProfileSetupScreen(),
         editProfile: (context) => const EditProfileScreen(),
         forgotPassword: (context) {
