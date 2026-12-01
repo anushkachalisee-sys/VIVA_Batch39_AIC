@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:viva/core/constants/app_assets.dart';
 import 'package:viva/core/constants/colors.dart';/// Lightweight custom painter widget for the Artist Login stage & microphone artwork.
 import 'package:viva/app/theme/app_dimensions.dart';
 import 'package:viva/app/theme/app_text_styles.dart';
@@ -45,10 +46,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   ];
 
   static const List<String> _samplePhotos = [
-    'assets/images/artists/ariana_grande.jpg',
-    'assets/images/artists/lana_del_rey.jpg',
-    'assets/images/artists/sza.jpg',
-    'assets/images/artists/justin_bieber.jpg',
+    AppAssets.arianaGrande,
+    AppAssets.lanaDelRey,
+    AppAssets.sza,
+    AppAssets.justinBieber,
   ];
 
   @override
