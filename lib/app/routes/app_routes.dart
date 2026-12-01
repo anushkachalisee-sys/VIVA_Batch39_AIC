@@ -4,6 +4,7 @@ import '../../features/lyrics/presentation/lyrics_search_screen.dart';
 import '../../features/mood/presentation/pages/mood_selection_page.dart';
 import '../../features/music_discovery/presentation/pages/discover_screen.dart';
 import '../../features/music_discovery/presentation/pages/discover_artists_screen.dart';
+import '../../features/music_discovery/presentation/pages/following_artists_screen.dart';
 import '../../features/music_discovery/data/models/artist_item.dart';
 import '../../features/artist_profile/presentation/artist_profile_screen.dart';
 import '../../features/authentication/presentation/listener/user_login_page.dart';
@@ -23,6 +24,7 @@ class AppRoutes {
   static const String discover = '/discover';
   static const String discoverArtists = '/discover-artists';
   static const String artistProfile = '/artist-profile';
+  static const String followingArtists = '/following-artists';
   static const String forgotPassword = '/forgot-password';
   static const String checkYourInbox = '/check-your-inbox';
   static const String artistProfileSetup = '/artist-profile-setup';
@@ -35,6 +37,7 @@ class AppRoutes {
         moodSelection: (context) => const MoodSelectionScreen(),
         discover: (context) => const DiscoverScreen(),
         discoverArtists: (context) => const DiscoverArtistsScreen(),
+        followingArtists: (context) => const FollowingArtistsScreen(),
         artistProfile: (context) {
           final args = ModalRoute.of(context)?.settings.arguments;
           if (args is ArtistItem) {
