@@ -8,6 +8,7 @@ import '../../features/music_discovery/presentation/pages/following_artists_scre
 import '../../features/music_discovery/presentation/pages/favourite_artists_screen.dart';
 import '../../features/music_discovery/data/models/artist_item.dart';
 import '../../features/artist_profile/presentation/artist_profile_screen.dart';
+import '../../features/artist_profile/presentation/edit_artist_profile_screen.dart';
 import '../../features/authentication/presentation/listener/user_login_page.dart';
 import '../../features/authentication/presentation/password/check_your_inbox_screen.dart';
 import '../../features/authentication/presentation/password/forgot_password_screen.dart';
@@ -27,6 +28,7 @@ class AppRoutes {
   static const String artistProfile = '/artist-profile';
   static const String followingArtists = '/following-artists';
   static const String favouriteArtists = '/favourite-artists';
+  static const String editArtistProfile = '/edit-artist-profile';
   static const String forgotPassword = '/forgot-password';
   static const String checkYourInbox = '/check-your-inbox';
   static const String artistProfileSetup = '/artist-profile-setup';
@@ -41,6 +43,11 @@ class AppRoutes {
         discoverArtists: (context) => const DiscoverArtistsScreen(),
         followingArtists: (context) => const FollowingArtistsScreen(),
         favouriteArtists: (context) => const FavouriteArtistsScreen(),
+        editArtistProfile: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final artist = args is ArtistItem ? args : ArtistRepository.artists.first;
+          return EditArtistProfileScreen(artist: artist);
+        },
         artistProfile: (context) {
           final args = ModalRoute.of(context)?.settings.arguments;
           if (args is ArtistItem) {

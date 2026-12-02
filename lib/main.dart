@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:viva/features/artist_profile/presentation/artist_profile_setup_screen.dart';
+import 'package:viva/features/artist_profile/presentation/edit_artist_profile_screen.dart';
 import 'package:viva/features/authentication/presentation/artist/artist_login_page.dart';
 import 'package:viva/features/authentication/presentation/listener/user_login_page.dart';
 import 'package:viva/features/authentication/presentation/password/forgot_password_screen.dart';
 import 'package:viva/features/music_discovery/presentation/pages/discover_screen.dart';
 import 'package:viva/features/music_discovery/presentation/pages/discover_artists_screen.dart';
+import 'package:viva/features/music_discovery/data/models/artist_item.dart';
 import 'package:viva/features/music_preferences/presentation/music_preferences_screen.dart';
 import 'package:viva/features/profile/presentation/listener/pages/edit_profile_screen.dart';
 import 'package:viva/features/profile/presentation/listener/pages/listener_profile_page.dart';

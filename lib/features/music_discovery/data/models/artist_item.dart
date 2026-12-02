@@ -2,15 +2,15 @@ import 'package:viva/core/constants/app_assets.dart';
 
 class ArtistItem {
   final String id;
-  final String name;
-  final String genre;
+  String name;
+  String genre;
   final String followerCount;
-  final String monthlyListeners;
-  final String location;
-  final String imagePath;
-  final String description;
-  final String biography;
-  final List<String> additionalGenres;
+  String monthlyListeners;
+  String location;
+  String imagePath;
+  String description;
+  String biography;
+  List<String> additionalGenres;
   bool isFollowing;
   bool isFavourite;
   bool isFeatured;

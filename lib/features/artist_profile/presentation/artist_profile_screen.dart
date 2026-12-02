@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:viva/core/constants/colors.dart';
+import 'package:viva/app/routes/app_routes.dart';
 import 'package:viva/features/music_discovery/data/models/artist_item.dart';
 
 class ArtistProfileScreen extends StatefulWidget {
@@ -212,6 +213,28 @@ class _ArtistProfileScreenState extends State<ArtistProfileScreen> {
                                   color: _artist.isFavourite ? AppColors.primaryPink : Colors.white,
                                 ),
                                 onPressed: _toggleFavourite,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.5),
+                                shape: BoxShape.circle,
+                                border: Border.all(color: AppColors.border),
+                              ),
+                              child: IconButton(
+                                padding: EdgeInsets.zero,
+                                icon: const Icon(Icons.edit_outlined, size: 18, color: Colors.white),
+                                onPressed: () async {
+                                  await Navigator.pushNamed(
+                                    context,
+                                    AppRoutes.editArtistProfile,
+                                    arguments: _artist,
+                                  );
+                                  setState(() {});
+                                },
                               ),
                             ),
                             const SizedBox(width: 10),
