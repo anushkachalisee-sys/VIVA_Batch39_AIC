@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../features/artist_profile/presentation/artist_verification_screen.dart';
 import '../../features/artist_dashboard/presentation/create_post_screen.dart';
 import '../../features/authentication/presentation/artist/artist_login_page.dart';
 import '../../features/lyrics/presentation/lyrics_search_screen.dart';
@@ -23,6 +24,7 @@ class AppRoutes {
   static const String artistProfileSetup = '/artist-profile-setup';
   static const String editProfile = '/edit-profile';
   static const String createPost = '/create-post';
+  static const String artistVerification = '/artist-verification';
 
   static Map<String, WidgetBuilder> get routes => {
         userLogin: (context) => const UserLoginPage(),
@@ -33,6 +35,7 @@ class AppRoutes {
         artistProfileSetup: (context) => const ArtistProfileSetupScreen(),
         editProfile: (context) => const EditProfileScreen(),
         createPost: (context) => const CreatePostScreen(),
+        artistVerification: (context) => const ArtistVerificationScreen(),
         forgotPassword: (context) {
           final args = ModalRoute.of(context)?.settings.arguments;
           final role = args is AuthRole ? args : AuthRole.listener;
