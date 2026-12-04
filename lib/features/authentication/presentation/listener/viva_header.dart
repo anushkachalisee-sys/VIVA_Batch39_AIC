@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/constants/app_assets.dart';
 import '../../../../core/constants/colors.dart';
 
 /// Header component for VIVA registration screen.
@@ -62,7 +63,7 @@ class VivaHeader extends StatelessWidget {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(11),
                 child: Image.asset(
-                  'assets/images/logo/soundwave.png',
+                  AppAssets.soundwaveLogo,
                   fit: BoxFit.cover,
                   errorBuilder: (context, error, stackTrace) {
                     return const Center(

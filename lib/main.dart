@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:viva/features/authentication/presentation/password/forgot_password_screen.dart';
+import 'package:viva/features/music_discovery/presentation/pages/discover_screen.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:viva/firebase_options.dart';
 import 'app/routes/app_routes.dart';
 import 'app/theme/app_theme.dart';
 
-void main() {
+void main() async{
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
   runApp(const VivaApp());
 }
 
@@ -19,7 +25,7 @@ class VivaApp extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.dark,
       routes: AppRoutes.routes,
-      home: const ForgotPasswordScreen(),
+      home: const DiscoverScreen(),
     );
   }
 }

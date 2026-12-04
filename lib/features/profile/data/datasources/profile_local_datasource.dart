@@ -1,4 +1,5 @@
 import '../../domain/entities/listener_profile.dart';
+import 'package:viva/core/constants/app_assets.dart';
 
 abstract class ProfileLocalDataSource {
   Future<ListenerProfile> getProfile();
@@ -11,7 +12,7 @@ class ProfileLocalDataSourceImpl implements ProfileLocalDataSource {
       displayName: 'Anushka',
       username: '@anushka',
       bio: 'Music lover • Concert explorer',
-      avatarUrl: 'assets/images/placeholders/avatar.png',
+      avatarUrl: AppAssets.avatarPlaceholder,
       followersCount: '12.8K',
       followingCount: '640',
       matchesPercentage: '86%',
@@ -22,17 +23,17 @@ class ProfileLocalDataSourceImpl implements ProfileLocalDataSource {
         TopArtistEntity(
           name: 'Mira Vale',
           genre: 'Alt pop',
-          imageUrl: 'assets/images/artists/mira_vale.png',
+          imageUrl: AppAssets.miraVale,
         ),
         TopArtistEntity(
           name: 'Nox',
           genre: 'Indie',
-          imageUrl: 'assets/images/artists/nox.png',
+          imageUrl: AppAssets.nox,
         ),
         TopArtistEntity(
           name: 'Luna Rae',
           genre: 'Dream pop',
-          imageUrl: 'assets/images/artists/luna_rae.png',
+          imageUrl: AppAssets.lunaRae,
         ),
       ],
       selectedMoods: ['Chill', 'Happy', 'Late Night'],
@@ -52,7 +53,7 @@ class ProfileLocalDataSourceImpl implements ProfileLocalDataSource {
           day: '18',
           location: 'Oct 18 · Phoenix Marketcity',
           status: 'INTERESTED',
-          imageUrl: 'assets/images/backgrounds/electric_hearts.png',
+          imageUrl: AppAssets.electricHeartsBg,
         ),
       ],
     );
