@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:viva/features/artist_dashboard/presentation/create_post_screen.dart';
 import 'package:viva/firebase_options.dart';
 import 'app/routes/app_routes.dart';
 import 'app/theme/app_theme.dart';
@@ -25,7 +26,7 @@ class VivaApp extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.dark,
       routes: AppRoutes.routes,
-      home: const ArtistVerificationScreen(),
+      home: const CreatePostScreen(),
     );
   }
 }
