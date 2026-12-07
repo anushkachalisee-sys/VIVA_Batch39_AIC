@@ -9,6 +9,8 @@ import '../../features/authentication/presentation/password/forgot_password_scre
 import '../../features/artist_profile/presentation/artist_profile_setup_screen.dart';
 import '../../features/artist_view_profile/presentation/screens/artist_view_profile_screen.dart';
 import '../../features/profile/presentation/listener/pages/edit_profile_screen.dart';
+import '../../features/community/presentation/pages/user_community_page.dart';
+import '../../features/community/presentation/pages/artist_community_page.dart';
 import '../../shared/enums/auth_role.dart';
 
 /// Navigation routes for VIVA.
@@ -23,6 +25,8 @@ class AppRoutes {
   static const String artistProfileSetup = '/artist-profile-setup';
   static const String artistViewProfile = '/artist-view-profile';
   static const String editProfile = '/edit-profile';
+  static const String userCommunity = '/user-community';
+  static const String artistCommunity = '/artist-community';
 
   static Map<String, WidgetBuilder> get routes => {
         userLogin: (context) => const UserLoginPage(),
@@ -33,6 +37,8 @@ class AppRoutes {
         artistProfileSetup: (context) => const ArtistProfileSetupScreen(),
         artistViewProfile: (context) => const ArtistViewProfileScreen(),
         editProfile: (context) => const EditProfileScreen(),
+        userCommunity: (context) => const UserCommunityPage(),
+        artistCommunity: (context) => const ArtistCommunityPage(),
         forgotPassword: (context) {
           final args = ModalRoute.of(context)?.settings.arguments;
           final role = args is AuthRole ? args : AuthRole.listener;
