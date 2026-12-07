@@ -7,6 +7,7 @@ import '../../features/authentication/presentation/listener/user_login_page.dart
 import '../../features/authentication/presentation/password/check_your_inbox_screen.dart';
 import '../../features/authentication/presentation/password/forgot_password_screen.dart';
 import '../../features/artist_profile/presentation/artist_profile_setup_screen.dart';
+import '../../features/artist_view_profile/presentation/screens/artist_view_profile_screen.dart';
 import '../../features/profile/presentation/listener/pages/edit_profile_screen.dart';
 import '../../features/community/presentation/pages/user_community_page.dart';
 import '../../features/community/presentation/pages/artist_community_page.dart';
@@ -22,6 +23,7 @@ class AppRoutes {
   static const String forgotPassword = '/forgot-password';
   static const String checkYourInbox = '/check-your-inbox';
   static const String artistProfileSetup = '/artist-profile-setup';
+  static const String artistViewProfile = '/artist-view-profile';
   static const String editProfile = '/edit-profile';
   static const String userCommunity = '/user-community';
   static const String artistCommunity = '/artist-community';
@@ -33,6 +35,7 @@ class AppRoutes {
         moodSelection: (context) => const MoodSelectionScreen(),
         discover: (context) => const DiscoverScreen(),
         artistProfileSetup: (context) => const ArtistProfileSetupScreen(),
+        artistViewProfile: (context) => const ArtistViewProfileScreen(),
         editProfile: (context) => const EditProfileScreen(),
         userCommunity: (context) => const UserCommunityPage(),
         artistCommunity: (context) => const ArtistCommunityPage(),
