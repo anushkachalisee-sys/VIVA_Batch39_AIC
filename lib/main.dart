@@ -20,6 +20,7 @@ class VivaApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+
       title: 'VIVA – Feel the Music',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
