@@ -4,6 +4,7 @@ import '../../../app/theme/app_text_styles.dart';
 import '../../../core/widgets/custom_text_field.dart';
 import '../../../core/widgets/gradient_button.dart';
 import '../../music_preferences/presentation/widgets/preference_chip.dart';
+import 'package:viva/core/constants/app_assets.dart';
 import 'package:viva/core/constants/colors.dart';/// Lightweight custom painter widget for the Artist Login stage & microphone artwork.
 
 /// Screen for US29: Artist Profile Creation
@@ -52,12 +53,12 @@ class _ArtistProfileSetupScreenState extends State<ArtistProfileSetupScreen> {
   ];
 
   static const List<String> _sampleArtistImages = [
-    'assets/images/artists/ariana_grande.jpg',
-    'assets/images/artists/daniel_caesar.jpg',
-    'assets/images/artists/justin_bieber.jpg',
-    'assets/images/artists/lana_del_rey.jpg',
-    'assets/images/artists/sza.jpg',
-    'assets/images/artists/the_weekend.jpg',
+    AppAssets.arianaGrande,
+    AppAssets.danielCaesar,
+    AppAssets.justinBieber,
+    AppAssets.lanaDelRey,
+    AppAssets.sza,
+    AppAssets.theWeekend,
   ];
 
   @override

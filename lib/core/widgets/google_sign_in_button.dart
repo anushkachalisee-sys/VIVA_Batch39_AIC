@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../constants/app_assets.dart';
 import '../constants/colors.dart';
 
 /// Google Sign-Up Divider & Action Button Widget for VIVA.
@@ -115,7 +116,7 @@ class _GoogleGLogo extends StatelessWidget {
       width: size,
       height: size,
       child: Image.asset(
-        'assets/images/logo/googlelogo.png',
+        AppAssets.googleLogo,
         width: size,
         height: size,
         fit: BoxFit.contain,
