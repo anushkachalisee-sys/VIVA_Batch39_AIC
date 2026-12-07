@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:viva/features/music_discovery/presentation/pages/discover_artists_screen.dart';
 import 'package:viva/features/artist_profile/presentation/artist_profile_setup_screen.dart';
 import 'package:viva/features/artist_view_profile/presentation/screens/artist_view_profile_screen.dart';
 import 'package:viva/features/authentication/presentation/artist/artist_login_page.dart';
@@ -16,6 +17,7 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+
   runApp(const VivaApp());
 }
 
@@ -32,6 +34,7 @@ class VivaApp extends StatelessWidget {
       themeMode: ThemeMode.dark,
       routes: AppRoutes.routes,
       home: const ArtistVerificationScreen(),
+      home: const DiscoverArtistsScreen(),
       home: const ArtistViewProfileScreen(),
     );
   }
