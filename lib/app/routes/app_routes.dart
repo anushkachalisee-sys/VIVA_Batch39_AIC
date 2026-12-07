@@ -13,6 +13,7 @@ import '../../features/authentication/presentation/listener/user_login_page.dart
 import '../../features/authentication/presentation/password/check_your_inbox_screen.dart';
 import '../../features/authentication/presentation/password/forgot_password_screen.dart';
 import '../../features/artist_profile/presentation/artist_profile_setup_screen.dart';
+import '../../features/artist_view_profile/presentation/screens/artist_view_profile_screen.dart';
 import '../../features/profile/presentation/listener/pages/edit_profile_screen.dart';
 import '../../shared/enums/auth_role.dart';
 import '../../core/constants/app_assets.dart';
@@ -32,6 +33,7 @@ class AppRoutes {
   static const String forgotPassword = '/forgot-password';
   static const String checkYourInbox = '/check-your-inbox';
   static const String artistProfileSetup = '/artist-profile-setup';
+  static const String artistViewProfile = '/artist-view-profile';
   static const String editProfile = '/edit-profile';
 
   static Map<String, WidgetBuilder> get routes => {
@@ -65,6 +67,7 @@ class AppRoutes {
           );
         },
         artistProfileSetup: (context) => const ArtistProfileSetupScreen(),
+        artistViewProfile: (context) => const ArtistViewProfileScreen(),
         editProfile: (context) => const EditProfileScreen(),
         forgotPassword: (context) {
           final args = ModalRoute.of(context)?.settings.arguments;
