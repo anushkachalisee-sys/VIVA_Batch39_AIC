@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:viva/core/constants/app_assets.dart';
 import 'package:viva/features/profile/presentation/listener/pages/listener_profile_page.dart';
+import 'package:viva/features/community/presentation/pages/user_community_page.dart';
 import 'package:viva/app/routes/app_routes.dart';
 import 'package:viva/features/profile/presentation/listener/widgets/profile_bottom_navigation.dart';
 
@@ -35,8 +36,9 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
         const SnackBar(content: Text('Events screen tapped'), duration: Duration(seconds: 1)),
       );
     } else if (index == 3) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Community screen tapped'), duration: Duration(seconds: 1)),
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const UserCommunityPage()),
       );
     } else if (index == 4) {
       Navigator.pushReplacement(
