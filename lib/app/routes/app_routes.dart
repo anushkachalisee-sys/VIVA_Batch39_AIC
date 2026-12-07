@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../features/artist_profile/presentation/artist_verification_screen.dart';
+import '../../features/artist_dashboard/presentation/create_post_screen.dart';
 import '../../features/authentication/presentation/artist/artist_login_page.dart';
 import '../../features/lyrics/presentation/lyrics_search_screen.dart';
 import '../../features/mood/presentation/pages/mood_selection_page.dart';
@@ -37,6 +39,8 @@ class AppRoutes {
   static const String artistProfileSetup = '/artist-profile-setup';
   static const String artistViewProfile = '/artist-view-profile';
   static const String editProfile = '/edit-profile';
+  static const String createPost = '/create-post';
+  static const String artistVerification = '/artist-verification';
   static const String userCommunity = '/user-community';
   static const String artistCommunity = '/artist-community';
 
@@ -73,6 +77,8 @@ class AppRoutes {
         artistProfileSetup: (context) => const ArtistProfileSetupScreen(),
         artistViewProfile: (context) => const ArtistViewProfileScreen(),
         editProfile: (context) => const EditProfileScreen(),
+        createPost: (context) => const CreatePostScreen(),
+        artistVerification: (context) => const ArtistVerificationScreen(),
         userCommunity: (context) => const UserCommunityPage(),
         artistCommunity: (context) => const ArtistCommunityPage(),
         forgotPassword: (context) {
