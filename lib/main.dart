@@ -1,16 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:viva/features/music_discovery/presentation/pages/discover_artists_screen.dart';
-import 'package:viva/features/artist_profile/presentation/artist_profile_setup_screen.dart';
-import 'package:viva/features/artist_view_profile/presentation/screens/artist_view_profile_screen.dart';
-import 'package:viva/features/authentication/presentation/artist/artist_login_page.dart';
-import 'package:viva/features/authentication/presentation/listener/user_login_page.dart';
-import 'package:viva/features/authentication/presentation/password/forgot_password_screen.dart';
-import 'package:viva/features/music_discovery/presentation/pages/discover_screen.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:viva/features/music_preferences/presentation/music_preferences_screen.dart';
+import 'package:viva/features/search/presentation/search_screen.dart';
 import 'package:viva/firebase_options.dart';
 import 'app/routes/app_routes.dart';
 import 'app/theme/app_theme.dart';
-import 'features/artist_profile/presentation/artist_verification_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -33,7 +27,7 @@ class VivaApp extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.dark,
       routes: AppRoutes.routes,
-      home: const ArtistViewProfileScreen(),
+      home: const MusicPreferencesScreen(),
     );
   }
 }
