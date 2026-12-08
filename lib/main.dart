@@ -1,18 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:viva/features/music_preferences/presentation/music_preferences_screen.dart';
-import 'package:viva/features/search/presentation/search_screen.dart';
-import 'package:viva/firebase_options.dart';
+import 'package:provider/provider.dart';
 import 'app/routes/app_routes.dart';
 import 'app/theme/app_theme.dart';
+import 'core/di/dependency_injection.dart';
+import 'features/authentication/presentation/providers/auth_provider.dart';
+import 'features/authentication/presentation/listener/user_login_page.dart';
+import 'firebase_options.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
-  runApp(const VivaApp());
+  runApp(
+    ChangeNotifierProvider<AuthProvider>.value(
+      value: DependencyInjection.authProvider,
+      child: const VivaApp(),
+    ),
+  );
 }
 
 class VivaApp extends StatelessWidget {
@@ -27,7 +35,7 @@ class VivaApp extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.dark,
       routes: AppRoutes.routes,
-      home: const MusicPreferencesScreen(),
+      home: const UserLoginPage(),
     );
   }
 }

@@ -1,28 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../../../app/routes/app_routes.dart';
 import '../../../../core/constants/colors.dart';
 import '../../../../core/widgets/custom_dropdown_field.dart';
 import '../../../../core/widgets/custom_text_field.dart';
 import '../../../../core/widgets/gradient_button.dart';
+import '../../../../shared/enums/auth_role.dart';
+import '../providers/auth_provider.dart';
 import 'artist_terms_checkbox_widget.dart';
 import 'artist_viva_header.dart';
 
 /// Artist Registration Screen for VIVA - Feel the Music.
-///
-/// Features:
-/// - Dark music app aesthetic (#0D0D1B background, purple/pink gradients, cyan accents)
-/// - Top header with VIVA branding, "FOR ARTISTS" badge, heading & soundwave visual asset
-/// - Artist Name / Stage Name, Official Email Address, Password, Confirm Password fields
-/// - Music Genre & Artist Type side-by-side dropdown fields
-/// - Optional Short Bio multiline field with character count
-/// - Interactive Terms of Service & Artist Guidelines agreement checkbox
-/// - Full-width "Create Artist Account →" gradient button with local validation
-/// - Artist profile verification informational notice
-/// - "Already have an artist account? Log In" bottom navigation link
 class ArtistRegistrationScreen extends StatefulWidget {
   const ArtistRegistrationScreen({super.key});
 
   @override
-  State<ArtistRegistrationScreen> createState() => _ArtistRegistrationScreenState();
+  State<ArtistRegistrationScreen> createState() =>
+      _ArtistRegistrationScreenState();
 }
 
 class _ArtistRegistrationScreenState extends State<ArtistRegistrationScreen> {
@@ -32,7 +27,8 @@ class _ArtistRegistrationScreenState extends State<ArtistRegistrationScreen> {
   final TextEditingController _artistNameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
-  final TextEditingController _confirmPasswordController = TextEditingController();
+  final TextEditingController _confirmPasswordController =
+      TextEditingController();
   final TextEditingController _bioController = TextEditingController();
 
   // Selected Dropdown values
@@ -85,106 +81,92 @@ class _ArtistRegistrationScreenState extends State<ArtistRegistrationScreen> {
     super.dispose();
   }
 
-  /// Validates and submits the Artist Registration form locally.
-  void _handleArtistRegistration() {
+  /// Validates and submits the Artist Registration form.
+  Future<void> _handleArtistRegistration() async {
     final isFormValid = _formKey.currentState?.validate() ?? false;
     final isGenreValid = _selectedGenre != null && _selectedGenre!.isNotEmpty;
-    final isArtistTypeValid = _selectedArtistType != null && _selectedArtistType!.isNotEmpty;
+    final isArtistTypeValid =
+        _selectedArtistType != null && _selectedArtistType!.isNotEmpty;
 
     setState(() {
       _showTermsError = !_agreeToTerms;
     });
 
     if (isFormValid && isGenreValid && isArtistTypeValid && _agreeToTerms) {
-      // Dismiss soft keyboard
       FocusScope.of(context).unfocus();
 
-      // Show Success SnackBar
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Row(
-            children: const [
-              Icon(Icons.check_circle_rounded, color: AppColors.cyanAccent),
-              SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Artist registration form completed successfully!',
-                  style: TextStyle(
-                    color: AppColors.primaryText,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          backgroundColor: AppColors.secondaryBackground,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: const BorderSide(color: AppColors.purpleAccent, width: 1.2),
-          ),
-          duration: const Duration(seconds: 4),
-        ),
+      final authProvider = context.read<AuthProvider>();
+      final artistName = _artistNameController.text.trim();
+      final email = _emailController.text.trim();
+      final password = _passwordController.text;
+      final bio = _bioController.text.trim();
+
+      final success = await authProvider.register(
+        email: email,
+        password: password,
+        displayName: artistName,
+        role: AuthRole.artist,
+        bio: bio,
+        genre: _selectedGenre,
+        artistType: _selectedArtistType,
       );
+
+      if (!mounted) return;
+
+      if (success) {
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          AppRoutes.checkYourInbox,
+          (route) => false,
+          arguments: {'role': AuthRole.artist, 'email': email},
+        );
+      } else {
+        if (authProvider.errorMessage != null) {
+          _showErrorSnackBar(authProvider.errorMessage!);
+        }
+      }
     } else {
-      // Show Validation Error SnackBar
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Row(
-            children: const [
-              Icon(Icons.error_outline_rounded, color: AppColors.errorText),
-              SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Please fix the highlighted errors before proceeding.',
-                  style: TextStyle(
-                    color: AppColors.primaryText,
-                    fontWeight: FontWeight.w500,
-                    fontSize: 14,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          backgroundColor: AppColors.secondaryBackground,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: const BorderSide(color: AppColors.errorText, width: 1.2),
-          ),
-          duration: const Duration(seconds: 3),
-        ),
+      _showErrorSnackBar(
+        'Please fix the highlighted errors before proceeding.',
       );
     }
   }
 
-  void _showArtistLoginSnackBar() {
+  void _showErrorSnackBar(String message) {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: const Text(
-          'Artist Login page coming soon.',
-          style: TextStyle(
-            color: AppColors.primaryText,
-            fontSize: 14,
-          ),
+        content: Row(
+          children: [
+            const Icon(Icons.error_outline_rounded, color: AppColors.errorText),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                message,
+                style: const TextStyle(
+                  color: AppColors.primaryText,
+                  fontWeight: FontWeight.w500,
+                  fontSize: 14,
+                ),
+              ),
+            ),
+          ],
         ),
         backgroundColor: AppColors.secondaryBackground,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: AppColors.inputBorder),
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: AppColors.errorText, width: 1.2),
         ),
-        duration: const Duration(seconds: 2),
+        duration: const Duration(seconds: 4),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final authProvider = context.watch<AuthProvider>();
+
     return Scaffold(
       backgroundColor: AppColors.mainBackground,
       body: Stack(
@@ -229,22 +211,23 @@ class _ArtistRegistrationScreenState extends State<ArtistRegistrationScreen> {
           SafeArea(
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 24.0,
+                vertical: 20.0,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // 1. Header: VIVA Logo, FOR ARTISTS Badge, Heading, Subtitle & Soundwave
                   const ArtistVivaHeader(),
 
                   const SizedBox(height: 28),
 
-                  // 2. Artist Registration Form Fields
                   Form(
                     key: _formKey,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // A. Artist Name / Stage Name
+                        // Artist Name / Stage Name
                         CustomTextField(
                           labelText: 'Artist Name / Stage Name',
                           hintText: 'What should your fans call you?',
@@ -265,7 +248,7 @@ class _ArtistRegistrationScreenState extends State<ArtistRegistrationScreen> {
 
                         const SizedBox(height: 12),
 
-                        // B. Official Email Address
+                        // Official Email Address
                         CustomTextField(
                           labelText: 'Official Email Address',
                           hintText: 'you@yourmusic.com',
@@ -293,7 +276,7 @@ class _ArtistRegistrationScreenState extends State<ArtistRegistrationScreen> {
 
                         const SizedBox(height: 12),
 
-                        // C. Password
+                        // Password
                         CustomTextField(
                           labelText: 'Password',
                           hintText: 'Create a strong password',
@@ -332,7 +315,7 @@ class _ArtistRegistrationScreenState extends State<ArtistRegistrationScreen> {
 
                         const SizedBox(height: 12),
 
-                        // D. Confirm Password
+                        // Confirm Password
                         CustomTextField(
                           labelText: 'Confirm Password',
                           hintText: 'Re-enter your password',
@@ -354,7 +337,8 @@ class _ArtistRegistrationScreenState extends State<ArtistRegistrationScreen> {
                             ),
                             onPressed: () {
                               setState(() {
-                                _obscureConfirmPassword = !_obscureConfirmPassword;
+                                _obscureConfirmPassword =
+                                    !_obscureConfirmPassword;
                               });
                             },
                           ),
@@ -371,14 +355,13 @@ class _ArtistRegistrationScreenState extends State<ArtistRegistrationScreen> {
 
                         const SizedBox(height: 12),
 
-                        // E & F. Side-by-side Dropdowns: Music Genre & Artist Type
+                        // Side-by-side Dropdowns: Music Genre & Artist Type
                         LayoutBuilder(
                           builder: (context, constraints) {
                             if (constraints.maxWidth > 320) {
                               return Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  // E. Music Genre Dropdown
                                   Expanded(
                                     child: CustomDropdownField(
                                       label: 'Music Genre',
@@ -399,7 +382,6 @@ class _ArtistRegistrationScreenState extends State<ArtistRegistrationScreen> {
                                     ),
                                   ),
                                   const SizedBox(width: 12),
-                                  // F. Artist Type Dropdown
                                   Expanded(
                                     child: CustomDropdownField(
                                       label: 'Artist Type',
@@ -422,7 +404,6 @@ class _ArtistRegistrationScreenState extends State<ArtistRegistrationScreen> {
                                 ],
                               );
                             } else {
-                              // Stack vertically for very small devices
                               return Column(
                                 children: [
                                   CustomDropdownField(
@@ -468,7 +449,7 @@ class _ArtistRegistrationScreenState extends State<ArtistRegistrationScreen> {
 
                         const SizedBox(height: 12),
 
-                        // G. Short Bio (Optional)
+                        // Short Bio
                         CustomTextField(
                           labelText: 'Short Bio (optional)',
                           hintText: 'Tell us a little about your sound...',
@@ -486,7 +467,7 @@ class _ArtistRegistrationScreenState extends State<ArtistRegistrationScreen> {
 
                         const SizedBox(height: 16),
 
-                        // H. Terms of Service and Artist Guidelines Checkbox
+                        // Terms Checkbox
                         ArtistTermsCheckboxWidget(
                           value: _agreeToTerms,
                           showError: _showTermsError,
@@ -502,15 +483,13 @@ class _ArtistRegistrationScreenState extends State<ArtistRegistrationScreen> {
 
                         const SizedBox(height: 20),
 
-                        // I. Create Account Button
+                        // Create Account Button
                         GradientButton(
                           text: 'CREATE ACCOUNT',
                           gradient: const LinearGradient(
-                            colors: [
-                              AppColors.cyanAccent,
-                              Color(0xFF0096C7),
-                            ],
+                            colors: [AppColors.cyanAccent, Color(0xFF0096C7)],
                           ),
+                          isLoading: authProvider.isLoading,
                           onPressed: _handleArtistRegistration,
                         ),
                       ],
@@ -519,7 +498,6 @@ class _ArtistRegistrationScreenState extends State<ArtistRegistrationScreen> {
 
                   const SizedBox(height: 14),
 
-                  // 3. Artist Verification Information Text
                   const Text(
                     'Your artist profile may require verification before publication.',
                     textAlign: TextAlign.center,
@@ -533,7 +511,7 @@ class _ArtistRegistrationScreenState extends State<ArtistRegistrationScreen> {
 
                   const SizedBox(height: 22),
 
-                  // 4. Artist Login Navigation ("Already have an account? Sign In")
+                  // Navigation Link: Already have an account? Sign In
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -545,7 +523,12 @@ class _ArtistRegistrationScreenState extends State<ArtistRegistrationScreen> {
                         ),
                       ),
                       GestureDetector(
-                        onTap: _showArtistLoginSnackBar,
+                        onTap: () {
+                          Navigator.pushReplacementNamed(
+                            context,
+                            AppRoutes.artistLogin,
+                          );
+                        },
                         child: const Text(
                           'Sign In',
                           style: TextStyle(
@@ -560,15 +543,14 @@ class _ArtistRegistrationScreenState extends State<ArtistRegistrationScreen> {
 
                   const SizedBox(height: 18),
 
-                  // 5. Toggle switch back to Listener Registration
+                  // Navigation Link: Register as a Listener instead
                   Center(
                     child: TextButton.icon(
                       onPressed: () {
-                        if (Navigator.of(context).canPop()) {
-                          Navigator.of(context).pop();
-                        } else {
-                          Navigator.of(context).pushReplacementNamed('/');
-                        }
+                        Navigator.pushReplacementNamed(
+                          context,
+                          AppRoutes.registration,
+                        );
                       },
                       icon: const Icon(
                         Icons.headphones_rounded,

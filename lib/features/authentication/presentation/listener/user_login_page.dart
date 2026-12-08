@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:viva/core/constants/colors.dart';
+
 import '../../../../app/routes/app_routes.dart';
 import '../../../../core/constants/app_assets.dart';
-import 'package:viva/core/constants/colors.dart';
 import '../../../../core/widgets/custom_text_field.dart';
 import '../../../../core/widgets/gradient_button.dart';
 import '../../../../shared/enums/auth_role.dart';
+import '../providers/auth_provider.dart';
 
 /// Screen 1: VIVA User Login Screen
 class UserLoginPage extends StatefulWidget {
@@ -20,7 +23,6 @@ class _UserLoginPageState extends State<UserLoginPage> {
   final _passwordController = TextEditingController();
 
   bool _obscurePassword = true;
-  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -29,21 +31,37 @@ class _UserLoginPageState extends State<UserLoginPage> {
     super.dispose();
   }
 
-  void _handleLogin() {
+  Future<void> _handleLogin() async {
+    FocusScope.of(context).unfocus();
+
     if (_formKey.currentState!.validate()) {
-      setState(() {
-        _isLoading = true;
-      });
+      final authProvider = context.read<AuthProvider>();
+      final email = _emailController.text.trim();
+      final password = _passwordController.text;
 
-      // Temporary frontend-only simulated login
-      Future.delayed(const Duration(seconds: 1), () {
-        if (!mounted) return;
-        setState(() {
-          _isLoading = false;
-        });
+      final success = await authProvider.login(
+        email: email,
+        password: password,
+        expectedRole: AuthRole.listener,
+      );
 
-        Navigator.pushReplacementNamed(context, AppRoutes.lyricsSearch);
-      });
+      if (!mounted) return;
+
+      if (success) {
+        if (authProvider.isVerificationPending) {
+          Navigator.pushNamed(
+            context,
+            AppRoutes.checkYourInbox,
+            arguments: {'role': AuthRole.listener, 'email': email},
+          );
+        } else {
+          Navigator.pushReplacementNamed(context, AppRoutes.lyricsSearch);
+        }
+      } else {
+        if (authProvider.errorMessage != null) {
+          _showPlaceholderMessage(authProvider.errorMessage!);
+        }
+      }
     }
   }
 
@@ -68,18 +86,20 @@ class _UserLoginPageState extends State<UserLoginPage> {
   Widget build(BuildContext context) {
     final mediaQuery = MediaQuery.of(context);
     final screenHeight = mediaQuery.size.height;
+    final authProvider = context.watch<AuthProvider>();
 
     return Scaffold(
       backgroundColor: AppColors.background,
       body: Container(
         height: screenHeight,
-        decoration: const BoxDecoration(
-          color: AppColors.background,
-        ),
+        decoration: const BoxDecoration(color: AppColors.background),
         child: SafeArea(
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 24.0,
+              vertical: 16.0,
+            ),
             child: Form(
               key: _formKey,
               child: Column(
@@ -118,7 +138,9 @@ class _UserLoginPageState extends State<UserLoginPage> {
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.primaryPurple.withValues(alpha: 0.15),
+                            color: AppColors.primaryPurple.withValues(
+                              alpha: 0.15,
+                            ),
                             blurRadius: 24,
                             spreadRadius: 2,
                           ),
@@ -255,7 +277,7 @@ class _UserLoginPageState extends State<UserLoginPage> {
                   GradientButton(
                     text: 'Log In',
                     icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                    isLoading: _isLoading,
+                    isLoading: authProvider.isLoading,
                     onPressed: _handleLogin,
                   ),
 
@@ -265,10 +287,7 @@ class _UserLoginPageState extends State<UserLoginPage> {
                   Row(
                     children: const [
                       Expanded(
-                        child: Divider(
-                          color: AppColors.border,
-                          thickness: 1,
-                        ),
+                        child: Divider(color: AppColors.border, thickness: 1),
                       ),
                       Padding(
                         padding: EdgeInsets.symmetric(horizontal: 16.0),
@@ -281,10 +300,7 @@ class _UserLoginPageState extends State<UserLoginPage> {
                         ),
                       ),
                       Expanded(
-                        child: Divider(
-                          color: AppColors.border,
-                          thickness: 1,
-                        ),
+                        child: Divider(color: AppColors.border, thickness: 1),
                       ),
                     ],
                   ),
@@ -364,8 +380,9 @@ class _UserLoginPageState extends State<UserLoginPage> {
                             ),
                             GestureDetector(
                               onTap: () {
-                                _showPlaceholderMessage(
-                                  'Sign Up feature coming soon.',
+                                Navigator.pushNamed(
+                                  context,
+                                  AppRoutes.registration,
                                 );
                               },
                               child: const Text(
