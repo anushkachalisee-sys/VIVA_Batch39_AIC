@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
+import 'package:viva/features/artist_profile/presentation/artist_verification_screen.dart';
 import 'app/routes/app_routes.dart';
 import 'app/theme/app_theme.dart';
 import 'core/di/dependency_injection.dart';
 import 'features/authentication/presentation/providers/auth_provider.dart';
-import 'features/authentication/presentation/listener/user_login_page.dart';
+import 'features/music_preferences/domain/repositories/music_preference_repository.dart';
 import 'firebase_options.dart';
 
 void main() async {
@@ -16,8 +17,15 @@ void main() async {
   );
 
   runApp(
-    ChangeNotifierProvider<AuthProvider>.value(
-      value: DependencyInjection.authProvider,
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<AuthProvider>.value(
+          value: DependencyInjection.authProvider,
+        ),
+        Provider<MusicPreferenceRepository>.value(
+          value: DependencyInjection.musicPreferenceRepository,
+        ),
+      ],
       child: const VivaApp(),
     ),
   );
@@ -35,7 +43,7 @@ class VivaApp extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.dark,
       routes: AppRoutes.routes,
-      home: const UserLoginPage(),
+      home: const ArtistVerificationScreen(),
     );
   }
 }

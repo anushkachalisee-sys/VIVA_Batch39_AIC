@@ -1,11 +1,14 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../../../../core/errors/failures.dart';
 import '../models/music_preference_model.dart';
 
 /// Exception thrown when a Firestore or authentication check fails for music preferences.
-class MusicPreferenceDataException implements Exception {
+class MusicPreferenceDataException implements Failure {
+  @override
   final String message;
+  @override
   final String? code;
 
   const MusicPreferenceDataException(this.message, {this.code});

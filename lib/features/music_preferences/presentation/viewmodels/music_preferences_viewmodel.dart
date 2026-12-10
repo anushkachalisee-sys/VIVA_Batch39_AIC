@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:viva/core/constants/app_assets.dart';
+import 'package:viva/core/errors/error_message_mapper.dart';
 import '../../domain/entities/music_preference_entity.dart';
 import '../../domain/repositories/music_preference_repository.dart';
 
@@ -406,11 +407,6 @@ class MusicPreferencesViewModel extends ChangeNotifier {
   }
 
   String _formatErrorMessage(Object error) {
-    final raw = error.toString();
-    const exceptionPrefix = 'Exception: ';
-    if (raw.startsWith(exceptionPrefix)) {
-      return raw.substring(exceptionPrefix.length);
-    }
-    return raw;
+    return ErrorMessageMapper.map(error);
   }
 }

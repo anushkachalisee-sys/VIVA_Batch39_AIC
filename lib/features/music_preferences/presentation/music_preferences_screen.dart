@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:viva/core/constants/colors.dart';
+import 'package:viva/core/utils/app_notifications.dart';
+import '../../../app/routes/app_routes.dart';
 import '../../../app/theme/app_dimensions.dart';
-import '../data/datasources/music_preference_firestore_datasource.dart';
-import '../data/repositories/music_preference_repository_impl.dart';
+import '../../../core/di/dependency_injection.dart';
+import '../../authentication/presentation/providers/auth_provider.dart';
+import '../domain/repositories/music_preference_repository.dart';
+import 'music_preferences_navigation.dart';
 import 'viewmodels/music_preferences_viewmodel.dart';
 import 'widgets/artist_selection_selection.dart';
 import 'widgets/preference_bottom_bar.dart';
@@ -21,10 +25,8 @@ class MusicPreferencesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider<MusicPreferencesViewModel>(
-      create: (_) => MusicPreferencesViewModel(
-        repository: MusicPreferenceRepositoryImpl(
-          remoteDataSource: MusicPreferenceFirestoreDataSourceImpl(),
-        ),
+      create: (context) => DependencyInjection.createMusicPreferencesViewModel(
+        repository: readOptionalProvider<MusicPreferenceRepository>(context),
       ),
       child: const _MusicPreferencesView(),
     );
@@ -40,6 +42,7 @@ class _MusicPreferencesView extends StatefulWidget {
 
 class _MusicPreferencesViewState extends State<_MusicPreferencesView> {
   late final TextEditingController _searchController;
+  bool _isSubmitting = false;
 
   @override
   void initState() {
@@ -47,9 +50,13 @@ class _MusicPreferencesViewState extends State<_MusicPreferencesView> {
     _searchController = TextEditingController();
     _searchController.addListener(_onSearchChanged);
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        context.read<MusicPreferencesViewModel>().loadPreferences();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final authProvider = readOptionalProvider<AuthProvider>(context);
+      final viewModel = context.read<MusicPreferencesViewModel>();
+      await viewModel.loadPreferences(authProvider?.currentUser?.uid);
+      if (mounted && viewModel.hasError && viewModel.errorMessage != null) {
+        await AppNotifications.showError(viewModel.errorMessage!);
       }
     });
   }
@@ -70,61 +77,60 @@ class _MusicPreferencesViewState extends State<_MusicPreferencesView> {
   }
 
   Future<void> _onContinuePressed() async {
+    if (_isSubmitting) return;
+
     final viewModel = context.read<MusicPreferencesViewModel>();
-    await viewModel.saveOrUpdatePreferences();
-    if (!mounted) return;
+    final authProvider = readOptionalProvider<AuthProvider>(context);
+    final uid = authProvider?.currentUser?.uid;
 
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    if (viewModel.hasError) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: AppColors.cardBackground,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: const BorderSide(color: AppColors.accentCoral, width: 1),
-          ),
-          content: Text(
-            viewModel.errorMessage ?? 'Failed to save preferences.',
-            style: const TextStyle(
-              color: AppColors.primaryText,
-              fontSize: 13,
-            ),
-          ),
-        ),
+    setState(() {
+      _isSubmitting = true;
+    });
+
+    try {
+      await viewModel.saveOrUpdatePreferences(uid);
+      if (!mounted) return;
+
+      if (viewModel.hasError) {
+        await AppNotifications.showError(
+          viewModel.errorMessage ?? 'Failed to save music preferences.',
+        );
+        return;
+      }
+
+      if (authProvider != null &&
+          authProvider.currentUser != null &&
+          !authProvider.currentUser!.isProfileComplete) {
+        final profileUpdated =
+            await authProvider.updateUserProfile(isProfileComplete: true);
+        if (!mounted) return;
+        if (!profileUpdated && authProvider.errorMessage != null) {
+          await AppNotifications.showWarning(
+            'Preferences saved, but profile status could not be updated yet.',
+          );
+        }
+      }
+
+      await AppNotifications.showSuccess(
+        'Saved ${viewModel.totalSelections} music preferences!',
       );
-      return;
-    }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: AppColors.cardBackground,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: AppColors.primaryPurple, width: 1),
-        ),
-        content: Row(
-          children: [
-            const Icon(
-              Icons.check_circle,
-              color: AppColors.accentCyan,
-              size: 20,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Saved ${viewModel.totalSelections} preferences! (Genres: ${viewModel.selectedGenres.length}, Artists: ${viewModel.selectedArtists.length}, Languages: ${viewModel.selectedLanguages.length}, Vibes: ${viewModel.selectedMoods.length}, Listening: ${viewModel.selectedListeningPreferences.length})',
-                style: const TextStyle(
-                  color: AppColors.primaryText,
-                  fontSize: 13,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+      if (!mounted) return;
+      if (Navigator.of(context).canPop()) {
+        Navigator.of(context).pop(true);
+      } else {
+        Navigator.of(context).pushNamedAndRemoveUntil(
+          AppRoutes.discover,
+          (route) => false,
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
+    }
   }
 
   @override
@@ -249,7 +255,7 @@ class _MusicPreferencesViewState extends State<_MusicPreferencesView> {
               bottom: 0,
               child: PreferenceBottomBar(
                 onContinue: _onContinuePressed,
-                isLoading: viewModel.isLoading,
+                isLoading: viewModel.isLoading || _isSubmitting,
               ),
             ),
           ],
