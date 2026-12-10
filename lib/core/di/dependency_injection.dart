@@ -15,6 +15,10 @@ import '../../features/authentication/domain/usecases/send_password_reset_usecas
 import '../../features/authentication/domain/usecases/sign_out_usecase.dart';
 import '../../features/authentication/domain/usecases/update_user_profile_usecase.dart';
 import '../../features/authentication/presentation/providers/auth_provider.dart';
+import '../../features/music_preferences/data/datasources/music_preference_firestore_datasource.dart';
+import '../../features/music_preferences/data/repositories/music_preference_repository_impl.dart';
+import '../../features/music_preferences/domain/repositories/music_preference_repository.dart';
+import '../../features/music_preferences/presentation/viewmodels/music_preferences_viewmodel.dart';
 
 /// Centralized Dependency Injection container for VIVA.
 ///
@@ -28,6 +32,8 @@ class DependencyInjection {
   static FirebaseFirestore? _firestore;
   static AuthRemoteDataSource? _authRemoteDataSource;
   static AuthRepository? _authRepository;
+  static MusicPreferenceFirestoreDataSource? _musicPreferenceFirestoreDataSource;
+  static MusicPreferenceRepository? _musicPreferenceRepository;
 
   // Use Cases
   static LoginUseCase? _loginUseCase;
@@ -60,6 +66,28 @@ class DependencyInjection {
   // Getter for Repository Implementation
   static AuthRepository get authRepository => _authRepository ??=
       AuthRepositoryImpl(remoteDataSource: authRemoteDataSource);
+
+  // Getters for US05 Music Preferences
+  static MusicPreferenceFirestoreDataSource
+  get musicPreferenceFirestoreDataSource =>
+      _musicPreferenceFirestoreDataSource ??=
+          MusicPreferenceFirestoreDataSourceImpl(
+            firestore: firestore,
+            firebaseAuth: firebaseAuth,
+          );
+
+  static MusicPreferenceRepository get musicPreferenceRepository =>
+      _musicPreferenceRepository ??= MusicPreferenceRepositoryImpl(
+        remoteDataSource: musicPreferenceFirestoreDataSource,
+      );
+
+  static MusicPreferencesViewModel createMusicPreferencesViewModel({
+    MusicPreferenceRepository? repository,
+  }) {
+    return MusicPreferencesViewModel(
+      repository: repository ?? musicPreferenceRepository,
+    );
+  }
 
   // Getters for All 9 Domain Use Cases
   static LoginUseCase get loginUseCase =>
@@ -120,6 +148,8 @@ class DependencyInjection {
     _firestore = null;
     _authRemoteDataSource = null;
     _authRepository = null;
+    _musicPreferenceFirestoreDataSource = null;
+    _musicPreferenceRepository = null;
     _loginUseCase = null;
     _registerUseCase = null;
     _sendPasswordResetUseCase = null;
