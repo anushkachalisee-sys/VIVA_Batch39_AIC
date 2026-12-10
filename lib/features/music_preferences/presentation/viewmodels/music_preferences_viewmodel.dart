@@ -87,38 +87,17 @@ class MusicPreferencesViewModel extends ChangeNotifier {
     'Bass Boosted',
   ];
 
-  final Set<String> _selectedGenres = {
-    'Pop',
-    'Hip-Hop',
-    'Indie',
-    'K-Pop',
-    'Bollywood',
-  };
-  final Set<String> _selectedLanguages = {
-    'English',
-    'Nepali',
-    'Hindi',
-  };
-  final Set<String> _selectedArtists = {
-    'Lana Del Rey',
-    'Ariana Grande',
-    'The Weekend',
-  };
-  final Set<String> _selectedMoods = {
-    'Happy',
-    'Chill',
-    'Energetic',
-    'Late Night',
-  };
-  final Set<String> _selectedListeningPreferences = {
-    'Headphones / Hi-Res',
-    'Discovery',
-  };
+  final Set<String> _selectedGenres = <String>{};
+  final Set<String> _selectedLanguages = <String>{};
+  final Set<String> _selectedArtists = <String>{};
+  final Set<String> _selectedMoods = <String>{};
+  final Set<String> _selectedListeningPreferences = <String>{};
 
   String _artistSearchQuery = '';
   MusicPreferencesStatus _status = MusicPreferencesStatus.initial;
   String? _errorMessage;
   String? _successMessage;
+  String? _activeUserId;
   MusicPreference? _loadedPreferences;
   bool _hasSavedPreferences = false;
   bool _isDisposed = false;
@@ -175,10 +154,16 @@ class MusicPreferencesViewModel extends ChangeNotifier {
   Future<void> loadPreferences([String? userId]) async {
     final resolvedUserId = _resolveUserId(userId);
     if (resolvedUserId == null) {
+      _resetUserScopedState();
       _setErrorState(
         'Please sign in to load your saved music preferences.',
       );
       return;
+    }
+
+    if (_activeUserId != resolvedUserId) {
+      _resetUserScopedState();
+      _activeUserId = resolvedUserId;
     }
 
     _setLoadingState();
@@ -186,22 +171,43 @@ class MusicPreferencesViewModel extends ChangeNotifier {
     try {
       final preferences =
           await repository.getMusicPreferencesByUserId(resolvedUserId);
-      _loadedPreferences = preferences;
       if (preferences != null) {
+        final preferenceOwner = preferences.userId.trim();
+        if (preferenceOwner.isNotEmpty && preferenceOwner != resolvedUserId) {
+          throw StateError(
+            'Loaded preferences do not match the authenticated user.',
+          );
+        }
+        _loadedPreferences = preferences;
         _hasSavedPreferences = true;
         _applyPreferenceLists(preferences);
         _successMessage = 'Music preferences loaded successfully.';
       } else {
+        _loadedPreferences = null;
         _hasSavedPreferences = false;
+        _clearAllSelections();
         _successMessage = 'No saved preferences found yet.';
       }
       _status = MusicPreferencesStatus.success;
     } catch (e) {
+      _loadedPreferences = null;
+      _hasSavedPreferences = false;
+      _clearAllSelections();
       _status = MusicPreferencesStatus.error;
       _errorMessage = _formatErrorMessage(e);
     } finally {
       notifyListeners();
     }
+  }
+
+  /// Clears all user-specific selections and cached state on sign-out or account switch.
+  void resetForSignedOutUser() {
+    _resetUserScopedState();
+    _artistSearchQuery = '';
+    _status = MusicPreferencesStatus.initial;
+    _errorMessage = null;
+    _successMessage = null;
+    notifyListeners();
   }
 
   /// Saves current selections as music preferences for [userId]
@@ -318,6 +324,7 @@ class MusicPreferencesViewModel extends ChangeNotifier {
     _setLoadingState();
 
     try {
+      _activeUserId = resolvedUserId;
       final preference = toEntity(resolvedUserId);
       if (isUpdate) {
         await repository.updateMusicPreferences(preference);
@@ -361,6 +368,21 @@ class MusicPreferencesViewModel extends ChangeNotifier {
     _errorMessage = message;
     _successMessage = null;
     notifyListeners();
+  }
+
+  void _resetUserScopedState() {
+    _activeUserId = null;
+    _loadedPreferences = null;
+    _hasSavedPreferences = false;
+    _clearAllSelections();
+  }
+
+  void _clearAllSelections() {
+    _selectedGenres.clear();
+    _selectedLanguages.clear();
+    _selectedArtists.clear();
+    _selectedMoods.clear();
+    _selectedListeningPreferences.clear();
   }
 
   void _applyPreferenceLists(MusicPreference preferences) {

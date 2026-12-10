@@ -42,6 +42,8 @@ class _MusicPreferencesView extends StatefulWidget {
 
 class _MusicPreferencesViewState extends State<_MusicPreferencesView> {
   late final TextEditingController _searchController;
+  AuthProvider? _authProvider;
+  String? _lastAuthUid;
   bool _isSubmitting = false;
 
   @override
@@ -51,22 +53,59 @@ class _MusicPreferencesViewState extends State<_MusicPreferencesView> {
     _searchController.addListener(_onSearchChanged);
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted) return;
-      final authProvider = readOptionalProvider<AuthProvider>(context);
-      final viewModel = context.read<MusicPreferencesViewModel>();
-      await viewModel.loadPreferences(authProvider?.currentUser?.uid);
-      if (mounted && viewModel.hasError && viewModel.errorMessage != null) {
-        await AppNotifications.showError(viewModel.errorMessage!);
-      }
+      await _loadPreferencesForUser(_authProvider?.currentUser?.uid);
     });
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final nextAuthProvider = readOptionalProvider<AuthProvider>(context);
+    if (!identical(_authProvider, nextAuthProvider)) {
+      _authProvider?.removeListener(_onAuthChanged);
+      _authProvider = nextAuthProvider;
+      _authProvider?.addListener(_onAuthChanged);
+      _lastAuthUid = _normalizeUid(_authProvider?.currentUser?.uid);
+    }
+  }
+
+  @override
   void dispose() {
+    _authProvider?.removeListener(_onAuthChanged);
     _searchController
       ..removeListener(_onSearchChanged)
       ..dispose();
     super.dispose();
+  }
+
+  String? _normalizeUid(String? uid) {
+    final trimmed = uid?.trim();
+    return (trimmed != null && trimmed.isNotEmpty) ? trimmed : null;
+  }
+
+  Future<void> _loadPreferencesForUser(String? userId) async {
+    if (!mounted) return;
+    final viewModel = context.read<MusicPreferencesViewModel>();
+    await viewModel.loadPreferences(userId);
+    if (mounted && viewModel.hasError && viewModel.errorMessage != null) {
+      await AppNotifications.showError(viewModel.errorMessage!);
+    }
+  }
+
+  void _onAuthChanged() {
+    if (!mounted) return;
+    final currentUid = _normalizeUid(_authProvider?.currentUser?.uid);
+    if (currentUid == _lastAuthUid) {
+      return;
+    }
+    _lastAuthUid = currentUid;
+
+    final viewModel = context.read<MusicPreferencesViewModel>();
+    if (currentUid == null) {
+      viewModel.resetForSignedOutUser();
+    } else {
+      _loadPreferencesForUser(currentUid);
+    }
   }
 
   void _onSearchChanged() {
