@@ -7,6 +7,7 @@ import 'app/theme/app_theme.dart';
 import 'features/community/presentation/pages/community_post_detail_screen.dart';
 import 'core/di/dependency_injection.dart';
 import 'features/authentication/presentation/providers/auth_provider.dart';
+import 'features/community/presentation/pages/artist_discussions_screen.dart';
 import 'features/music_preferences/domain/repositories/music_preference_repository.dart';
 import 'firebase_options.dart';
 
@@ -44,6 +45,7 @@ class VivaApp extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.dark,
       routes: AppRoutes.routes,
+      home: const ArtistDiscussionsScreen(),
       home: const CommunityPostDetailScreen(),
       home: const UserLoginPage(),
     );
