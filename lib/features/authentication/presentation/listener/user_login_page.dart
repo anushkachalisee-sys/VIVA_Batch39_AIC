@@ -1,10 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:viva/core/constants/colors.dart';
+import 'package:viva/core/utils/app_notifications.dart';
+
 import '../../../../app/routes/app_routes.dart';
 import '../../../../core/constants/app_assets.dart';
-import 'package:viva/core/constants/colors.dart';
+import '../../../../core/di/dependency_injection.dart';
 import '../../../../core/widgets/custom_text_field.dart';
 import '../../../../core/widgets/gradient_button.dart';
 import '../../../../shared/enums/auth_role.dart';
+import '../../../music_preferences/domain/repositories/music_preference_repository.dart';
+import '../../../music_preferences/presentation/music_preferences_navigation.dart';
+import '../providers/auth_provider.dart';
 
 /// Screen 1: VIVA User Login Screen
 class UserLoginPage extends StatefulWidget {
@@ -20,7 +27,7 @@ class _UserLoginPageState extends State<UserLoginPage> {
   final _passwordController = TextEditingController();
 
   bool _obscurePassword = true;
-  bool _isLoading = false;
+  bool _isCheckingOnboarding = false;
 
   @override
   void dispose() {
@@ -29,57 +36,96 @@ class _UserLoginPageState extends State<UserLoginPage> {
     super.dispose();
   }
 
-  void _handleLogin() {
+  Future<void> _handleLogin() async {
+    if (_isCheckingOnboarding) return;
+    FocusScope.of(context).unfocus();
+
     if (_formKey.currentState!.validate()) {
-      setState(() {
-        _isLoading = true;
-      });
+      final authProvider = context.read<AuthProvider>();
+      final email = _emailController.text.trim();
+      final password = _passwordController.text;
 
-      // Temporary frontend-only simulated login
-      Future.delayed(const Duration(seconds: 1), () {
-        if (!mounted) return;
-        setState(() {
-          _isLoading = false;
-        });
+      final success = await authProvider.login(
+        email: email,
+        password: password,
+        expectedRole: AuthRole.listener,
+      );
 
-        Navigator.pushReplacementNamed(context, AppRoutes.lyricsSearch);
-      });
+      if (!mounted) return;
+
+      if (success) {
+        if (authProvider.isVerificationPending) {
+          await AppNotifications.showInfo(
+            'Please verify your email address to continue.',
+          );
+          if (!mounted) return;
+          Navigator.pushNamed(
+            context,
+            AppRoutes.checkYourInbox,
+            arguments: {'role': AuthRole.listener, 'email': email},
+          );
+        } else {
+          setState(() {
+            _isCheckingOnboarding = true;
+          });
+          try {
+            final musicPreferenceRepository =
+                readOptionalProvider<MusicPreferenceRepository>(context) ??
+                DependencyInjection.musicPreferenceRepository;
+            final targetRoute = await resolveListenerPostAuthRoute(
+              authProvider: authProvider,
+              musicPreferenceRepository: musicPreferenceRepository,
+              completedRoute: AppRoutes.lyricsSearch,
+            );
+            if (!mounted) return;
+            setState(() {
+              _isCheckingOnboarding = false;
+            });
+            await AppNotifications.showSuccess('Welcome back to VIVA!');
+            if (!mounted) return;
+            if (targetRoute == AppRoutes.musicPreferences) {
+              Navigator.pushNamedAndRemoveUntil(
+                context,
+                targetRoute,
+                (route) => false,
+              );
+            } else {
+              Navigator.pushReplacementNamed(context, targetRoute);
+            }
+          } catch (e) {
+            if (!mounted) return;
+            setState(() {
+              _isCheckingOnboarding = false;
+            });
+            await AppNotifications.showError(e);
+          }
+        }
+      } else {
+        if (authProvider.errorMessage != null) {
+          await AppNotifications.showError(authProvider.errorMessage!);
+        }
+      }
     }
-  }
-
-  void _showPlaceholderMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: AppColors.cardBackground,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: AppColors.border),
-        ),
-        content: Text(
-          message,
-          style: const TextStyle(color: AppColors.primaryText),
-        ),
-      ),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
     final mediaQuery = MediaQuery.of(context);
     final screenHeight = mediaQuery.size.height;
+    final authProvider = context.watch<AuthProvider>();
 
     return Scaffold(
       backgroundColor: AppColors.background,
       body: Container(
         height: screenHeight,
-        decoration: const BoxDecoration(
-          color: AppColors.background,
-        ),
+        decoration: const BoxDecoration(color: AppColors.background),
         child: SafeArea(
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 24.0,
+              vertical: 16.0,
+            ),
             child: Form(
               key: _formKey,
               child: Column(
@@ -118,7 +164,9 @@ class _UserLoginPageState extends State<UserLoginPage> {
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.primaryPurple.withValues(alpha: 0.15),
+                            color: AppColors.primaryPurple.withValues(
+                              alpha: 0.15,
+                            ),
                             blurRadius: 24,
                             spreadRadius: 2,
                           ),
@@ -255,7 +303,7 @@ class _UserLoginPageState extends State<UserLoginPage> {
                   GradientButton(
                     text: 'Log In',
                     icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                    isLoading: _isLoading,
+                    isLoading: authProvider.isLoading || _isCheckingOnboarding,
                     onPressed: _handleLogin,
                   ),
 
@@ -265,10 +313,7 @@ class _UserLoginPageState extends State<UserLoginPage> {
                   Row(
                     children: const [
                       Expanded(
-                        child: Divider(
-                          color: AppColors.border,
-                          thickness: 1,
-                        ),
+                        child: Divider(color: AppColors.border, thickness: 1),
                       ),
                       Padding(
                         padding: EdgeInsets.symmetric(horizontal: 16.0),
@@ -281,10 +326,7 @@ class _UserLoginPageState extends State<UserLoginPage> {
                         ),
                       ),
                       Expanded(
-                        child: Divider(
-                          color: AppColors.border,
-                          thickness: 1,
-                        ),
+                        child: Divider(color: AppColors.border, thickness: 1),
                       ),
                     ],
                   ),
@@ -294,8 +336,8 @@ class _UserLoginPageState extends State<UserLoginPage> {
                   // Google Sign-In Button
                   OutlinedButton(
                     onPressed: () {
-                      _showPlaceholderMessage(
-                        'Continue with Google sign-in requested.',
+                      AppNotifications.showInfo(
+                        'Google sign-in is coming soon.',
                       );
                     },
                     style: OutlinedButton.styleFrom(
@@ -364,8 +406,9 @@ class _UserLoginPageState extends State<UserLoginPage> {
                             ),
                             GestureDetector(
                               onTap: () {
-                                _showPlaceholderMessage(
-                                  'Sign Up feature coming soon.',
+                                Navigator.pushNamed(
+                                  context,
+                                  AppRoutes.registration,
                                 );
                               },
                               child: const Text(

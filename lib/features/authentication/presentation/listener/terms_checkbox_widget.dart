@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/colors.dart';
+import '../../../../core/utils/app_notifications.dart';
 
 /// Terms of Service and Privacy Policy agreement section.
 ///
@@ -20,28 +21,6 @@ class TermsCheckboxWidget extends StatelessWidget {
     required this.onChanged,
     this.showError = false,
   });
-
-  void _showComingSoonSnackBar(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          message,
-          style: const TextStyle(
-            color: AppColors.primaryText,
-            fontSize: 14,
-          ),
-        ),
-        backgroundColor: AppColors.secondaryBackground,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: AppColors.inputBorder),
-        ),
-        duration: const Duration(seconds: 2),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -90,8 +69,7 @@ class TermsCheckboxWidget extends StatelessWidget {
                           decoration: TextDecoration.underline,
                         ),
                         recognizer: TapGestureRecognizer()
-                          ..onTap = () => _showComingSoonSnackBar(
-                                context,
+                          ..onTap = () => AppNotifications.showInfo(
                                 'Terms of Service viewed.',
                               ),
                       ),
@@ -104,8 +82,7 @@ class TermsCheckboxWidget extends StatelessWidget {
                           decoration: TextDecoration.underline,
                         ),
                         recognizer: TapGestureRecognizer()
-                          ..onTap = () => _showComingSoonSnackBar(
-                                context,
+                          ..onTap = () => AppNotifications.showInfo(
                                 'Privacy Policy viewed.',
                               ),
                       ),
