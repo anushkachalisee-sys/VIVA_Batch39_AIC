@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/colors.dart';
+import '../../../../core/utils/app_notifications.dart';
 
 /// Terms of Service and Artist Guidelines agreement section for Artist Registration.
 ///
@@ -20,28 +21,6 @@ class ArtistTermsCheckboxWidget extends StatelessWidget {
     required this.onChanged,
     this.showError = false,
   });
-
-  void _showComingSoonSnackBar(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          message,
-          style: const TextStyle(
-            color: AppColors.primaryText,
-            fontSize: 14,
-          ),
-        ),
-        backgroundColor: AppColors.secondaryBackground,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: AppColors.inputBorder),
-        ),
-        duration: const Duration(seconds: 2),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -87,8 +66,7 @@ class ArtistTermsCheckboxWidget extends StatelessWidget {
                       ),
                       recognizer: TapGestureRecognizer()
                         ..onTap = () {
-                          _showComingSoonSnackBar(
-                            context,
+                          AppNotifications.showInfo(
                             'Terms of Service page coming soon.',
                           );
                         },
@@ -102,8 +80,7 @@ class ArtistTermsCheckboxWidget extends StatelessWidget {
                       ),
                       recognizer: TapGestureRecognizer()
                         ..onTap = () {
-                          _showComingSoonSnackBar(
-                            context,
+                          AppNotifications.showInfo(
                             'Artist Guidelines page coming soon.',
                           );
                         },

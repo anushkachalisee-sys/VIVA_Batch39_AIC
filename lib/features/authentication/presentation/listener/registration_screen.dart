@@ -1,24 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../../../app/routes/app_routes.dart';
 import '../../../../core/constants/colors.dart';
+import '../../../../core/utils/app_notifications.dart';
 import '../../../../core/widgets/custom_text_field.dart';
 import '../../../../core/widgets/google_sign_in_button.dart';
 import '../../../../core/widgets/gradient_button.dart';
+import '../../../../shared/enums/auth_role.dart';
+import '../providers/auth_provider.dart';
 import 'password_requirements_widget.dart';
 import 'terms_checkbox_widget.dart';
 import 'viva_header.dart';
 
 /// User/Listener Registration Screen for VIVA - Feel the Music.
-///
-/// Features:
-/// - Clean dark music app aesthetic (#0D0D1B background, purple/pink gradients, cyan accents)
-/// - Top horizontal header with VIVA branding and soundwave image asset
-/// - 5 registration input fields with icons & validation (No password requirements box)
-/// - Confirm Password field immediately following Password
-/// - Password visibility toggles
-/// - Interactive Terms of Service & Privacy Policy agreement
-/// - Gradient "Create Account →" button with full local form validation
-/// - Google sign-up section with "or sign up with" divider
-/// - "Already have an account? Log In" bottom navigation
 class RegistrationScreen extends StatefulWidget {
   const RegistrationScreen({super.key});
 
@@ -34,7 +29,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
-  final TextEditingController _confirmPasswordController = TextEditingController();
+  final TextEditingController _confirmPasswordController =
+      TextEditingController();
 
   // Obscure password flags
   bool _obscurePassword = true;
@@ -54,105 +50,60 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     super.dispose();
   }
 
-  /// Triggered when tapping "Create Account →"
-  void _handleRegistration() {
+  /// Triggered when tapping "Create Account"
+  Future<void> _handleRegistration() async {
     final isFormValid = _formKey.currentState?.validate() ?? false;
-    final isPasswordRequirementsMet = PasswordRequirementsWidget.isPasswordValid(_passwordController.text);
+    final isPasswordRequirementsMet =
+        PasswordRequirementsWidget.isPasswordValid(_passwordController.text);
 
     setState(() {
       _showTermsError = !_agreeToTerms;
     });
 
     if (isFormValid && isPasswordRequirementsMet && _agreeToTerms) {
-      // Dismiss soft keyboard
       FocusScope.of(context).unfocus();
 
-      // Show Success SnackBar
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Row(
-            children: const [
-              Icon(Icons.check_circle_rounded, color: AppColors.cyanAccent),
-              SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Registration form completed successfully!',
-                  style: TextStyle(
-                    color: AppColors.primaryText,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          backgroundColor: AppColors.secondaryBackground,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: const BorderSide(color: AppColors.purpleAccent, width: 1.2),
-          ),
-          duration: const Duration(seconds: 4),
-        ),
+      final authProvider = context.read<AuthProvider>();
+      final fullName = _fullNameController.text.trim();
+      final email = _emailController.text.trim();
+      final password = _passwordController.text;
+
+      final success = await authProvider.register(
+        email: email,
+        password: password,
+        displayName: fullName,
+        role: AuthRole.listener,
       );
+
+      if (!mounted) return;
+
+      if (success) {
+        await AppNotifications.showSuccess(
+          'Account created! Please check your email to verify your account.',
+        );
+        if (!mounted) return;
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          AppRoutes.checkYourInbox,
+          (route) => false,
+          arguments: {'role': AuthRole.listener, 'email': email},
+        );
+      } else {
+        if (authProvider.errorMessage != null) {
+          await AppNotifications.showError(authProvider.errorMessage!);
+        }
+      }
     } else {
-      // Show validation error SnackBar
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Row(
-            children: const [
-              Icon(Icons.error_outline_rounded, color: AppColors.errorText),
-              SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Please fix the highlighted errors before proceeding.',
-                  style: TextStyle(
-                    color: AppColors.primaryText,
-                    fontWeight: FontWeight.w500,
-                    fontSize: 14,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          backgroundColor: AppColors.secondaryBackground,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: const BorderSide(color: AppColors.errorText, width: 1.2),
-          ),
-          duration: const Duration(seconds: 3),
-        ),
+      await AppNotifications.showWarning(
+        'Please fix the highlighted errors before proceeding.',
       );
     }
   }
 
-  void _showLoginSnackBar() {
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text(
-          'Login page coming soon.',
-          style: TextStyle(
-            color: AppColors.primaryText,
-            fontSize: 14,
-          ),
-        ),
-        backgroundColor: AppColors.secondaryBackground,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: AppColors.inputBorder),
-        ),
-        duration: const Duration(seconds: 2),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
+    final authProvider = context.watch<AuthProvider>();
+
     return Scaffold(
       backgroundColor: AppColors.mainBackground,
       body: Stack(
@@ -197,22 +148,23 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
           SafeArea(
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 24.0,
+                vertical: 20.0,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // 1-3. Header, Logo, Tagline, Heading & Subtitle
                   const VivaHeader(),
 
                   const SizedBox(height: 28),
 
-                  // 4-9. Registration Form Fields
                   Form(
                     key: _formKey,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // 4. Full Name
+                        // Full Name
                         CustomTextField(
                           labelText: 'Full Name',
                           hintText: 'Enter your full name',
@@ -233,7 +185,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
                         const SizedBox(height: 18),
 
-                        // 5. Username
+                        // Username
                         CustomTextField(
                           labelText: 'Username',
                           hintText: 'Choose a username',
@@ -260,7 +212,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
                         const SizedBox(height: 18),
 
-                        // 6. Email Address
+                        // Email Address
                         CustomTextField(
                           labelText: 'Email Address',
                           hintText: 'Enter your email address',
@@ -288,7 +240,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
                         const SizedBox(height: 18),
 
-                        // 7. Password
+                        // Password
                         CustomTextField(
                           labelText: 'Password',
                           hintText: 'Create a password',
@@ -318,7 +270,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                             if (value == null || value.isEmpty) {
                               return 'Password is required';
                             }
-                            if (!PasswordRequirementsWidget.isPasswordValid(value)) {
+                            if (!PasswordRequirementsWidget.isPasswordValid(
+                              value,
+                            )) {
                               return 'Password must be at least 8 chars, with uppercase, number & special char';
                             }
                             return null;
@@ -327,7 +281,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
                         const SizedBox(height: 18),
 
-                        // 8. Confirm Password (Immediately following Password field)
+                        // Confirm Password
                         CustomTextField(
                           labelText: 'Confirm Password',
                           hintText: 'Re-enter your password',
@@ -349,7 +303,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                             ),
                             onPressed: () {
                               setState(() {
-                                _obscureConfirmPassword = !_obscureConfirmPassword;
+                                _obscureConfirmPassword =
+                                    !_obscureConfirmPassword;
                               });
                             },
                           ),
@@ -366,7 +321,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
                         const SizedBox(height: 22),
 
-                        // 9. Terms and Conditions Checkbox
+                        // Terms Checkbox
                         TermsCheckboxWidget(
                           value: _agreeToTerms,
                           showError: _showTermsError,
@@ -382,9 +337,10 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
                         const SizedBox(height: 26),
 
-                        // 10. Create Account Primary Button
+                        // Create Account Primary Button
                         GradientButton(
                           text: 'Create Account',
+                          isLoading: authProvider.isLoading,
                           onPressed: _handleRegistration,
                         ),
                       ],
@@ -393,12 +349,11 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
                   const SizedBox(height: 28),
 
-                  // 11-12. "or sign up with" divider & Google Sign-Up Button
                   const GoogleSignInSection(),
 
                   const SizedBox(height: 28),
 
-                  // 13. "Already have an account? Log In" Navigation Text
+                  // Navigation Link: Already have an account? Log In
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -410,7 +365,12 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                         ),
                       ),
                       GestureDetector(
-                        onTap: _showLoginSnackBar,
+                        onTap: () {
+                          Navigator.pushReplacementNamed(
+                            context,
+                            AppRoutes.userLogin,
+                          );
+                        },
                         child: const Text(
                           'Log In',
                           style: TextStyle(
@@ -425,11 +385,14 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
                   const SizedBox(height: 16),
 
-                  // 14. "Are you an artist? Register here" Navigation Link
+                  // Navigation Link: Are you an artist? Register here
                   Center(
                     child: TextButton.icon(
                       onPressed: () {
-                        Navigator.of(context).pushNamed('/artist-registration');
+                        Navigator.pushReplacementNamed(
+                          context,
+                          AppRoutes.artistRegistration,
+                        );
                       },
                       icon: const Icon(
                         Icons.mic_rounded,
