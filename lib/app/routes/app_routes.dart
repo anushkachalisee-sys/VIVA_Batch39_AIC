@@ -18,6 +18,11 @@ import '../../features/authentication/presentation/password/check_your_inbox_scr
 import '../../features/authentication/presentation/password/forgot_password_screen.dart';
 import '../../features/community/presentation/widgets/fan_post_card.dart';
 import '../../features/community/presentation/pages/artist_community_page.dart';
+import '../../features/events/presentation/pages/events_discover_screen.dart';
+import '../../features/events/presentation/pages/upcoming_events_screen.dart';
+import '../../features/events/presentation/pages/event_detail_screen.dart';
+import '../../features/events/data/models/event_model.dart';
+import '../../features/events/presentation/providers/event_provider.dart';
 import '../../features/community/presentation/pages/artist_discussions_screen.dart';
 import '../../features/community/presentation/pages/discussion_details_screen.dart';
 import '../../features/community/presentation/pages/user_community_page.dart';
@@ -56,6 +61,9 @@ class AppRoutes {
   static const String artistVerification = '/artist-verification';
   static const String userCommunity = '/user-community';
   static const String artistCommunity = '/artist-community';
+  static const String eventsDiscover = '/events-discover';
+  static const String upcomingEvents = '/upcoming-events';
+  static const String eventDetail = '/event-detail';
   static const String artistDiscussions = '/artist-discussions';
   static const String discussionDetails = '/discussion-details';
   static const String communityPostDetail = '/community-post-detail';
@@ -64,6 +72,13 @@ class AppRoutes {
         userLogin: (context) => const UserLoginPage(),
         artistLogin: (context) => const ArtistLoginPage(),
         lyricsSearch: (context) => const LyricsSearchScreen(),
+        eventsDiscover: (context) => const EventsDiscoverScreen(),
+        upcomingEvents: (context) => const UpcomingEventsScreen(),
+        eventDetail: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final event = args is EventModel ? args : EventProvider().featuredEvent!;
+          return EventDetailScreen(event: event);
+        },
         moodSelection: (context) => const MoodSelectionScreen(),
         discover: (context) => const DiscoverScreen(),
         discoverArtists: (context) => const DiscoverArtistsScreen(),

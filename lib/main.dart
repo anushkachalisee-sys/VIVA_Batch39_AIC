@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:viva/features/authentication/presentation/listener/user_login_page.dart';
+import 'package:viva/features/events/presentation/providers/event_provider.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 import 'package:viva/features/authentication/presentation/listener/user_login_page.dart';
@@ -38,6 +41,19 @@ class VivaApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => EventProvider()),
+      ],
+      child: MaterialApp(
+        title: 'VIVA – Feel the Music',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.darkTheme,
+        darkTheme: AppTheme.darkTheme,
+        themeMode: ThemeMode.dark,
+        routes: AppRoutes.routes,
+        home: const UserLoginPage(),
+      ),
     return MaterialApp(
       title: 'VIVA – Feel the Music',
       debugShowCheckedModeBanner: false,
