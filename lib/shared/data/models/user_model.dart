@@ -1,0 +1,236 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../../domain/entities/user_entity.dart';
+import '../../enums/auth_role.dart';
+
+/// Data model for [UserEntity] supporting Cloud Firestore and map conversion.
+class UserModel extends UserEntity {
+  static const Object _unset = Object();
+
+  /// Deterministic fallback used when a Firestore timestamp field is `null`
+  /// (for example, on a locally cached snapshot before a server timestamp
+  /// resolves). Invalid non-null values throw a [FormatException] instead.
+  static final DateTime missingTimestampFallback =
+      DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+
+  const UserModel({
+    required super.uid,
+    required super.email,
+    required super.role,
+    required super.displayName,
+    super.photoUrl,
+    super.isProfileComplete = false,
+    required super.createdAt,
+    required super.updatedAt,
+  });
+
+  /// Creates a [UserModel] from a Firestore-compatible [map].
+  ///
+  /// Throws a [FormatException] if `uid` (and [documentId]) is missing/empty,
+  /// if `role` is missing or unknown, or if `createdAt` / `updatedAt`
+  /// contains a non-null value that is neither a [Timestamp] nor a [DateTime].
+  /// Missing (`null`) timestamp values fall back to [missingTimestampFallback].
+  factory UserModel.fromMap(
+    Map<String, dynamic> map, {
+    String? documentId,
+  }) {
+    final resolvedUid = _parseUid(map['uid'], documentId: documentId);
+
+    return UserModel(
+      uid: resolvedUid,
+      email: _parseString(map['email'], fieldName: 'email'),
+      role: _parseAuthRole(map['role']),
+      displayName: _parseString(map['displayName'], fieldName: 'displayName'),
+      photoUrl: _parseOptionalString(map['photoUrl'], fieldName: 'photoUrl'),
+      isProfileComplete: _parseBool(
+        map['isProfileComplete'],
+        fieldName: 'isProfileComplete',
+      ),
+      createdAt: _parseDateTime(map['createdAt'], fieldName: 'createdAt'),
+      updatedAt: _parseDateTime(map['updatedAt'], fieldName: 'updatedAt'),
+    );
+  }
+
+  /// Creates a [UserModel] from a Cloud Firestore [DocumentSnapshot].
+  ///
+  /// Throws a [FormatException] if the document does not exist or has no data.
+  factory UserModel.fromFirestore(
+    DocumentSnapshot<Map<String, dynamic>> doc,
+  ) {
+    final data = doc.data();
+    if (!doc.exists || data == null) {
+      throw FormatException(
+        'User document "${doc.id}" does not exist or has no data.',
+      );
+    }
+    return UserModel.fromMap(data, documentId: doc.id);
+  }
+
+  /// Creates a [UserModel] from a domain [UserEntity].
+  factory UserModel.fromEntity(UserEntity entity) {
+    return UserModel(
+      uid: entity.uid,
+      email: entity.email,
+      role: entity.role,
+      displayName: entity.displayName,
+      photoUrl: entity.photoUrl,
+      isProfileComplete: entity.isProfileComplete,
+      createdAt: entity.createdAt,
+      updatedAt: entity.updatedAt,
+    );
+  }
+
+  /// Serializes this model into a Firestore-compatible key-value map.
+  Map<String, dynamic> toMap() {
+    return {
+      'uid': uid,
+      'email': email,
+      'role': role.name,
+      'displayName': displayName,
+      'photoUrl': photoUrl,
+      'isProfileComplete': isProfileComplete,
+      'createdAt': Timestamp.fromDate(createdAt),
+      'updatedAt': Timestamp.fromDate(updatedAt),
+    };
+  }
+
+  /// Serializes this model into a Cloud Firestore document payload.
+  Map<String, dynamic> toFirestore() => toMap();
+
+  /// Converts this data model into a pure domain [UserEntity].
+  UserEntity toEntity() {
+    return UserEntity(
+      uid: uid,
+      email: email,
+      role: role,
+      displayName: displayName,
+      photoUrl: photoUrl,
+      isProfileComplete: isProfileComplete,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
+    );
+  }
+
+  /// Creates a copy of this [UserModel] with optional updated fields.
+  ///
+  /// Passing `photoUrl: null` explicitly clears [photoUrl], whereas omitting
+  /// [photoUrl] preserves the existing value.
+  @override
+  UserModel copyWith({
+    String? uid,
+    String? email,
+    AuthRole? role,
+    String? displayName,
+    Object? photoUrl = _unset,
+    bool? isProfileComplete,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) {
+    return UserModel(
+      uid: uid ?? this.uid,
+      email: email ?? this.email,
+      role: role ?? this.role,
+      displayName: displayName ?? this.displayName,
+      photoUrl: identical(photoUrl, _unset)
+          ? this.photoUrl
+          : photoUrl as String?,
+      isProfileComplete: isProfileComplete ?? this.isProfileComplete,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  static String _parseUid(dynamic value, {String? documentId}) {
+    if (value is String && value.trim().isNotEmpty) {
+      return value.trim();
+    }
+    if (value != null && value is! String) {
+      throw FormatException('Invalid uid value: $value. Expected a String.');
+    }
+    if (documentId != null && documentId.trim().isNotEmpty) {
+      return documentId.trim();
+    }
+    throw const FormatException('Missing or empty user uid.');
+  }
+
+  static String _parseString(dynamic value, {required String fieldName}) {
+    if (value == null) {
+      return '';
+    }
+    if (value is String) {
+      return value;
+    }
+    throw FormatException(
+      'Invalid $fieldName value: $value. Expected a String.',
+    );
+  }
+
+  static String? _parseOptionalString(
+    dynamic value, {
+    required String fieldName,
+  }) {
+    if (value == null) {
+      return null;
+    }
+    if (value is String) {
+      return value;
+    }
+    throw FormatException(
+      'Invalid $fieldName value: $value. Expected a String or null.',
+    );
+  }
+
+  static bool _parseBool(dynamic value, {required String fieldName}) {
+    if (value == null) {
+      return false;
+    }
+    if (value is bool) {
+      return value;
+    }
+    throw FormatException(
+      'Invalid $fieldName value: $value. Expected a bool.',
+    );
+  }
+
+  static AuthRole _parseAuthRole(dynamic value) {
+    if (value is AuthRole) {
+      return value;
+    }
+    if (value is! String || value.trim().isEmpty) {
+      throw FormatException(
+        'Missing or invalid user role: $value. '
+        'Expected one of: ${AuthRole.values.map((r) => r.name).join(', ')}.',
+      );
+    }
+
+    final normalized = value.trim();
+    for (final role in AuthRole.values) {
+      if (role.name == normalized) {
+        return role;
+      }
+    }
+
+    throw FormatException(
+      'Unknown user role "$value". '
+      'Expected one of: ${AuthRole.values.map((r) => r.name).join(', ')}.',
+    );
+  }
+
+  static DateTime _parseDateTime(
+    dynamic value, {
+    required String fieldName,
+  }) {
+    if (value == null) {
+      return missingTimestampFallback;
+    }
+    if (value is Timestamp) {
+      return value.toDate();
+    }
+    if (value is DateTime) {
+      return value;
+    }
+    throw FormatException(
+      'Invalid $fieldName value: $value. Expected Timestamp or DateTime.',
+    );
+  }
+}

@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:viva/features/artist_dashboard/presentation/create_post_screen.dart';
 import 'package:viva/firebase_options.dart';
 import 'app/routes/app_routes.dart';
 import 'app/theme/app_theme.dart';
-import 'features/artist_profile/presentation/artist_verification_screen.dart';
+import 'features/community/presentation/pages/community_post_detail_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+
   runApp(const VivaApp());
 }
 
@@ -26,7 +26,7 @@ class VivaApp extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.dark,
       routes: AppRoutes.routes,
-      home: const CreatePostScreen(),
+      home: const CommunityPostDetailScreen(),
     );
   }
 }
