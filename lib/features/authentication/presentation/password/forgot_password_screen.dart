@@ -1,31 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
 import '../../../../app/routes/app_routes.dart';
 import '../../../../core/constants/colors.dart';
+import '../../../../core/utils/app_notifications.dart';
 import '../../../../core/widgets/custom_text_field.dart';
 import '../../../../core/widgets/gradient_button.dart';
 import '../../../../shared/enums/auth_role.dart';
+import '../providers/auth_provider.dart';
 import 'widgets/password_recovery_header.dart';
 import 'widgets/password_recovery_illustration.dart';
 
 /// Screen 1: Forgot Password Screen
-///
-/// Features:
-/// - Back navigation arrow & centered VIVA logo
-/// - Ethereal envelope with lock badge illustration
-/// - Heading: "Forgot Password?" & description
-/// - "Email Address" label & email input field with email icon
-/// - Email validation (empty field + regex format)
-/// - Loading state on submission
-/// - "Send Reset Link →" gradient button
-/// - "Remember your password? Back to Login" navigation link
-/// - Preserves originating [AuthRole] to return to the proper login screen
 class ForgotPasswordScreen extends StatefulWidget {
   final AuthRole role;
 
-  const ForgotPasswordScreen({
-    super.key,
-    this.role = AuthRole.listener,
-  });
+  const ForgotPasswordScreen({super.key, this.role = AuthRole.listener});
 
   @override
   State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
@@ -34,8 +24,6 @@ class ForgotPasswordScreen extends StatefulWidget {
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
-
-  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -52,36 +40,34 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     return widget.role;
   }
 
-  /// Handles form validation, loading state, and transitions to Check Your Inbox.
-  void _handleSendResetLink() {
-    // Dismiss the keyboard
+  /// Handles form validation and sends password reset via [AuthProvider].
+  Future<void> _handleSendResetLink() async {
     FocusScope.of(context).unfocus();
 
     if (_formKey.currentState?.validate() ?? false) {
-      setState(() {
-        _isLoading = true;
-      });
+      final authProvider = context.read<AuthProvider>();
+      final role = _getEffectiveRole();
+      final email = _emailController.text.trim();
 
-      // Simulated frontend validation & loading delay
-      Future.delayed(const Duration(milliseconds: 900), () {
+      final success = await authProvider.sendPasswordReset(email: email);
+
+      if (!mounted) return;
+
+      if (success) {
+        await AppNotifications.showSuccess(
+          'Password reset instructions sent to your email.',
+        );
         if (!mounted) return;
-        setState(() {
-          _isLoading = false;
-        });
-
-        final role = _getEffectiveRole();
-        final email = _emailController.text.trim();
-
-        // Navigate to Screen 2 (Check Your Inbox), passing role and email
         Navigator.pushNamed(
           context,
           AppRoutes.checkYourInbox,
-          arguments: {
-            'role': role,
-            'email': email,
-          },
+          arguments: {'role': role, 'email': email, 'isPasswordReset': true},
         );
-      });
+      } else {
+        if (authProvider.errorMessage != null) {
+          await AppNotifications.showError(authProvider.errorMessage!);
+        }
+      }
     }
   }
 
@@ -101,6 +87,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final authProvider = context.watch<AuthProvider>();
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -112,21 +100,19 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // 1. Top Bar with Back Arrow and Centered VIVA Logo
-                PasswordRecoveryHeader(
-                  onBack: _handleBackToLogin,
-                ),
+                // Top Bar with Back Arrow and Centered VIVA Logo
+                PasswordRecoveryHeader(onBack: _handleBackToLogin),
 
                 const SizedBox(height: 28),
 
-                // 2. Cosmic Envelope & Lock Illustration
+                // Cosmic Envelope & Lock Illustration
                 const PasswordRecoveryIllustration(
                   type: RecoveryIllustrationType.lock,
                 ),
 
                 const SizedBox(height: 28),
 
-                // 3. Screen Heading
+                // Screen Heading
                 const Text(
                   'Forgot Password?',
                   style: TextStyle(
@@ -139,7 +125,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
                 const SizedBox(height: 8),
 
-                // 4. Description Text
+                // Description Text
                 const Text(
                   'No worries! Enter your email address and we\'ll help you reset your password.',
                   style: TextStyle(
@@ -151,7 +137,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
                 const SizedBox(height: 28),
 
-                // 5. Email Input Label & Text Field
+                // Email Input Label & Text Field
                 const Text(
                   'Email Address',
                   style: TextStyle(
@@ -188,7 +174,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
                 const SizedBox(height: 24),
 
-                // 6. "Send Reset Link →" Gradient Action Button
+                // "Send Reset Link" Gradient Action Button
                 GradientButton(
                   text: 'Send Reset Link',
                   borderRadius: BorderRadius.circular(16),
@@ -197,13 +183,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     size: 18,
                     color: AppColors.primaryText,
                   ),
-                  isLoading: _isLoading,
+                  isLoading: authProvider.isLoading,
                   onPressed: _handleSendResetLink,
                 ),
 
                 const SizedBox(height: 36),
 
-                // 7. Footer: "Remember your password? Back to Login"
+                // Footer: "Remember your password? Back to Login"
                 Center(
                   child: Column(
                     children: [

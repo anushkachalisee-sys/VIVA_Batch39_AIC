@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:viva/core/constants/colors.dart';
+import 'package:viva/core/utils/app_notifications.dart';
+
 import '../../../../app/routes/app_routes.dart';
 import '../../../../core/constants/app_assets.dart';
-import 'package:viva/core/constants/colors.dart';
 import '../../../../core/widgets/artist_stage_illustration.dart';
 import '../../../../core/widgets/custom_text_field.dart';
 import '../../../../core/widgets/gradient_button.dart';
 import '../../../../shared/enums/auth_role.dart';
+import '../providers/auth_provider.dart';
 
 /// Screen 2: VIVA Artist Login Screen
 class ArtistLoginPage extends StatefulWidget {
@@ -21,7 +25,6 @@ class _ArtistLoginPageState extends State<ArtistLoginPage> {
   final _passwordController = TextEditingController();
 
   bool _obscurePassword = true;
-  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -30,77 +33,64 @@ class _ArtistLoginPageState extends State<ArtistLoginPage> {
     super.dispose();
   }
 
-  void _handleArtistLogin() {
+  Future<void> _handleArtistLogin() async {
+    FocusScope.of(context).unfocus();
+
     if (_formKey.currentState!.validate()) {
-      setState(() {
-        _isLoading = true;
-      });
+      final authProvider = context.read<AuthProvider>();
+      final email = _emailController.text.trim();
+      final password = _passwordController.text;
 
-      // Temporary frontend-only simulated artist login
-      Future.delayed(const Duration(seconds: 1), () {
-        if (!mounted) return;
-        setState(() {
-          _isLoading = false;
-        });
+      final success = await authProvider.login(
+        email: email,
+        password: password,
+        expectedRole: AuthRole.artist,
+      );
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: AppColors.background,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            content: Row(
-              children: const [
-                Icon(Icons.mic, color: AppColors.accentCyan),
-                SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Welcome back, Artist! Logged in to Artist Studio.',
-                    style: TextStyle(color: Colors.white),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      });
+      if (!mounted) return;
+
+      if (success) {
+        if (authProvider.isVerificationPending) {
+          await AppNotifications.showInfo(
+            'Please verify your email address to continue.',
+          );
+          if (!mounted) return;
+          Navigator.pushNamed(
+            context,
+            AppRoutes.checkYourInbox,
+            arguments: {'role': AuthRole.artist, 'email': email},
+          );
+        } else {
+          await AppNotifications.showSuccess('Welcome back to VIVA Studio!');
+          if (!mounted) return;
+          Navigator.pushReplacementNamed(context, AppRoutes.artistVerification);
+        }
+      } else {
+        if (authProvider.errorMessage != null) {
+          await AppNotifications.showError(authProvider.errorMessage!);
+        }
+      }
     }
-  }
-
-  void _showPlaceholderMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: AppColors.cardBackground,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: AppColors.border),
-        ),
-        content: Text(
-          message,
-          style: const TextStyle(color: AppColors.primaryText),
-        ),
-      ),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
     final mediaQuery = MediaQuery.of(context);
     final screenHeight = mediaQuery.size.height;
+    final authProvider = context.watch<AuthProvider>();
 
     return Scaffold(
       backgroundColor: AppColors.background,
       body: Container(
         height: screenHeight,
-        decoration: const BoxDecoration(
-          color: AppColors.background,
-        ),
+        decoration: const BoxDecoration(color: AppColors.background),
         child: SafeArea(
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 24.0,
+              vertical: 16.0,
+            ),
             child: Form(
               key: _formKey,
               child: Column(
@@ -281,7 +271,7 @@ class _ArtistLoginPageState extends State<ArtistLoginPage> {
                   GradientButton(
                     text: 'Log In to Artist Studio',
                     icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                    isLoading: _isLoading,
+                    isLoading: authProvider.isLoading,
                     onPressed: _handleArtistLogin,
                   ),
 
@@ -303,8 +293,9 @@ class _ArtistLoginPageState extends State<ArtistLoginPage> {
                             ),
                             GestureDetector(
                               onTap: () {
-                                _showPlaceholderMessage(
-                                  'Artist Registration coming soon.',
+                                Navigator.pushNamed(
+                                  context,
+                                  AppRoutes.artistRegistration,
                                 );
                               },
                               child: Row(
