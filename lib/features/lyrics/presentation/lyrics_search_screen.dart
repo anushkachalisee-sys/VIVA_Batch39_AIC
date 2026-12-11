@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:viva/core/constants/colors.dart';/// Lightweight custom painter widget for the Artist Login stage & microphone artwork.
+import 'package:viva/core/constants/colors.dart';
 import 'package:viva/app/theme/app_text_styles.dart';
 import 'package:viva/core/constants/app_assets.dart';
 import 'package:viva/core/widgets/gradient_button.dart';
 import 'package:viva/core/widgets/viva_logo.dart';
+import 'package:viva/app/routes/app_routes.dart';
+import 'package:viva/features/music_discovery/presentation/pages/discover_screen.dart';
+import 'package:viva/features/community/presentation/pages/user_community_page.dart';
+import 'package:viva/features/profile/presentation/listener/pages/listener_profile_page.dart';
 import 'package:viva/features/profile/presentation/listener/widgets/profile_bottom_navigation.dart';
 
 /// Screen implementing US06: Lyrics-Based Search.
@@ -73,15 +77,27 @@ class _LyricsSearchScreenState extends State<LyricsSearchScreen> {
     setState(() {
       _currentNavIndex = index;
     });
-    if (index == 4) {
-      // Profile tab navigation if desired or show snackbar
-      Navigator.pop(context);
-    } else if (index != 1) {
+
+    if (index == 0) {
+      Navigator.pushReplacementNamed(context, AppRoutes.moodSelection);
+    } else if (index == 1) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const DiscoverScreen()),
+      );
+    } else if (index == 2) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Switched to tab ${index == 0 ? "Home" : index == 2 ? "Events" : "Community"}'),
-          duration: const Duration(milliseconds: 800),
-        ),
+        const SnackBar(content: Text('Events screen tapped'), duration: Duration(seconds: 1)),
+      );
+    } else if (index == 3) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const UserCommunityPage()),
+      );
+    } else if (index == 4) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const ListenerProfilePage()),
       );
     }
   }

@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:viva/core/constants/colors.dart';
+import 'package:viva/app/routes/app_routes.dart';
+import 'package:viva/features/music_discovery/presentation/pages/discover_screen.dart';
+import 'package:viva/features/community/presentation/pages/user_community_page.dart';
 import 'package:viva/features/profile/data/datasources/profile_local_datasource.dart';
 import 'package:viva/features/profile/data/repositories/profile_repository_impl.dart';
 import '../providers/profile_provider.dart';
@@ -197,6 +200,25 @@ class _ListenerProfilePageState extends State<ListenerProfilePage> {
                   selectedIndex: _provider.currentNavIndex,
                   onTabSelected: (index) {
                     _provider.setNavIndex(index);
+                    if (index == 0) {
+                      Navigator.pushReplacementNamed(context, AppRoutes.moodSelection);
+                    } else if (index == 1) {
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(builder: (context) => const DiscoverScreen()),
+                      );
+                    } else if (index == 2) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Events screen tapped'), duration: Duration(seconds: 1)),
+                      );
+                    } else if (index == 3) {
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(builder: (context) => const UserCommunityPage()),
+                      );
+                    } else if (index == 4) {
+                      // Already on Profile
+                    }
                   },
                 ),
               ],
