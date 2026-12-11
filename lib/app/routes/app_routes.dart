@@ -19,6 +19,11 @@ import '../../features/artist_view_profile/presentation/screens/artist_view_prof
 import '../../features/profile/presentation/listener/pages/edit_profile_screen.dart';
 import '../../features/community/presentation/pages/user_community_page.dart';
 import '../../features/community/presentation/pages/artist_community_page.dart';
+import '../../features/events/presentation/pages/events_discover_screen.dart';
+import '../../features/events/presentation/pages/upcoming_events_screen.dart';
+import '../../features/events/presentation/pages/event_detail_screen.dart';
+import '../../features/events/data/models/event_model.dart';
+import '../../features/events/presentation/providers/event_provider.dart';
 import '../../shared/enums/auth_role.dart';
 import '../../core/constants/app_assets.dart';
 
@@ -43,11 +48,21 @@ class AppRoutes {
   static const String artistVerification = '/artist-verification';
   static const String userCommunity = '/user-community';
   static const String artistCommunity = '/artist-community';
+  static const String eventsDiscover = '/events-discover';
+  static const String upcomingEvents = '/upcoming-events';
+  static const String eventDetail = '/event-detail';
 
   static Map<String, WidgetBuilder> get routes => {
         userLogin: (context) => const UserLoginPage(),
         artistLogin: (context) => const ArtistLoginPage(),
         lyricsSearch: (context) => const LyricsSearchScreen(),
+        eventsDiscover: (context) => const EventsDiscoverScreen(),
+        upcomingEvents: (context) => const UpcomingEventsScreen(),
+        eventDetail: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final event = args is EventModel ? args : EventProvider().featuredEvent!;
+          return EventDetailScreen(event: event);
+        },
         moodSelection: (context) => const MoodSelectionScreen(),
         discover: (context) => const DiscoverScreen(),
         discoverArtists: (context) => const DiscoverArtistsScreen(),

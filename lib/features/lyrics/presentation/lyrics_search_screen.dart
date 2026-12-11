@@ -7,6 +7,7 @@ import 'package:viva/core/widgets/viva_logo.dart';
 import 'package:viva/app/routes/app_routes.dart';
 import 'package:viva/features/music_discovery/presentation/pages/discover_screen.dart';
 import 'package:viva/features/community/presentation/pages/user_community_page.dart';
+import 'package:viva/features/events/presentation/pages/events_discover_screen.dart';
 import 'package:viva/features/profile/presentation/listener/pages/listener_profile_page.dart';
 import 'package:viva/features/profile/presentation/listener/widgets/profile_bottom_navigation.dart';
 
@@ -86,8 +87,9 @@ class _LyricsSearchScreenState extends State<LyricsSearchScreen> {
         MaterialPageRoute(builder: (context) => const DiscoverScreen()),
       );
     } else if (index == 2) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Events screen tapped'), duration: Duration(seconds: 1)),
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const EventsDiscoverScreen()),
       );
     } else if (index == 3) {
       Navigator.pushReplacement(
@@ -107,12 +109,13 @@ class _LyricsSearchScreenState extends State<LyricsSearchScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: Column(
-          children: [
-            // Header
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
-              child: Row(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header
+              Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   // Back Navigation Icon
@@ -144,16 +147,9 @@ class _LyricsSearchScreenState extends State<LyricsSearchScreen> {
                   ),
                 ],
               ),
-            ),
+              const SizedBox(height: 16),
 
-            // Scrollable Content
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Main Heading & Music Note Icon
+              // Main Heading & Music Note Icon
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -437,19 +433,14 @@ class _LyricsSearchScreenState extends State<LyricsSearchScreen> {
                       ),
                     ),
 
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 40),
                   ],
                 ),
               ),
             ),
-
-            // Bottom Navigation Bar
-            ProfileBottomNavigation(
-              selectedIndex: _currentNavIndex,
-              onTabSelected: _onTabSelected,
-            ),
-          ],
-        ),
+      bottomNavigationBar: ProfileBottomNavigation(
+        selectedIndex: _currentNavIndex,
+        onTabSelected: _onTabSelected,
       ),
     );
   }

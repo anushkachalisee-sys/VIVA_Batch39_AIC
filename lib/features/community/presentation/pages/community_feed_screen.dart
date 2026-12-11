@@ -11,6 +11,7 @@ import 'package:viva/features/community/presentation/widgets/discussion_card.dar
 import 'package:viva/features/community/presentation/pages/discussion_thread_screen.dart';
 import 'package:viva/features/community/presentation/pages/start_discussion_screen.dart';
 import 'package:viva/features/community/presentation/pages/artist_community_page.dart';
+import 'package:viva/features/events/presentation/pages/events_discover_screen.dart';
 
 class CommunityFeedScreen extends StatefulWidget {
   const CommunityFeedScreen({super.key});
@@ -36,8 +37,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
         MaterialPageRoute(builder: (context) => const DiscoverScreen()),
       );
     } else if (index == 2) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Events screen tapped'), backgroundColor: AppColors.cardBackground),
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const EventsDiscoverScreen()),
       );
     } else if (index == 3) {
       // Already on Community
@@ -57,10 +59,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
+        child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
                 padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
                 child: Column(
@@ -411,14 +410,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                 ),
               ),
             ),
-
-            // Bottom Navigation
-            ProfileBottomNavigation(
-              selectedIndex: _currentNavIndex,
-              onTabSelected: _onBottomNavSelected,
-            ),
-          ],
-        ),
+      bottomNavigationBar: ProfileBottomNavigation(
+        selectedIndex: _currentNavIndex,
+        onTabSelected: _onBottomNavSelected,
       ),
     );
   }

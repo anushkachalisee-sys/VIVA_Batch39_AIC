@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:viva/core/constants/app_assets.dart';
 import 'package:viva/features/profile/presentation/listener/pages/listener_profile_page.dart';
 import 'package:viva/features/community/presentation/pages/user_community_page.dart';
+import 'package:viva/features/events/presentation/pages/events_discover_screen.dart';
 import 'package:viva/app/routes/app_routes.dart';
 import 'package:viva/features/profile/presentation/listener/widgets/profile_bottom_navigation.dart';
 
@@ -32,8 +33,9 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     } else if (index == 1) {
       // Already on Discover
     } else if (index == 2) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Events screen tapped'), duration: Duration(seconds: 1)),
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const EventsDiscoverScreen()),
       );
     } else if (index == 3) {
       Navigator.pushReplacement(
@@ -73,7 +75,6 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // Scrollable Content
             Expanded(
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
@@ -481,14 +482,12 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                 ),
               ),
             ),
-
-            // H. Bottom Navigation Bar
-            ProfileBottomNavigation(
-              selectedIndex: _currentNavIndex,
-              onTabSelected: _onTabSelected,
-            ),
           ],
         ),
+      ),
+      bottomNavigationBar: ProfileBottomNavigation(
+        selectedIndex: _currentNavIndex,
+        onTabSelected: _onTabSelected,
       ),
     );
   }
