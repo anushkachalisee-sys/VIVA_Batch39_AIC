@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:viva/core/constants/colors.dart';
 import 'package:viva/core/constants/app_assets.dart';
+import 'package:viva/app/routes/app_routes.dart';
 import '../widgets/fan_post_card.dart';
 import '../widgets/create_discussion_bottom_sheet.dart';
 
@@ -430,11 +431,42 @@ class _ArtistDiscussionsScreenState extends State<ArtistDiscussionsScreen> {
                             itemCount: filteredDiscussions.length,
                             itemBuilder: (context, index) {
                               final post = filteredDiscussions[index];
-                              return FanPostCard(
-                                post: post,
-                                onCommentTap: () => _showSnackBar('Opening discussion details & replies'),
-                                onShareTap: () => _showSnackBar('Discussion link copied to clipboard'),
-                                onMoreTap: () => _showSnackBar('Options: Pin, Edit, or Delete discussion'),
+                              return GestureDetector(
+                                onTap: () async {
+                                  final updatedPost = await Navigator.pushNamed(
+                                    context,
+                                    AppRoutes.discussionDetails,
+                                    arguments: post,
+                                  );
+                                  if (updatedPost is FanPostModel) {
+                                    setState(() {
+                                      final idx = _discussions.indexWhere((d) => d.id == updatedPost.id);
+                                      if (idx != -1) {
+                                        _discussions[idx] = updatedPost;
+                                      }
+                                    });
+                                  }
+                                },
+                                child: FanPostCard(
+                                  post: post,
+                                  onCommentTap: () async {
+                                    final updatedPost = await Navigator.pushNamed(
+                                      context,
+                                      AppRoutes.discussionDetails,
+                                      arguments: post,
+                                    );
+                                    if (updatedPost is FanPostModel) {
+                                      setState(() {
+                                        final idx = _discussions.indexWhere((d) => d.id == updatedPost.id);
+                                        if (idx != -1) {
+                                          _discussions[idx] = updatedPost;
+                                        }
+                                      });
+                                    }
+                                  },
+                                  onShareTap: () => _showSnackBar('Discussion link copied to clipboard'),
+                                  onMoreTap: () => _showSnackBar('Options: Pin, Edit, or Delete discussion'),
+                                ),
                               );
                             },
                           ),

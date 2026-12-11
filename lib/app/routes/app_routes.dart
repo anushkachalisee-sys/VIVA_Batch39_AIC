@@ -13,8 +13,10 @@ import '../../features/authentication/presentation/listener/registration_screen.
 import '../../features/authentication/presentation/listener/user_login_page.dart';
 import '../../features/authentication/presentation/password/check_your_inbox_screen.dart';
 import '../../features/authentication/presentation/password/forgot_password_screen.dart';
+import '../../features/community/presentation/widgets/fan_post_card.dart';
 import '../../features/community/presentation/pages/artist_community_page.dart';
 import '../../features/community/presentation/pages/artist_discussions_screen.dart';
+import '../../features/community/presentation/pages/discussion_details_screen.dart';
 import '../../features/community/presentation/pages/user_community_page.dart';
 import '../../features/lyrics/presentation/lyrics_search_screen.dart';
 import '../../features/mood/presentation/pages/mood_selection_page.dart';
@@ -50,6 +52,7 @@ class AppRoutes {
   static const String userCommunity = '/user-community';
   static const String artistCommunity = '/artist-community';
   static const String artistDiscussions = '/artist-discussions';
+  static const String discussionDetails = '/discussion-details';
 
   static Map<String, WidgetBuilder> get routes => {
     userLogin: (context) => const UserLoginPage(),
@@ -91,6 +94,23 @@ class AppRoutes {
     userCommunity: (context) => const UserCommunityPage(),
     artistCommunity: (context) => const ArtistCommunityPage(),
     artistDiscussions: (context) => const ArtistDiscussionsScreen(),
+    discussionDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments;
+      final post = args is FanPostModel ? args : FanPostModel(
+        id: 'default',
+        username: 'Luna Rae',
+        handle: '@lunarae',
+        avatarUrl: AppAssets.lanaDelRey,
+        timeAgo: '2h ago',
+        genreBadge: 'Artist • Verified',
+        content: 'Hey Moonies! 🌙 Working on the acoustic version of Eclipse.',
+        category: 'Questions',
+        likesCount: 1420,
+        commentsCount: 312,
+        isLiked: true,
+      );
+      return DiscussionDetailsScreen(post: post);
+    },
     forgotPassword: (context) {
       final args = ModalRoute.of(context)?.settings.arguments;
       final role = args is AuthRole ? args : AuthRole.listener;
