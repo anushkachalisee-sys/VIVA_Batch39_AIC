@@ -14,6 +14,7 @@ import '../../features/authentication/presentation/listener/user_login_page.dart
 import '../../features/authentication/presentation/password/check_your_inbox_screen.dart';
 import '../../features/authentication/presentation/password/forgot_password_screen.dart';
 import '../../features/community/presentation/pages/artist_community_page.dart';
+import '../../features/community/presentation/pages/artist_discussions_screen.dart';
 import '../../features/community/presentation/pages/user_community_page.dart';
 import '../../features/lyrics/presentation/lyrics_search_screen.dart';
 import '../../features/mood/presentation/pages/mood_selection_page.dart';
@@ -48,6 +49,7 @@ class AppRoutes {
   static const String artistVerification = '/artist-verification';
   static const String userCommunity = '/user-community';
   static const String artistCommunity = '/artist-community';
+  static const String artistDiscussions = '/artist-discussions';
 
   static Map<String, WidgetBuilder> get routes => {
     userLogin: (context) => const UserLoginPage(),
@@ -88,6 +90,7 @@ class AppRoutes {
     artistVerification: (context) => const ArtistVerificationScreen(),
     userCommunity: (context) => const UserCommunityPage(),
     artistCommunity: (context) => const ArtistCommunityPage(),
+    artistDiscussions: (context) => const ArtistDiscussionsScreen(),
     forgotPassword: (context) {
       final args = ModalRoute.of(context)?.settings.arguments;
       final role = args is AuthRole ? args : AuthRole.listener;
