@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../features/community/presentation/pages/community_post_detail_screen.dart';
+import '../../features/community/presentation/widgets/fan_post_card.dart';
+import '../../features/artist_profile/presentation/artist_verification_screen.dart';
 
 import '../../core/constants/app_assets.dart';
 import '../../features/artist_dashboard/presentation/create_post_screen.dart';
@@ -55,8 +58,64 @@ class AppRoutes {
   static const String artistCommunity = '/artist-community';
   static const String artistDiscussions = '/artist-discussions';
   static const String discussionDetails = '/discussion-details';
+  static const String communityPostDetail = '/community-post-detail';
 
   static Map<String, WidgetBuilder> get routes => {
+        userLogin: (context) => const UserLoginPage(),
+        artistLogin: (context) => const ArtistLoginPage(),
+        lyricsSearch: (context) => const LyricsSearchScreen(),
+        moodSelection: (context) => const MoodSelectionScreen(),
+        discover: (context) => const DiscoverScreen(),
+        discoverArtists: (context) => const DiscoverArtistsScreen(),
+        followingArtists: (context) => const FollowingArtistsScreen(),
+        favouriteArtists: (context) => const FavouriteArtistsScreen(),
+        editArtistProfile: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final artist = args is ArtistItem ? args : ArtistRepository.artists.first;
+          return EditArtistProfileScreen(artist: artist);
+        },
+        artistProfile: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          if (args is ArtistItem) {
+            return ArtistProfileScreen(artist: args);
+          }
+          return ArtistProfileScreen(
+            artist: ArtistItem(
+              id: '0',
+              name: 'The Weeknd',
+              genre: 'Pop',
+              followerCount: '54.2M followers',
+              imagePath: AppAssets.theWeekend,
+              description: 'Global pop icon.',
+            ),
+          );
+        },
+        artistProfileSetup: (context) => const ArtistProfileSetupScreen(),
+        artistViewProfile: (context) => const ArtistViewProfileScreen(),
+        editProfile: (context) => const EditProfileScreen(),
+        createPost: (context) => const CreatePostScreen(),
+        artistVerification: (context) => const ArtistVerificationScreen(),
+        userCommunity: (context) => const UserCommunityPage(),
+        artistCommunity: (context) => const ArtistCommunityPage(),
+        communityPostDetail: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final post = args is FanPostModel ? args : null;
+          return CommunityPostDetailScreen(post: post);
+        },
+        forgotPassword: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final role = args is AuthRole ? args : AuthRole.listener;
+          return ForgotPasswordScreen(role: role);
+        },
+        checkYourInbox: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final role = args is AuthRole
+              ? args
+              : (args is Map ? args['role'] as AuthRole? : null) ?? AuthRole.listener;
+          final email = args is Map ? args['email'] as String? : null;
+          return CheckYourInboxScreen(role: role, email: email);
+        },
+      };
     userLogin: (context) => const UserLoginPage(),
     artistLogin: (context) => const ArtistLoginPage(),
     registration: (context) => const RegistrationScreen(),

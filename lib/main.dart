@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:viva/features/authentication/presentation/listener/user_login_page.dart';
 import 'app/routes/app_routes.dart';
 import 'app/theme/app_theme.dart';
+import 'features/community/presentation/pages/community_post_detail_screen.dart';
 import 'core/di/dependency_injection.dart';
 import 'features/authentication/presentation/providers/auth_provider.dart';
 import 'features/community/presentation/pages/artist_discussions_screen.dart';
@@ -45,6 +46,8 @@ class VivaApp extends StatelessWidget {
       themeMode: ThemeMode.dark,
       routes: AppRoutes.routes,
       home: const ArtistDiscussionsScreen(),
+      home: const CommunityPostDetailScreen(),
+      home: const UserLoginPage(),
     );
   }
 }
