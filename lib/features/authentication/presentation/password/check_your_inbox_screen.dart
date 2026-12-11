@@ -3,8 +3,12 @@ import 'package:provider/provider.dart';
 
 import '../../../../app/routes/app_routes.dart';
 import '../../../../core/constants/colors.dart';
+import '../../../../core/di/dependency_injection.dart';
+import '../../../../core/utils/app_notifications.dart';
 import '../../../../core/widgets/gradient_button.dart';
 import '../../../../shared/enums/auth_role.dart';
+import '../../../music_preferences/domain/repositories/music_preference_repository.dart';
+import '../../../music_preferences/presentation/music_preferences_navigation.dart';
 import '../providers/auth_provider.dart';
 import 'widgets/password_recovery_header.dart';
 import 'widgets/password_recovery_illustration.dart';
@@ -86,7 +90,7 @@ class _CheckYourInboxScreenState extends State<CheckYourInboxScreen> {
       setState(() {
         _isCheckingVerification = false;
       });
-      _showSnackBar(
+      await AppNotifications.showWarning(
         'No active login session found. Please log in first to verify your account.',
       );
       return;
@@ -96,20 +100,44 @@ class _CheckYourInboxScreenState extends State<CheckYourInboxScreen> {
 
     if (!mounted) return;
 
-    setState(() {
-      _isCheckingVerification = false;
-    });
-
     if (isVerified) {
-      _showSnackBar('Email verified successfully! Welcome to VIVA.');
       final effectiveRole = _getEffectiveRole();
-      final targetRoute = effectiveRole == AuthRole.artist
-          ? AppRoutes.artistVerification
-          : AppRoutes.discover;
+      String targetRoute = AppRoutes.artistVerification;
 
+      if (effectiveRole == AuthRole.listener) {
+        final musicPreferenceRepository =
+            readOptionalProvider<MusicPreferenceRepository>(context) ??
+            DependencyInjection.musicPreferenceRepository;
+        try {
+          targetRoute = await resolveListenerPostAuthRoute(
+            authProvider: authProvider,
+            musicPreferenceRepository: musicPreferenceRepository,
+            completedRoute: AppRoutes.discover,
+          );
+        } catch (e) {
+          if (!mounted) return;
+          setState(() {
+            _isCheckingVerification = false;
+          });
+          await AppNotifications.showError(e);
+          return;
+        }
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _isCheckingVerification = false;
+      });
+      await AppNotifications.showSuccess(
+        'Email verified successfully! Welcome to VIVA.',
+      );
+      if (!mounted) return;
       Navigator.pushNamedAndRemoveUntil(context, targetRoute, (route) => false);
     } else {
-      _showSnackBar(
+      setState(() {
+        _isCheckingVerification = false;
+      });
+      await AppNotifications.showInfo(
         'Email is not verified yet. Please check your inbox and click the verification link.',
       );
     }
@@ -129,7 +157,7 @@ class _CheckYourInboxScreenState extends State<CheckYourInboxScreen> {
       setState(() {
         _isResendingEmail = false;
       });
-      _showSnackBar(
+      await AppNotifications.showWarning(
         'No active login session found. Please log in first to resend verification.',
       );
       return;
@@ -144,30 +172,14 @@ class _CheckYourInboxScreenState extends State<CheckYourInboxScreen> {
     });
 
     if (sent) {
-      _showSnackBar('Verification email resent! Please check your inbox.');
+      await AppNotifications.showSuccess(
+        'Verification email resent! Please check your inbox.',
+      );
     } else {
-      _showSnackBar(
+      await AppNotifications.showError(
         authProvider.errorMessage ?? 'Failed to resend verification email.',
       );
     }
-  }
-
-  void _showSnackBar(String message) {
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: AppColors.cardBackground,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: AppColors.border),
-        ),
-        content: Text(
-          message,
-          style: const TextStyle(color: AppColors.primaryText),
-        ),
-      ),
-    );
   }
 
   @override

@@ -25,6 +25,7 @@ import '../../features/music_discovery/presentation/pages/discover_artists_scree
 import '../../features/music_discovery/presentation/pages/discover_screen.dart';
 import '../../features/music_discovery/presentation/pages/favourite_artists_screen.dart';
 import '../../features/music_discovery/presentation/pages/following_artists_screen.dart';
+import '../../features/music_preferences/presentation/music_preferences_screen.dart';
 import '../../features/profile/presentation/listener/pages/edit_profile_screen.dart';
 import '../../shared/enums/auth_role.dart';
 
@@ -37,6 +38,7 @@ class AppRoutes {
   static const String lyricsSearch = '/lyrics-search';
   static const String moodSelection = '/mood-selection';
   static const String discover = '/discover';
+  static const String musicPreferences = '/music-preferences';
   static const String discoverArtists = '/discover-artists';
   static const String artistProfile = '/artist-profile';
   static const String followingArtists = '/following-artists';
@@ -62,6 +64,7 @@ class AppRoutes {
     lyricsSearch: (context) => const LyricsSearchScreen(),
     moodSelection: (context) => const MoodSelectionScreen(),
     discover: (context) => const DiscoverScreen(),
+    musicPreferences: (context) => const MusicPreferencesScreen(),
     discoverArtists: (context) => const DiscoverArtistsScreen(),
     followingArtists: (context) => const FollowingArtistsScreen(),
     favouriteArtists: (context) => const FavouriteArtistsScreen(),

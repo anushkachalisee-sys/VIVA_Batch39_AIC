@@ -1,21 +1,32 @@
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
-
+import 'package:viva/features/authentication/presentation/listener/user_login_page.dart';
 import 'app/routes/app_routes.dart';
 import 'app/theme/app_theme.dart';
 import 'core/di/dependency_injection.dart';
 import 'features/authentication/presentation/providers/auth_provider.dart';
 import 'features/community/presentation/pages/artist_discussions_screen.dart';
+import 'features/music_preferences/domain/repositories/music_preference_repository.dart';
 import 'firebase_options.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
 
   runApp(
-    ChangeNotifierProvider<AuthProvider>.value(
-      value: DependencyInjection.authProvider,
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<AuthProvider>.value(
+          value: DependencyInjection.authProvider,
+        ),
+        Provider<MusicPreferenceRepository>.value(
+          value: DependencyInjection.musicPreferenceRepository,
+        ),
+      ],
       child: const VivaApp(),
     ),
   );

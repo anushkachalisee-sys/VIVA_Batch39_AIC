@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:viva/core/constants/colors.dart';
+import 'package:viva/core/utils/app_notifications.dart';
 
 import '../../../../app/routes/app_routes.dart';
 import '../../../../core/constants/app_assets.dart';
+import '../../../../core/di/dependency_injection.dart';
 import '../../../../core/widgets/custom_text_field.dart';
 import '../../../../core/widgets/gradient_button.dart';
 import '../../../../shared/enums/auth_role.dart';
+import '../../../music_preferences/domain/repositories/music_preference_repository.dart';
+import '../../../music_preferences/presentation/music_preferences_navigation.dart';
 import '../providers/auth_provider.dart';
 
 /// Screen 1: VIVA User Login Screen
@@ -23,6 +27,7 @@ class _UserLoginPageState extends State<UserLoginPage> {
   final _passwordController = TextEditingController();
 
   bool _obscurePassword = true;
+  bool _isCheckingOnboarding = false;
 
   @override
   void dispose() {
@@ -32,6 +37,7 @@ class _UserLoginPageState extends State<UserLoginPage> {
   }
 
   Future<void> _handleLogin() async {
+    if (_isCheckingOnboarding) return;
     FocusScope.of(context).unfocus();
 
     if (_formKey.currentState!.validate()) {
@@ -49,37 +55,57 @@ class _UserLoginPageState extends State<UserLoginPage> {
 
       if (success) {
         if (authProvider.isVerificationPending) {
+          await AppNotifications.showInfo(
+            'Please verify your email address to continue.',
+          );
+          if (!mounted) return;
           Navigator.pushNamed(
             context,
             AppRoutes.checkYourInbox,
             arguments: {'role': AuthRole.listener, 'email': email},
           );
         } else {
-          Navigator.pushReplacementNamed(context, AppRoutes.lyricsSearch);
+          setState(() {
+            _isCheckingOnboarding = true;
+          });
+          try {
+            final musicPreferenceRepository =
+                readOptionalProvider<MusicPreferenceRepository>(context) ??
+                DependencyInjection.musicPreferenceRepository;
+            final targetRoute = await resolveListenerPostAuthRoute(
+              authProvider: authProvider,
+              musicPreferenceRepository: musicPreferenceRepository,
+              completedRoute: AppRoutes.lyricsSearch,
+            );
+            if (!mounted) return;
+            setState(() {
+              _isCheckingOnboarding = false;
+            });
+            await AppNotifications.showSuccess('Welcome back to VIVA!');
+            if (!mounted) return;
+            if (targetRoute == AppRoutes.musicPreferences) {
+              Navigator.pushNamedAndRemoveUntil(
+                context,
+                targetRoute,
+                (route) => false,
+              );
+            } else {
+              Navigator.pushReplacementNamed(context, targetRoute);
+            }
+          } catch (e) {
+            if (!mounted) return;
+            setState(() {
+              _isCheckingOnboarding = false;
+            });
+            await AppNotifications.showError(e);
+          }
         }
       } else {
         if (authProvider.errorMessage != null) {
-          _showPlaceholderMessage(authProvider.errorMessage!);
+          await AppNotifications.showError(authProvider.errorMessage!);
         }
       }
     }
-  }
-
-  void _showPlaceholderMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: AppColors.cardBackground,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: AppColors.border),
-        ),
-        content: Text(
-          message,
-          style: const TextStyle(color: AppColors.primaryText),
-        ),
-      ),
-    );
   }
 
   @override
@@ -277,7 +303,7 @@ class _UserLoginPageState extends State<UserLoginPage> {
                   GradientButton(
                     text: 'Log In',
                     icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                    isLoading: authProvider.isLoading,
+                    isLoading: authProvider.isLoading || _isCheckingOnboarding,
                     onPressed: _handleLogin,
                   ),
 
@@ -310,8 +336,8 @@ class _UserLoginPageState extends State<UserLoginPage> {
                   // Google Sign-In Button
                   OutlinedButton(
                     onPressed: () {
-                      _showPlaceholderMessage(
-                        'Continue with Google sign-in requested.',
+                      AppNotifications.showInfo(
+                        'Google sign-in is coming soon.',
                       );
                     },
                     style: OutlinedButton.styleFrom(

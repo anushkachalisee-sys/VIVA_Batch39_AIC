@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../app/routes/app_routes.dart';
 import '../../../../core/constants/colors.dart';
+import '../../../../core/utils/app_notifications.dart';
 import '../../../../core/widgets/custom_text_field.dart';
 import '../../../../core/widgets/gradient_button.dart';
 import '../../../../shared/enums/auth_role.dart';
@@ -53,6 +54,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       if (!mounted) return;
 
       if (success) {
+        await AppNotifications.showSuccess(
+          'Password reset instructions sent to your email.',
+        );
+        if (!mounted) return;
         Navigator.pushNamed(
           context,
           AppRoutes.checkYourInbox,
@@ -60,41 +65,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         );
       } else {
         if (authProvider.errorMessage != null) {
-          _showErrorSnackBar(authProvider.errorMessage!);
+          await AppNotifications.showError(authProvider.errorMessage!);
         }
       }
     }
-  }
-
-  void _showErrorSnackBar(String message) {
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            const Icon(Icons.error_outline_rounded, color: AppColors.errorText),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                message,
-                style: const TextStyle(
-                  color: AppColors.primaryText,
-                  fontWeight: FontWeight.w500,
-                  fontSize: 14,
-                ),
-              ),
-            ),
-          ],
-        ),
-        backgroundColor: AppColors.secondaryBackground,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: AppColors.errorText, width: 1.2),
-        ),
-        duration: const Duration(seconds: 4),
-      ),
-    );
   }
 
   /// Returns to the originating login screen.

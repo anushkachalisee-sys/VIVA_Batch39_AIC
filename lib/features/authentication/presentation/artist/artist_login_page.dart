@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:viva/core/constants/colors.dart';
+import 'package:viva/core/utils/app_notifications.dart';
 
 import '../../../../app/routes/app_routes.dart';
 import '../../../../core/constants/app_assets.dart';
@@ -50,37 +51,26 @@ class _ArtistLoginPageState extends State<ArtistLoginPage> {
 
       if (success) {
         if (authProvider.isVerificationPending) {
+          await AppNotifications.showInfo(
+            'Please verify your email address to continue.',
+          );
+          if (!mounted) return;
           Navigator.pushNamed(
             context,
             AppRoutes.checkYourInbox,
             arguments: {'role': AuthRole.artist, 'email': email},
           );
         } else {
+          await AppNotifications.showSuccess('Welcome back to VIVA Studio!');
+          if (!mounted) return;
           Navigator.pushReplacementNamed(context, AppRoutes.artistVerification);
         }
       } else {
         if (authProvider.errorMessage != null) {
-          _showPlaceholderMessage(authProvider.errorMessage!);
+          await AppNotifications.showError(authProvider.errorMessage!);
         }
       }
     }
-  }
-
-  void _showPlaceholderMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: AppColors.cardBackground,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: AppColors.border),
-        ),
-        content: Text(
-          message,
-          style: const TextStyle(color: AppColors.primaryText),
-        ),
-      ),
-    );
   }
 
   @override
