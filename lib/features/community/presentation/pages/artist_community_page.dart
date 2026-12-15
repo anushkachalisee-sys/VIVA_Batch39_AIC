@@ -5,6 +5,7 @@ import 'package:viva/app/routes/app_routes.dart';
 import 'package:viva/features/profile/presentation/listener/widgets/profile_bottom_navigation.dart';
 import 'package:viva/features/profile/presentation/listener/pages/listener_profile_page.dart';
 import 'package:viva/features/music_discovery/presentation/pages/discover_screen.dart';
+import 'package:viva/features/events/presentation/pages/events_discover_screen.dart';
 import '../widgets/artist_profile_card.dart';
 import '../widgets/community_stats_card.dart';
 import '../widgets/fan_post_card.dart';
@@ -76,7 +77,10 @@ class _ArtistCommunityPageState extends State<ArtistCommunityPage> {
         MaterialPageRoute(builder: (context) => const DiscoverScreen()),
       );
     } else if (index == 2) {
-      _showSnackBar('Events screen tapped');
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const EventsDiscoverScreen()),
+      );
     } else if (index == 3) {
       // Already on Community
     } else if (index == 4) {
@@ -146,11 +150,7 @@ class _ArtistCommunityPageState extends State<ArtistCommunityPage> {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: Column(
-          children: [
-            // Scrollable Content
-            Expanded(
-              child: SingleChildScrollView(
+        child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
                 padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
                 child: Column(
@@ -403,14 +403,9 @@ class _ArtistCommunityPageState extends State<ArtistCommunityPage> {
                 ),
               ),
             ),
-
-            // Bottom Navigation
-            ProfileBottomNavigation(
-              selectedIndex: _currentNavIndex,
-              onTabSelected: _onBottomNavSelected,
-            ),
-          ],
-        ),
+      bottomNavigationBar: ProfileBottomNavigation(
+        selectedIndex: _currentNavIndex,
+        onTabSelected: _onBottomNavSelected,
       ),
     );
   }

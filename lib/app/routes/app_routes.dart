@@ -18,7 +18,16 @@ import '../../features/authentication/presentation/listener/user_login_page.dart
 import '../../features/authentication/presentation/password/check_your_inbox_screen.dart';
 import '../../features/authentication/presentation/password/forgot_password_screen.dart';
 import '../../features/community/presentation/pages/artist_community_page.dart';
+import '../../features/community/presentation/pages/artist_discussions_screen.dart';
+import '../../features/community/presentation/pages/community_post_detail_screen.dart';
+import '../../features/community/presentation/pages/discussion_details_screen.dart';
 import '../../features/community/presentation/pages/user_community_page.dart';
+import '../../features/community/presentation/widgets/fan_post_card.dart';
+import '../../features/events/data/models/event_model.dart';
+import '../../features/events/presentation/pages/event_detail_screen.dart';
+import '../../features/events/presentation/pages/events_discover_screen.dart';
+import '../../features/events/presentation/pages/upcoming_events_screen.dart';
+import '../../features/events/presentation/providers/event_provider.dart';
 import '../../features/lyrics/presentation/lyrics_search_screen.dart';
 import '../../features/mood/presentation/pages/mood_selection_page.dart';
 import '../../features/music_discovery/data/models/artist_item.dart';
@@ -27,8 +36,8 @@ import '../../features/music_discovery/presentation/pages/discover_screen.dart';
 import '../../features/music_discovery/presentation/pages/favourite_artists_screen.dart';
 import '../../features/music_discovery/presentation/pages/following_artists_screen.dart';
 import '../../features/music_preferences/presentation/music_preferences_screen.dart';
-import '../../features/music_taste_matching/domain/entities/listener_match_profile.dart';
 import '../../features/music_taste_matching/data/mock_listener_data.dart';
+import '../../features/music_taste_matching/domain/entities/listener_match_profile.dart';
 import '../../features/music_taste_matching/presentation/screens/listener_discovery_screen.dart';
 import '../../features/music_taste_matching/presentation/screens/listener_search_screen.dart';
 import '../../features/music_taste_matching/presentation/screens/similar_taste_profile_screen.dart';
@@ -60,6 +69,12 @@ class AppRoutes {
   static const String artistVerification = '/artist-verification';
   static const String userCommunity = '/user-community';
   static const String artistCommunity = '/artist-community';
+  static const String eventsDiscover = '/events-discover';
+  static const String upcomingEvents = '/upcoming-events';
+  static const String eventDetail = '/event-detail';
+  static const String artistDiscussions = '/artist-discussions';
+  static const String discussionDetails = '/discussion-details';
+  static const String communityPostDetail = '/community-post-detail';
   static const String listenerDiscovery = '/listener-discovery';
   static const String listenerSearch = '/listener-search';
   static const String similarTasteProfile = '/similar-taste-profile';
@@ -75,6 +90,13 @@ class AppRoutes {
     registration: (context) => const RegistrationScreen(),
     artistRegistration: (context) => const ArtistRegistrationScreen(),
     lyricsSearch: (context) => const LyricsSearchScreen(),
+    eventsDiscover: (context) => const EventsDiscoverScreen(),
+    upcomingEvents: (context) => const UpcomingEventsScreen(),
+    eventDetail: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments;
+      final event = args is EventModel ? args : EventProvider().featuredEvent!;
+      return EventDetailScreen(event: event);
+    },
     moodSelection: (context) => const MoodSelectionScreen(),
     discover: (context) => const DiscoverScreen(),
     musicPreferences: (context) => const MusicPreferencesScreen(),
@@ -109,6 +131,32 @@ class AppRoutes {
     artistVerification: (context) => const ArtistVerificationScreen(),
     userCommunity: (context) => const UserCommunityPage(),
     artistCommunity: (context) => const ArtistCommunityPage(),
+    artistDiscussions: (context) => const ArtistDiscussionsScreen(),
+    discussionDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments;
+      final post = args is FanPostModel
+          ? args
+          : FanPostModel(
+              id: 'default',
+              username: 'Luna Rae',
+              handle: '@lunarae',
+              avatarUrl: AppAssets.lanaDelRey,
+              timeAgo: '2h ago',
+              genreBadge: 'Artist • Verified',
+              content:
+                  'Hey Moonies! 🌙 Working on the acoustic version of Eclipse.',
+              category: 'Questions',
+              likesCount: 1420,
+              commentsCount: 312,
+              isLiked: true,
+            );
+      return DiscussionDetailsScreen(post: post);
+    },
+    communityPostDetail: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments;
+      final post = args is FanPostModel ? args : null;
+      return CommunityPostDetailScreen(post: post);
+    },
     listenerDiscovery: (context) => const ListenerDiscoveryScreen(),
     listenerSearch: (context) => const ListenerSearchScreen(),
     similarTasteProfile: (context) {

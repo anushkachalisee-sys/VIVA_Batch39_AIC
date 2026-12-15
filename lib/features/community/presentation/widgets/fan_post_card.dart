@@ -12,6 +12,7 @@ class FanPostModel {
   final String? songTitle;
   final String? songArtist;
   final String? songAlbumArt;
+  final String category;
   int likesCount;
   int commentsCount;
   bool isLiked;
@@ -27,6 +28,7 @@ class FanPostModel {
     this.songTitle,
     this.songArtist,
     this.songAlbumArt,
+    this.category = 'General',
     required this.likesCount,
     required this.commentsCount,
     this.isLiked = false,
