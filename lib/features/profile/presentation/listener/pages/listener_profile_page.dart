@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:viva/app/routes/app_routes.dart';
 import 'package:viva/core/constants/colors.dart';
 import 'package:viva/features/profile/data/datasources/profile_local_datasource.dart';
 import 'package:viva/features/profile/data/repositories/profile_repository_impl.dart';
@@ -83,12 +84,7 @@ class _ListenerProfilePageState extends State<ListenerProfilePage> {
                             }
                           },
                           onSettingsTap: () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Settings tapped'),
-                                duration: Duration(seconds: 1),
-                              ),
-                            );
+                            Navigator.pushNamed(context, AppRoutes.settings);
                           },
                         ),
                         const SizedBox(height: 8),
