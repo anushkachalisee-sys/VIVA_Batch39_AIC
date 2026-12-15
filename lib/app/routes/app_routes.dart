@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_assets.dart';
+import '../../features/account_settings/presentation/screens/change_password_screen.dart';
+import '../../features/account_settings/presentation/screens/password_updated_screen.dart';
+import '../../features/account_settings/presentation/screens/privacy_settings_screen.dart';
+import '../../features/account_settings/presentation/screens/settings_screen.dart';
 import '../../features/artist_dashboard/presentation/create_post_screen.dart';
 import '../../features/artist_profile/presentation/artist_profile_screen.dart';
 import '../../features/artist_profile/presentation/artist_profile_setup_screen.dart';
@@ -23,6 +27,12 @@ import '../../features/music_discovery/presentation/pages/discover_screen.dart';
 import '../../features/music_discovery/presentation/pages/favourite_artists_screen.dart';
 import '../../features/music_discovery/presentation/pages/following_artists_screen.dart';
 import '../../features/music_preferences/presentation/music_preferences_screen.dart';
+import '../../features/music_taste_matching/domain/entities/listener_match_profile.dart';
+import '../../features/music_taste_matching/data/mock_listener_data.dart';
+import '../../features/music_taste_matching/presentation/screens/listener_discovery_screen.dart';
+import '../../features/music_taste_matching/presentation/screens/listener_search_screen.dart';
+import '../../features/music_taste_matching/presentation/screens/similar_taste_profile_screen.dart';
+import '../../features/music_taste_matching/presentation/screens/taste_comparison_screen.dart';
 import '../../features/profile/presentation/listener/pages/edit_profile_screen.dart';
 import '../../shared/enums/auth_role.dart';
 
@@ -50,6 +60,14 @@ class AppRoutes {
   static const String artistVerification = '/artist-verification';
   static const String userCommunity = '/user-community';
   static const String artistCommunity = '/artist-community';
+  static const String listenerDiscovery = '/listener-discovery';
+  static const String listenerSearch = '/listener-search';
+  static const String similarTasteProfile = '/similar-taste-profile';
+  static const String tasteComparison = '/taste-comparison';
+  static const String settings = '/settings';
+  static const String privacySettings = '/privacy-settings';
+  static const String changePassword = '/change-password';
+  static const String passwordUpdated = '/password-updated';
 
   static Map<String, WidgetBuilder> get routes => {
     userLogin: (context) => const UserLoginPage(),
@@ -91,6 +109,26 @@ class AppRoutes {
     artistVerification: (context) => const ArtistVerificationScreen(),
     userCommunity: (context) => const UserCommunityPage(),
     artistCommunity: (context) => const ArtistCommunityPage(),
+    listenerDiscovery: (context) => const ListenerDiscoveryScreen(),
+    listenerSearch: (context) => const ListenerSearchScreen(),
+    similarTasteProfile: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments;
+      final listener = args is ListenerMatchProfile
+          ? args
+          : MockListenerData.recommendedListeners.first;
+      return SimilarTasteProfileScreen(listener: listener);
+    },
+    tasteComparison: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments;
+      final listener = args is ListenerMatchProfile
+          ? args
+          : MockListenerData.recommendedListeners.first;
+      return TasteComparisonScreen(listener: listener);
+    },
+    settings: (context) => const SettingsScreen(),
+    privacySettings: (context) => const PrivacySettingsScreen(),
+    changePassword: (context) => const ChangePasswordScreen(),
+    passwordUpdated: (context) => const PasswordUpdatedScreen(),
     forgotPassword: (context) {
       final args = ModalRoute.of(context)?.settings.arguments;
       final role = args is AuthRole ? args : AuthRole.listener;
