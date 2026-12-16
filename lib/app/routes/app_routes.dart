@@ -42,7 +42,7 @@ import '../../features/music_taste_matching/presentation/screens/listener_discov
 import '../../features/music_taste_matching/presentation/screens/listener_search_screen.dart';
 import '../../features/music_taste_matching/presentation/screens/similar_taste_profile_screen.dart';
 import '../../features/music_taste_matching/presentation/screens/taste_comparison_screen.dart';
-import '../../features/profile/presentation/listener/pages/edit_profile_screen.dart';
+import '../../features/listener_profile/presentation/pages/edit_profile_screen.dart';
 import '../../shared/enums/auth_role.dart';
 
 /// Navigation routes for VIVA.

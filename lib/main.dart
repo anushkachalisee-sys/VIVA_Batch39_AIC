@@ -8,6 +8,8 @@ import 'app/routes/app_routes.dart';
 import 'app/theme/app_theme.dart';
 import 'core/di/dependency_injection.dart';
 import 'features/authentication/presentation/providers/auth_provider.dart';
+import 'features/listener_profile/domain/repositories/listener_profile_repository.dart';
+import 'features/listener_profile/presentation/viewmodels/listener_profile_viewmodel.dart';
 import 'features/music_preferences/domain/repositories/music_preference_repository.dart';
 import 'firebase_options.dart';
 
@@ -24,6 +26,18 @@ void main() async {
         ),
         Provider<MusicPreferenceRepository>.value(
           value: DependencyInjection.musicPreferenceRepository,
+        ),
+        Provider<ListenerProfileRepository>.value(
+          value: DependencyInjection.listenerProfileRepository,
+        ),
+        ChangeNotifierProxyProvider<AuthProvider, ListenerProfileViewModel>(
+          create: (_) => DependencyInjection.createListenerProfileViewModel(),
+          update: (_, authProvider, viewModel) {
+            final vm =
+                viewModel ?? DependencyInjection.createListenerProfileViewModel();
+            vm.syncWithAuthenticatedUser(authProvider.currentUser?.uid);
+            return vm;
+          },
         ),
       ],
       child: const VivaApp(),
