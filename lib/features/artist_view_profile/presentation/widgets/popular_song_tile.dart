@@ -3,20 +3,45 @@ import 'package:viva/app/theme/app_dimensions.dart';
 import 'package:viva/app/theme/app_text_styles.dart';
 import 'package:viva/core/constants/colors.dart';
 import 'package:viva/features/artist_view_profile/domain/entities/artist_view_profile_entity.dart';
+import 'package:viva/features/sharing/data/models/shared_song_model.dart';
+import 'package:viva/features/sharing/presentation/widgets/share_song_bottom_sheet.dart';
 
 /// Reusable row card displaying a single popular track with thumbnail artwork,
-/// title, artist/album subtitle, and popularity score badge.
+/// title, artist/album subtitle, popularity score badge, and share button.
 class PopularSongTile extends StatelessWidget {
   final ArtistSongEntity song;
   final Color accentTint;
   final VoidCallback? onTap;
+  final VoidCallback? onShareTap;
 
   const PopularSongTile({
     super.key,
     required this.song,
     this.accentTint = AppColors.primaryPurple,
     this.onTap,
+    this.onShareTap,
   });
+
+  void _handleShare(BuildContext context) {
+    if (onShareTap != null) {
+      onShareTap!();
+    } else {
+      final sharedSong = SharedSongModel(
+        id: song.id,
+        title: song.title,
+        artist: song.artistName,
+        releaseInfo: '${song.albumTitle} · Single',
+        albumArt: song.thumbnailAssetPath,
+        duration: '3:42',
+        shareUrl: 'viva.fm/s/${song.title.toLowerCase().replaceAll(' ', '-')}',
+        sharedBy: 'Anushka',
+        sharedByAvatar: song.thumbnailAssetPath,
+        categoryBadge: 'SONG',
+        description: 'Track by ${song.artistName} from the album "${song.albumTitle}".',
+      );
+      ShareSongBottomSheet.show(context, song: sharedSong);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -64,8 +89,18 @@ class PopularSongTile extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: AppDimensions.space12),
+              const SizedBox(width: AppDimensions.space8),
               _PopularityBadge(score: song.popularityScore),
+              IconButton(
+                icon: const Icon(
+                  Icons.share_outlined,
+                  color: AppColors.secondaryText,
+                  size: 18,
+                ),
+                onPressed: () => _handleShare(context),
+                padding: const EdgeInsets.all(4),
+                constraints: const BoxConstraints(),
+              ),
             ],
           ),
         ),

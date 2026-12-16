@@ -1,18 +1,44 @@
 import 'package:flutter/material.dart';
 import 'package:viva/core/constants/colors.dart';
 import 'package:viva/features/community/data/models/discussion_model.dart';
+import 'package:viva/features/sharing/data/models/shared_song_model.dart';
+import 'package:viva/features/sharing/presentation/widgets/share_song_bottom_sheet.dart';
 
 class DiscussionCard extends StatelessWidget {
   final DiscussionModel discussion;
   final VoidCallback onTap;
   final VoidCallback onLikeTap;
+  final VoidCallback? onShareTap;
 
   const DiscussionCard({
     super.key,
     required this.discussion,
     required this.onTap,
     required this.onLikeTap,
+    this.onShareTap,
   });
+
+  void _handleShare(BuildContext context) {
+    if (onShareTap != null) {
+      onShareTap!();
+    } else {
+      final attached = discussion.attachedSong;
+      final song = SharedSongModel(
+        id: discussion.discussionId,
+        title: attached?.title ?? discussion.title,
+        artist: attached?.artist ?? discussion.username,
+        releaseInfo: 'Discussion Rec · ${attached?.duration ?? "3:42"}',
+        albumArt: attached?.albumArt ?? discussion.userProfileImage,
+        duration: attached?.duration ?? '3:42',
+        shareUrl: 'viva.fm/s/${(attached?.title ?? discussion.title).toLowerCase().replaceAll(' ', '-')}',
+        sharedBy: discussion.username,
+        sharedByAvatar: discussion.userProfileImage,
+        categoryBadge: 'SONG',
+        description: discussion.openingMessage,
+      );
+      ShareSongBottomSheet.show(context, song: song);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -137,7 +163,13 @@ class DiscussionCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                const Icon(Icons.chevron_right, color: AppColors.secondaryText, size: 20),
+                GestureDetector(
+                  onTap: () => _handleShare(context),
+                  child: const Padding(
+                    padding: EdgeInsets.all(4.0),
+                    child: Icon(Icons.share_outlined, color: AppColors.secondaryText, size: 18),
+                  ),
+                ),
               ],
             ),
           ],
