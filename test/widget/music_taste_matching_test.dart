@@ -6,7 +6,7 @@ import 'package:viva/features/music_taste_matching/presentation/screens/listener
 import 'package:viva/features/music_taste_matching/presentation/screens/listener_search_screen.dart';
 import 'package:viva/features/music_taste_matching/presentation/screens/similar_taste_profile_screen.dart';
 import 'package:viva/features/music_taste_matching/presentation/screens/taste_comparison_screen.dart';
-import 'package:viva/features/profile/presentation/listener/widgets/profile_bottom_navigation.dart';
+import 'package:viva/features/listener_profile/presentation/widgets/profile_bottom_navigation.dart';
 import 'package:viva/features/search/presentation/widgets/custom_search_bar.dart';
 
 void main() {

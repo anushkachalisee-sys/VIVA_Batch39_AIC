@@ -4,7 +4,7 @@ import 'package:viva/app/theme/app_dimensions.dart';
 import 'package:viva/app/theme/app_text_styles.dart';
 import 'package:viva/core/constants/colors.dart';
 import 'package:viva/core/utils/app_notifications.dart';
-import 'package:viva/features/profile/presentation/listener/widgets/profile_bottom_navigation.dart';
+import 'package:viva/features/listener_profile/presentation/widgets/profile_bottom_navigation.dart';
 
 import '../widgets/account_settings_backdrop.dart';
 import '../widgets/settings_option_tile.dart';

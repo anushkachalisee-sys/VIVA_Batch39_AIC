@@ -4,7 +4,7 @@ import 'package:viva/core/constants/colors.dart';
 import 'package:viva/features/events/presentation/providers/event_provider.dart';
 import 'package:viva/features/events/presentation/widgets/events_top_bar.dart';
 import 'package:viva/features/events/presentation/widgets/upcoming_event_card_widget.dart';
-import 'package:viva/features/profile/presentation/listener/widgets/profile_bottom_navigation.dart';
+import 'package:viva/features/listener_profile/presentation/widgets/profile_bottom_navigation.dart';
 import 'event_detail_screen.dart';
 
 class UpcomingEventsScreen extends StatefulWidget {

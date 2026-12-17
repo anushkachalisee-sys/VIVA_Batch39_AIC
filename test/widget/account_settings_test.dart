@@ -8,8 +8,8 @@ import 'package:viva/features/account_settings/presentation/screens/change_passw
 import 'package:viva/features/account_settings/presentation/screens/password_updated_screen.dart';
 import 'package:viva/features/account_settings/presentation/screens/privacy_settings_screen.dart';
 import 'package:viva/features/account_settings/presentation/screens/settings_screen.dart';
-import 'package:viva/features/profile/presentation/listener/pages/listener_profile_page.dart';
-import 'package:viva/features/profile/presentation/listener/widgets/profile_bottom_navigation.dart';
+import 'package:viva/features/listener_profile/presentation/pages/listener_profile_page.dart';
+import 'package:viva/features/listener_profile/presentation/widgets/profile_bottom_navigation.dart';
 
 void main() {
   final capturedNotifications = <({String message, NotificationType type})>[];

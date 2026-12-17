@@ -4,8 +4,8 @@ import 'package:viva/app/theme/app_dimensions.dart';
 import 'package:viva/app/theme/app_text_styles.dart';
 import 'package:viva/core/constants/colors.dart';
 import 'package:viva/core/widgets/viva_logo.dart';
-import 'package:viva/features/profile/presentation/listener/pages/listener_profile_page.dart';
-import 'package:viva/features/profile/presentation/listener/widgets/profile_bottom_navigation.dart';
+import 'package:viva/features/listener_profile/presentation/pages/listener_profile_page.dart';
+import 'package:viva/features/listener_profile/presentation/widgets/profile_bottom_navigation.dart';
 import 'package:viva/features/search/presentation/widgets/custom_search_bar.dart';
 
 import '../../domain/entities/listener_match_profile.dart';
