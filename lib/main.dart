@@ -1,8 +1,9 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:viva/app/startup/startup_auth_gate.dart';
 import 'package:viva/features/authentication/presentation/listener/user_login_page.dart';
 import 'package:viva/features/events/presentation/providers/event_provider.dart';
-import 'package:firebase_core/firebase_core.dart';
 
 import 'app/routes/app_routes.dart';
 import 'app/theme/app_theme.dart';
@@ -59,7 +60,9 @@ class VivaApp extends StatelessWidget {
         darkTheme: AppTheme.darkTheme,
         themeMode: ThemeMode.dark,
         routes: AppRoutes.routes,
-        home: const UserLoginPage(),
+        home: Firebase.apps.isEmpty
+            ? const UserLoginPage()
+            : const StartupAuthGate(),
       ),
     );
   }
