@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import 'package:viva/app/routes/app_routes.dart';
 import 'package:viva/app/theme/app_dimensions.dart';
 import 'package:viva/app/theme/app_text_styles.dart';
 import 'package:viva/core/constants/colors.dart';
@@ -13,16 +14,29 @@ import 'package:viva/core/di/dependency_injection.dart';
 import 'package:viva/core/utils/app_notifications.dart';
 import 'package:viva/core/widgets/custom_text_field.dart';
 import 'package:viva/core/widgets/gradient_button.dart';
+import 'package:viva/features/authentication/presentation/providers/auth_provider.dart';
+import 'package:viva/features/music_preferences/domain/repositories/music_preference_repository.dart';
+import 'package:viva/features/music_preferences/presentation/music_preferences_navigation.dart';
 import 'package:viva/features/music_preferences/presentation/widgets/preference_chip.dart';
 import 'package:viva/shared/domain/entities/user_entity.dart';
 
+import '../../domain/repositories/listener_profile_repository.dart';
 import '../viewmodels/listener_profile_viewmodel.dart';
 import '../widgets/change_profile_photo_bottom_sheet.dart';
 
 /// Edit Profile screen allowing users to edit Full Name, Username, Bio (with 150 char counter),
 /// Location, Profile Photo, and Music Preferences.
+///
+/// When [isOnboarding] is `true`, saving completes listener profile setup and
+/// advances to the next onboarding destination (US05 Music Preferences or Home)
+/// instead of popping back.
 class EditProfileScreen extends StatefulWidget {
-  const EditProfileScreen({super.key});
+  final bool isOnboarding;
+
+  const EditProfileScreen({
+    super.key,
+    this.isOnboarding = false,
+  });
 
   @override
   State<EditProfileScreen> createState() => _EditProfileScreenState();
@@ -42,6 +56,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   bool _ownsViewModel = false;
   bool _hasInitializedFromViewModel = false;
   bool _isPickingImage = false;
+  bool _isAdvancingOnboarding = false;
+  bool _isOnboarding = false;
   String? _remoteAvatarUrl;
   final Set<String> _selectedGenres = {
     'Pop',
@@ -82,6 +98,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final routeArgs = ModalRoute.of(context)?.settings.arguments;
+    _isOnboarding =
+        widget.isOnboarding ||
+        (routeArgs is bool && routeArgs) ||
+        (routeArgs is Map && routeArgs['isOnboarding'] == true);
+
     if (_viewModel == null) {
       final provided = _readOptionalViewModel(context);
       if (provided != null) {
@@ -312,7 +334,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       return;
     }
 
-    if (viewModel.isBusy || _isPickingImage) return;
+    if (viewModel.isBusy || _isPickingImage || _isAdvancingOnboarding) return;
 
     final displayName = _nameController.text.trim();
     final username = _usernameController.text.trim();
@@ -336,9 +358,49 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       );
     }
 
-    if (!mounted) return;
-    if (success) {
+    if (!mounted || !success) return;
+
+    if (!_isOnboarding) {
       Navigator.pop(context, true);
+      return;
+    }
+
+    final authProvider = readOptionalProvider<AuthProvider>(context);
+    if (authProvider == null) {
+      if (Navigator.of(context).canPop()) {
+        Navigator.pop(context, true);
+      }
+      return;
+    }
+
+    final musicPreferenceRepository =
+        readOptionalProvider<MusicPreferenceRepository>(context) ??
+        DependencyInjection.musicPreferenceRepository;
+    final listenerProfileRepository =
+        readOptionalProvider<ListenerProfileRepository>(context) ??
+        DependencyInjection.listenerProfileRepository;
+
+    setState(() {
+      _isAdvancingOnboarding = true;
+    });
+
+    try {
+      await navigateToListenerNextOnboardingStep(
+        context: context,
+        authProvider: authProvider,
+        musicPreferenceRepository: musicPreferenceRepository,
+        listenerProfileRepository: listenerProfileRepository,
+        completedRoute: AppRoutes.discover,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      await AppNotifications.showError(e);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isAdvancingOnboarding = false;
+        });
+      }
     }
   }
 
@@ -358,13 +420,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       return AnimatedBuilder(
         animation: viewModel,
         builder: (context, _) => _buildScaffold(
-          isBusy: viewModel.isBusy || _isPickingImage,
+          isBusy: viewModel.isBusy || _isPickingImage || _isAdvancingOnboarding,
           isAvatarUploading: viewModel.isAvatarUploading,
         ),
       );
     }
     return _buildScaffold(
-      isBusy: _isPickingImage,
+      isBusy: _isPickingImage || _isAdvancingOnboarding,
       isAvatarUploading: false,
     );
   }
@@ -378,45 +440,55 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final avatarInitial =
         trimmedName.isNotEmpty ? trimmedName[0].toUpperCase() : 'A';
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Header
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(
-                      Icons.arrow_back,
-                      color: AppColors.primaryText,
-                    ),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                  const Expanded(
-                    child: Text(
-                      'Edit Profile',
-                      style: AppTextStyles.heading2,
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: isBusy ? null : _handleSaveChanges,
-                    child: Text(
-                      isBusy ? 'Saving...' : 'Save',
-                      style: const TextStyle(
-                        color: AppColors.primaryPurple,
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
+    return PopScope(
+      canPop: !_isOnboarding,
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: SafeArea(
+          child: Column(
+            children: [
+              // Header
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                child: Row(
+                  children: [
+                    if (_isOnboarding)
+                      const SizedBox(width: 48)
+                    else
+                      IconButton(
+                        icon: const Icon(
+                          Icons.arrow_back,
+                          color: AppColors.primaryText,
+                        ),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    Expanded(
+                      child: Text(
+                        _isOnboarding ? 'Complete Your Profile' : 'Edit Profile',
+                        style: AppTextStyles.heading2,
+                        textAlign: TextAlign.center,
                       ),
                     ),
-                  ),
-                ],
+                    TextButton(
+                      onPressed: isBusy ? null : _handleSaveChanges,
+                      child: Text(
+                        isBusy
+                            ? 'Saving...'
+                            : (_isOnboarding ? 'Continue' : 'Save'),
+                        style: const TextStyle(
+                          color: AppColors.primaryPurple,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const Divider(color: AppColors.cardBorder, height: 1),
+              const Divider(color: AppColors.cardBorder, height: 1),
 
             // Scrollable Content
             Expanded(
@@ -695,28 +767,31 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   GradientButton(
-                    text: 'Save Changes',
+                    text: _isOnboarding ? 'Save & Continue' : 'Save Changes',
                     isLoading: isBusy,
                     onPressed: _handleSaveChanges,
                   ),
-                  const SizedBox(height: 10),
-                  TextButton(
-                    onPressed: isBusy ? null : () => Navigator.pop(context),
-                    child: const Text(
-                      'Cancel',
-                      style: TextStyle(
-                        color: AppColors.secondaryText,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
+                  if (!_isOnboarding) ...[
+                    const SizedBox(height: 10),
+                    TextButton(
+                      onPressed: isBusy ? null : () => Navigator.pop(context),
+                      child: const Text(
+                        'Cancel',
+                        style: TextStyle(
+                          color: AppColors.secondaryText,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
           ],
         ),
       ),
+    ),
     );
   }
 }

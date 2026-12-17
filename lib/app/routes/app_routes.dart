@@ -126,7 +126,12 @@ class AppRoutes {
     },
     artistProfileSetup: (context) => const ArtistProfileSetupScreen(),
     artistViewProfile: (context) => const ArtistViewProfileScreen(),
-    editProfile: (context) => const EditProfileScreen(),
+    editProfile: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments;
+      final isOnboarding =
+          args is bool ? args : (args is Map && args['isOnboarding'] == true);
+      return EditProfileScreen(isOnboarding: isOnboarding);
+    },
     createPost: (context) => const CreatePostScreen(),
     artistVerification: (context) => const ArtistVerificationScreen(),
     userCommunity: (context) => const UserCommunityPage(),

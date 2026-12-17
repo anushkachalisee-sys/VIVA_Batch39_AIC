@@ -9,6 +9,7 @@ import '../../../../core/di/dependency_injection.dart';
 import '../../../../core/widgets/custom_text_field.dart';
 import '../../../../core/widgets/gradient_button.dart';
 import '../../../../shared/enums/auth_role.dart';
+import '../../../listener_profile/domain/repositories/listener_profile_repository.dart';
 import '../../../music_preferences/domain/repositories/music_preference_repository.dart';
 import '../../../music_preferences/presentation/music_preferences_navigation.dart';
 import '../providers/auth_provider.dart';
@@ -65,6 +66,18 @@ class _UserLoginPageState extends State<UserLoginPage> {
             arguments: {'role': AuthRole.listener, 'email': email},
           );
         } else {
+          final currentRole = authProvider.currentUser?.role;
+          if (currentRole == AuthRole.artist) {
+            await AppNotifications.showSuccess('Welcome back to VIVA Studio!');
+            if (!mounted) return;
+            Navigator.pushNamedAndRemoveUntil(
+              context,
+              AppRoutes.artistVerification,
+              (route) => false,
+            );
+            return;
+          }
+
           setState(() {
             _isCheckingOnboarding = true;
           });
@@ -72,10 +85,14 @@ class _UserLoginPageState extends State<UserLoginPage> {
             final musicPreferenceRepository =
                 readOptionalProvider<MusicPreferenceRepository>(context) ??
                 DependencyInjection.musicPreferenceRepository;
+            final listenerProfileRepository =
+                readOptionalProvider<ListenerProfileRepository>(context) ??
+                DependencyInjection.listenerProfileRepository;
             final targetRoute = await resolveListenerPostAuthRoute(
               authProvider: authProvider,
               musicPreferenceRepository: musicPreferenceRepository,
-              completedRoute: AppRoutes.lyricsSearch,
+              listenerProfileRepository: listenerProfileRepository,
+              completedRoute: AppRoutes.discover,
             );
             if (!mounted) return;
             setState(() {
@@ -83,15 +100,14 @@ class _UserLoginPageState extends State<UserLoginPage> {
             });
             await AppNotifications.showSuccess('Welcome back to VIVA!');
             if (!mounted) return;
-            if (targetRoute == AppRoutes.musicPreferences) {
-              Navigator.pushNamedAndRemoveUntil(
-                context,
-                targetRoute,
-                (route) => false,
-              );
-            } else {
-              Navigator.pushReplacementNamed(context, targetRoute);
-            }
+            Navigator.pushNamedAndRemoveUntil(
+              context,
+              targetRoute,
+              (route) => false,
+              arguments: targetRoute == AppRoutes.editProfile
+                  ? const <String, dynamic>{'isOnboarding': true}
+                  : null,
+            );
           } catch (e) {
             if (!mounted) return;
             setState(() {
