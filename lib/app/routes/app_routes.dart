@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_assets.dart';
+import '../../features/artist_dashboard/presentation/artist_fan_interactions_screen.dart';
+import '../../features/artist_dashboard/presentation/comment_reply_screen.dart';
 import '../../features/artist_dashboard/presentation/create_post_screen.dart';
+import '../../features/artist_dashboard/presentation/question_answer_screen.dart';
 import '../../features/artist_profile/presentation/artist_profile_screen.dart';
 import '../../features/artist_profile/presentation/artist_profile_setup_screen.dart';
 import '../../features/artist_profile/presentation/artist_verification_screen.dart';
@@ -60,6 +63,9 @@ class AppRoutes {
   static const String editProfile = '/edit-profile';
   static const String createPost = '/create-post';
   static const String artistVerification = '/artist-verification';
+  static const String artistFanInteractions = '/artist-fan-interactions';
+  static const String commentReply = '/comment-reply';
+  static const String questionAnswer = '/question-answer';
   static const String userCommunity = '/user-community';
   static const String artistCommunity = '/artist-community';
   static const String eventsDiscover = '/events-discover';
@@ -113,7 +119,7 @@ class AppRoutes {
           return ArtistProfileScreen(
             artist: ArtistItem(
               id: '0',
-              name: 'The Weeknd',
+              name: 'The Weekend',
               genre: 'Pop',
               followerCount: '54.2M followers',
               imagePath: AppAssets.theWeekend,
@@ -126,6 +132,17 @@ class AppRoutes {
         editProfile: (context) => const EditProfileScreen(),
         createPost: (context) => const CreatePostScreen(),
         artistVerification: (context) => const ArtistVerificationScreen(),
+        artistFanInteractions: (context) => const ArtistFanInteractionsScreen(),
+        commentReply: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final interaction = args is FanInteractionModel ? args : FanInteractionModel.defaultSample;
+          return CommentReplyScreen(interaction: interaction);
+        },
+        questionAnswer: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final interaction = args is FanInteractionModel ? args : FanInteractionModel.defaultSample;
+          return QuestionAnswerScreen(interaction: interaction);
+        },
         userCommunity: (context) => const UserCommunityPage(),
         artistCommunity: (context) => const ArtistCommunityPage(),
         artistDiscussions: (context) => const ArtistDiscussionsScreen(),
