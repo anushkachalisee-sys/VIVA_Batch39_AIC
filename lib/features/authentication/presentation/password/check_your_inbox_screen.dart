@@ -7,6 +7,7 @@ import '../../../../core/di/dependency_injection.dart';
 import '../../../../core/utils/app_notifications.dart';
 import '../../../../core/widgets/gradient_button.dart';
 import '../../../../shared/enums/auth_role.dart';
+import '../../../listener_profile/domain/repositories/listener_profile_repository.dart';
 import '../../../music_preferences/domain/repositories/music_preference_repository.dart';
 import '../../../music_preferences/presentation/music_preferences_navigation.dart';
 import '../providers/auth_provider.dart';
@@ -101,17 +102,22 @@ class _CheckYourInboxScreenState extends State<CheckYourInboxScreen> {
     if (!mounted) return;
 
     if (isVerified) {
-      final effectiveRole = _getEffectiveRole();
+      final effectiveRole =
+          authProvider.currentUser?.role ?? _getEffectiveRole();
       String targetRoute = AppRoutes.artistVerification;
 
       if (effectiveRole == AuthRole.listener) {
         final musicPreferenceRepository =
             readOptionalProvider<MusicPreferenceRepository>(context) ??
             DependencyInjection.musicPreferenceRepository;
+        final listenerProfileRepository =
+            readOptionalProvider<ListenerProfileRepository>(context) ??
+            DependencyInjection.listenerProfileRepository;
         try {
           targetRoute = await resolveListenerPostAuthRoute(
             authProvider: authProvider,
             musicPreferenceRepository: musicPreferenceRepository,
+            listenerProfileRepository: listenerProfileRepository,
             completedRoute: AppRoutes.discover,
           );
         } catch (e) {
@@ -132,7 +138,14 @@ class _CheckYourInboxScreenState extends State<CheckYourInboxScreen> {
         'Email verified successfully! Welcome to VIVA.',
       );
       if (!mounted) return;
-      Navigator.pushNamedAndRemoveUntil(context, targetRoute, (route) => false);
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        targetRoute,
+        (route) => false,
+        arguments: targetRoute == AppRoutes.editProfile
+            ? const <String, dynamic>{'isOnboarding': true}
+            : null,
+      );
     } else {
       setState(() {
         _isCheckingVerification = false;
