@@ -319,34 +319,70 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     const SizedBox(height: 24),
 
                     // Dedicated Publishing Screens Entry Row
-                    Row(
+                    Column(
                       children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () => Navigator.pushNamed(context, AppRoutes.newRelease),
-                            style: OutlinedButton.styleFrom(
-                              backgroundColor: AppColors.cardBackground,
-                              side: BorderSide(color: AppColors.primaryPurple.withValues(alpha: 0.5)),
-                              minimumSize: const Size(0, 42),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () => Navigator.pushNamed(context, AppRoutes.photoUpload),
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor: AppColors.cardBackground,
+                                  side: const BorderSide(color: AppColors.accentCyan),
+                                  minimumSize: const Size(0, 42),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                ),
+                                icon: const Icon(Icons.add_a_photo_outlined, color: AppColors.accentCyan, size: 18),
+                                label: const Text('Photo Upload', style: TextStyle(color: AppColors.primaryText, fontSize: 13)),
+                              ),
                             ),
-                            icon: const Icon(Icons.album_outlined, color: AppColors.accentCyan, size: 18),
-                            label: const Text('New Release', style: TextStyle(color: AppColors.primaryText, fontSize: 13)),
-                          ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () => Navigator.pushNamed(context, AppRoutes.videoUpload),
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor: AppColors.cardBackground,
+                                  side: const BorderSide(color: AppColors.accentCyan),
+                                  minimumSize: const Size(0, 42),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                ),
+                                icon: const Icon(Icons.videocam_outlined, color: AppColors.accentCyan, size: 18),
+                                label: const Text('Video Upload', style: TextStyle(color: AppColors.primaryText, fontSize: 13)),
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () => Navigator.pushNamed(context, AppRoutes.projectUpdate),
-                            style: OutlinedButton.styleFrom(
-                              backgroundColor: AppColors.cardBackground,
-                              side: BorderSide(color: AppColors.primaryPurple.withValues(alpha: 0.5)),
-                              minimumSize: const Size(0, 42),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () => Navigator.pushNamed(context, AppRoutes.photoPostDisplay),
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor: AppColors.cardBackground,
+                                  side: BorderSide(color: AppColors.primaryPurple.withValues(alpha: 0.5)),
+                                  minimumSize: const Size(0, 42),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                ),
+                                icon: const Icon(Icons.photo_size_select_actual_outlined, color: AppColors.accentCyan, size: 18),
+                                label: const Text('Photo Post View', style: TextStyle(color: AppColors.primaryText, fontSize: 13)),
+                              ),
                             ),
-                            icon: const Icon(Icons.graphic_eq_rounded, color: AppColors.accentCyan, size: 18),
-                            label: const Text('Project Update', style: TextStyle(color: AppColors.primaryText, fontSize: 13)),
-                          ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () => Navigator.pushNamed(context, AppRoutes.videoPostDisplay),
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor: AppColors.cardBackground,
+                                  side: BorderSide(color: AppColors.primaryPurple.withValues(alpha: 0.5)),
+                                  minimumSize: const Size(0, 42),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                ),
+                                icon: const Icon(Icons.play_circle_outline, color: AppColors.accentCyan, size: 18),
+                                label: const Text('Video Post View', style: TextStyle(color: AppColors.primaryText, fontSize: 13)),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),

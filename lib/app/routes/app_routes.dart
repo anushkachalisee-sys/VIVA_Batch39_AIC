@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:viva/core/constants/app_assets.dart';
+import 'package:viva/features/posts/data/models/post_item_model.dart';
+import 'package:viva/features/posts/presentation/screens/photo_upload_screen.dart';
+import 'package:viva/features/posts/presentation/screens/photo_post_display_screen.dart';
+import 'package:viva/features/posts/presentation/screens/video_upload_screen.dart';
+import 'package:viva/features/posts/presentation/screens/video_post_display_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/create_post_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/pages/new_release_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/pages/project_update_screen.dart';
@@ -75,6 +80,10 @@ class AppRoutes {
   static const String sharedSong = '/shared-song';
   static const String sharedPlaylist = '/shared-playlist';
   static const String startDiscussion = '/start-discussion';
+  static const String photoUpload = '/photo-upload';
+  static const String photoPostDisplay = '/photo-post-display';
+  static const String videoUpload = '/video-upload';
+  static const String videoPostDisplay = '/video-post-display';
 
   static Map<String, WidgetBuilder> get routes => {
         userLogin: (context) => const UserLoginPage(),
@@ -174,5 +183,17 @@ class AppRoutes {
           return SharedPlaylistScreen(playlist: playlist);
         },
         startDiscussion: (context) => const StartDiscussionScreen(),
+        photoUpload: (context) => const PhotoUploadScreen(),
+        photoPostDisplay: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final post = args is PostItemModel ? args : null;
+          return PhotoPostDisplayScreen(post: post);
+        },
+        videoUpload: (context) => const VideoUploadScreen(),
+        videoPostDisplay: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final post = args is PostItemModel ? args : null;
+          return VideoPostDisplayScreen(post: post);
+        },
       };
 }

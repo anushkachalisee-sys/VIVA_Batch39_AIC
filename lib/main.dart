@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:viva/features/artist_dashboard/presentation/pages/new_release_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/pages/project_update_screen.dart';
-import 'package:viva/features/authentication/presentation/artist/artist_login_page.dart';
-import 'package:viva/features/authentication/presentation/listener/user_login_page.dart';
+import 'package:viva/features/posts/presentation/screens/photo_post_display_screen.dart';
+import 'package:viva/features/posts/presentation/screens/photo_upload_screen.dart';
+import 'package:viva/features/posts/presentation/screens/video_post_display_screen.dart';
+import 'package:viva/features/posts/presentation/screens/video_upload_screen.dart';
 import 'app/routes/app_routes.dart';
 import 'app/theme/app_theme.dart';
 import 'core/di/dependency_injection.dart';
@@ -12,6 +13,7 @@ import 'features/artist_dashboard/presentation/providers/artist_publishing_provi
 import 'features/authentication/presentation/providers/auth_provider.dart';
 import 'features/community/presentation/providers/community_provider.dart';
 import 'features/events/presentation/providers/event_provider.dart';
+import 'features/posts/presentation/providers/post_creation_provider.dart';
 import 'features/music_preferences/domain/repositories/music_preference_repository.dart';
 import 'firebase_options.dart';
 
@@ -47,6 +49,7 @@ class VivaApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => EventProvider()),
         ChangeNotifierProvider(create: (_) => CommunityProvider()),
         ChangeNotifierProvider(create: (_) => ArtistPublishingProvider()),
+        ChangeNotifierProvider(create: (_) => PostCreationProvider()),
       ],
       child: MaterialApp(
         title: 'VIVA – Feel the Music',
@@ -55,7 +58,7 @@ class VivaApp extends StatelessWidget {
         darkTheme: AppTheme.darkTheme,
         themeMode: ThemeMode.dark,
         routes: AppRoutes.routes,
-        home: const ProjectUpdateScreen(),
+        home: const VideoPostDisplayScreen()
       ),
     );
   }
