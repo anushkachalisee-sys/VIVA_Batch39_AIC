@@ -4,6 +4,7 @@ import 'package:viva/app/theme/app_text_styles.dart';
 import 'package:viva/core/constants/app_assets.dart';
 import 'package:viva/core/di/dependency_injection.dart';
 import 'package:viva/core/widgets/gradient_button.dart';
+import 'package:viva/app/routes/app_routes.dart';
 import '../data/artist_post_model.dart';
 
 /// Screen implementing US31: Artist Posts & Announcements workflow.
@@ -176,6 +177,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   }
 
   Future<void> _handlePublish() async {
+    if (_isLoading) return;
     final text = _textController.text.trim();
     if (text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -226,7 +228,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           backgroundColor: AppColors.success,
         ),
       );
-      Navigator.pop(context, true);
+      if (Navigator.canPop(context)) {
+        Navigator.pop(context, true);
+      } else {
+        Navigator.pushReplacementNamed(context, AppRoutes.artistDiscussions);
+      }
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -238,6 +244,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   }
 
   Future<void> _handleSaveDraft() async {
+    if (_isLoading) return;
     final text = _textController.text.trim();
     if (text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -287,7 +294,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           backgroundColor: AppColors.success,
         ),
       );
-      Navigator.pop(context, true);
+      if (Navigator.canPop(context)) {
+        Navigator.pop(context, true);
+      } else {
+        Navigator.pushReplacementNamed(context, AppRoutes.artistDiscussions);
+      }
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
