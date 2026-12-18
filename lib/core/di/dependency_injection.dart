@@ -3,6 +3,11 @@ import 'package:firebase_auth/firebase_auth.dart' hide AuthProvider;
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../features/artist_view_profile/data/datasources/artist_view_profile_remote_datasource.dart';
+import '../../features/artist_view_profile/data/repositories/artist_view_profile_repository_impl.dart';
+import '../../features/artist_view_profile/domain/repositories/artist_view_profile_repository.dart';
+import '../../features/artist_view_profile/domain/usecases/get_artist_view_profile.dart';
+import '../../features/artist_view_profile/presentation/viewmodels/artist_view_profile_viewmodel.dart';
 import '../../features/authentication/data/datasources/auth_remote_datasource.dart';
 import '../../features/authentication/data/repositories/auth_repository_impl.dart';
 import '../../features/authentication/domain/repositories/auth_repository.dart';
@@ -49,6 +54,8 @@ class DependencyInjection {
   static ListenerProfileRepository? _listenerProfileRepository;
   static MusicPreferenceFirestoreDataSource? _musicPreferenceFirestoreDataSource;
   static MusicPreferenceRepository? _musicPreferenceRepository;
+  static ArtistViewProfileRemoteDataSource? _artistViewProfileRemoteDataSource;
+  static ArtistViewProfileRepository? _artistViewProfileRepository;
 
   // Use Cases
   static LoginUseCase? _loginUseCase;
@@ -69,6 +76,9 @@ class DependencyInjection {
   static UploadListenerAvatarUseCase? _uploadListenerAvatarUseCase;
   static ReplaceListenerAvatarUseCase? _replaceListenerAvatarUseCase;
   static RemoveListenerAvatarUseCase? _removeListenerAvatarUseCase;
+
+  // US12 Artist View Profile Use Cases
+  static GetArtistViewProfileUseCase? _getArtistViewProfileUseCase;
 
   // Presentation Provider
   static AuthProvider? _authProvider;
@@ -113,6 +123,36 @@ class DependencyInjection {
   }) {
     return MusicPreferencesViewModel(
       repository: repository ?? musicPreferenceRepository,
+    );
+  }
+
+  // Getters for US12 Artist View Profile
+  static ArtistViewProfileRemoteDataSource
+  get artistViewProfileRemoteDataSource =>
+      _artistViewProfileRemoteDataSource ??=
+          ArtistViewProfileRemoteDataSourceImpl(
+            firestore: firestore,
+            firebaseAuth: firebaseAuth,
+          );
+
+  static ArtistViewProfileRepository get artistViewProfileRepository =>
+      _artistViewProfileRepository ??= ArtistViewProfileRepositoryImpl(
+        remoteDataSource: artistViewProfileRemoteDataSource,
+      );
+
+  static GetArtistViewProfileUseCase get getArtistViewProfileUseCase =>
+      _getArtistViewProfileUseCase ??= GetArtistViewProfileUseCase(
+        artistViewProfileRepository,
+      );
+
+  static ArtistViewProfileViewModel createArtistViewProfileViewModel({
+    ArtistViewProfileRepository? repository,
+  }) {
+    final repo = repository ?? artistViewProfileRepository;
+    return ArtistViewProfileViewModel(
+      getArtistViewProfileUseCase: repository != null
+          ? GetArtistViewProfileUseCase(repo)
+          : getArtistViewProfileUseCase,
     );
   }
 
@@ -259,6 +299,9 @@ class DependencyInjection {
     _listenerProfileRepository = null;
     _musicPreferenceFirestoreDataSource = null;
     _musicPreferenceRepository = null;
+    _artistViewProfileRemoteDataSource = null;
+    _artistViewProfileRepository = null;
+    _getArtistViewProfileUseCase = null;
     _loginUseCase = null;
     _registerUseCase = null;
     _sendPasswordResetUseCase = null;

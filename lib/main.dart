@@ -8,6 +8,8 @@ import 'package:viva/features/events/presentation/providers/event_provider.dart'
 import 'app/routes/app_routes.dart';
 import 'app/theme/app_theme.dart';
 import 'core/di/dependency_injection.dart';
+import 'features/artist_view_profile/domain/repositories/artist_view_profile_repository.dart';
+import 'features/artist_view_profile/presentation/viewmodels/artist_view_profile_viewmodel.dart';
 import 'features/authentication/presentation/providers/auth_provider.dart';
 import 'features/listener_profile/domain/repositories/listener_profile_repository.dart';
 import 'features/listener_profile/presentation/viewmodels/listener_profile_viewmodel.dart';
@@ -30,6 +32,12 @@ void main() async {
         ),
         Provider<ListenerProfileRepository>.value(
           value: DependencyInjection.listenerProfileRepository,
+        ),
+        Provider<ArtistViewProfileRepository>.value(
+          value: DependencyInjection.artistViewProfileRepository,
+        ),
+        ChangeNotifierProvider<ArtistViewProfileViewModel>(
+          create: (_) => DependencyInjection.createArtistViewProfileViewModel(),
         ),
         ChangeNotifierProxyProvider<AuthProvider, ListenerProfileViewModel>(
           create: (_) => DependencyInjection.createListenerProfileViewModel(),

@@ -10,6 +10,7 @@ import '../../features/artist_profile/presentation/artist_profile_screen.dart';
 import '../../features/artist_profile/presentation/artist_profile_setup_screen.dart';
 import '../../features/artist_profile/presentation/artist_verification_screen.dart';
 import '../../features/artist_profile/presentation/edit_artist_profile_screen.dart';
+import '../../features/artist_view_profile/domain/entities/artist_view_profile_entity.dart';
 import '../../features/artist_view_profile/presentation/screens/artist_view_profile_screen.dart';
 import '../../features/authentication/presentation/artist/artist_login_page.dart';
 import '../../features/authentication/presentation/artist/artist_registration_screen.dart';
@@ -125,7 +126,21 @@ class AppRoutes {
       );
     },
     artistProfileSetup: (context) => const ArtistProfileSetupScreen(),
-    artistViewProfile: (context) => const ArtistViewProfileScreen(),
+    artistViewProfile: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments;
+      if (args is ArtistViewProfileEntity) {
+        return ArtistViewProfileScreen(artist: args);
+      }
+      if (args is String && args.trim().isNotEmpty) {
+        return ArtistViewProfileScreen(artistId: args.trim());
+      }
+      if (args is Map && args['artistId'] is String) {
+        return ArtistViewProfileScreen(
+          artistId: (args['artistId'] as String).trim(),
+        );
+      }
+      return const ArtistViewProfileScreen();
+    },
     editProfile: (context) {
       final args = ModalRoute.of(context)?.settings.arguments;
       final isOnboarding =
