@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:viva/core/constants/app_assets.dart';
-import 'package:viva/features/profile/presentation/listener/pages/listener_profile_page.dart';
+import 'package:viva/features/listener_profile/presentation/pages/listener_profile_page.dart';
 import 'package:viva/features/community/presentation/pages/user_community_page.dart';
 import 'package:viva/features/events/presentation/pages/events_discover_screen.dart';
 import 'package:viva/app/routes/app_routes.dart';
-import 'package:viva/features/profile/presentation/listener/widgets/profile_bottom_navigation.dart';
+import 'package:viva/features/listener_profile/presentation/widgets/profile_bottom_navigation.dart';
+import 'package:viva/features/sharing/data/models/shared_song_model.dart';
+import 'package:viva/features/sharing/presentation/widgets/share_playlist_bottom_sheet.dart';
+import 'package:viva/features/sharing/presentation/widgets/share_song_bottom_sheet.dart';
 
 class DiscoverScreen extends StatefulWidget {
   const DiscoverScreen({super.key});
@@ -269,33 +272,49 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 10),
-                                // Play mix button
-                                GestureDetector(
-                                  onTap: () => _showSnackBar('Playing Your late-night mix'),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                    decoration: BoxDecoration(
-                                      gradient: const LinearGradient(
-                                        colors: [Color(0xFF873BFF), Color(0xFFD32BDE)],
-                                      ),
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: const [
-                                        Icon(Icons.play_arrow_rounded, size: 18, color: Colors.white),
-                                        SizedBox(width: 4),
-                                        Text(
-                                          'Play mix',
-                                          style: TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.bold,
+                                // Play mix button & Share button
+                                Row(
+                                  children: [
+                                    GestureDetector(
+                                      onTap: () => _showSnackBar('Playing Your late-night mix'),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                        decoration: BoxDecoration(
+                                          gradient: const LinearGradient(
+                                            colors: [Color(0xFF873BFF), Color(0xFFD32BDE)],
                                           ),
+                                          borderRadius: BorderRadius.circular(20),
                                         ),
-                                      ],
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: const [
+                                            Icon(Icons.play_arrow_rounded, size: 18, color: Colors.white),
+                                            SizedBox(width: 4),
+                                            Text(
+                                              'Play mix',
+                                              style: TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     ),
-                                  ),
+                                    const SizedBox(width: 10),
+                                    GestureDetector(
+                                      onTap: () => SharePlaylistBottomSheet.show(context),
+                                      child: Container(
+                                        padding: const EdgeInsets.all(8),
+                                        decoration: const BoxDecoration(
+                                          color: Color(0xFF261F40),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const Icon(Icons.share_outlined, color: Colors.white, size: 16),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
@@ -509,7 +528,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Album Image with Heart Icon
+          // Album Image with Heart and Share Icons
           Stack(
             children: [
               ClipRRect(
@@ -524,20 +543,54 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
               Positioned(
                 top: 8,
                 right: 8,
-                child: GestureDetector(
-                  onTap: onLikeToggle,
-                  child: Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: const BoxDecoration(
-                      color: Colors.black45,
-                      shape: BoxShape.circle,
+                child: Row(
+                  children: [
+                    GestureDetector(
+                      onTap: () {
+                        final song = SharedSongModel(
+                          id: title.toLowerCase().replaceAll(' ', '_'),
+                          title: title,
+                          artist: artistGenre.split('·').first.trim(),
+                          releaseInfo: artistGenre,
+                          albumArt: imagePath,
+                          duration: '3:30',
+                          shareUrl: 'viva.fm/s/${title.toLowerCase().replaceAll(' ', '-')}',
+                          sharedBy: 'Anushka',
+                          sharedByAvatar: AppAssets.lanaDelRey,
+                          description: description,
+                        );
+                        ShareSongBottomSheet.show(context, song: song);
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: const BoxDecoration(
+                          color: Colors.black45,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.share_outlined,
+                          size: 16,
+                          color: Colors.white,
+                        ),
+                      ),
                     ),
-                    child: Icon(
-                      isLiked ? Icons.favorite : Icons.favorite_border,
-                      size: 16,
-                      color: isLiked ? const Color(0xFFD32BDE) : Colors.white,
+                    const SizedBox(width: 6),
+                    GestureDetector(
+                      onTap: onLikeToggle,
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: const BoxDecoration(
+                          color: Colors.black45,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          isLiked ? Icons.favorite : Icons.favorite_border,
+                          size: 16,
+                          color: isLiked ? const Color(0xFFD32BDE) : Colors.white,
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ),
             ],

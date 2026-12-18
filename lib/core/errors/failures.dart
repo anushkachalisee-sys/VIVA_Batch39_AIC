@@ -27,3 +27,13 @@ class AuthFailure extends Failure {
 class ServerFailure extends Failure {
   const ServerFailure(super.message, {super.code});
 }
+
+/// Represents input, profile, or image validation failures.
+class ValidationFailure extends Failure {
+  const ValidationFailure(super.message, {super.code});
+}
+
+/// Represents Firebase Storage upload, replacement, or deletion failures.
+class StorageFailure extends Failure {
+  const StorageFailure(super.message, {super.code});
+}

@@ -4,7 +4,7 @@ import 'package:viva/core/constants/app_assets.dart';
 import 'package:viva/core/constants/colors.dart';
 import 'package:viva/features/community/presentation/pages/user_community_page.dart';
 import 'package:viva/features/music_discovery/presentation/pages/discover_screen.dart';
-import 'package:viva/features/profile/presentation/listener/pages/listener_profile_page.dart';
+import 'package:viva/features/listener_profile/presentation/pages/listener_profile_page.dart';
 
 /// Shared top bar for the Events Discover and Upcoming Events screens.
 class EventsTopBar extends StatelessWidget {

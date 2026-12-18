@@ -1,14 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:viva/app/routes/app_routes.dart';
 import 'package:viva/core/constants/colors.dart';
 import 'package:viva/app/theme/app_text_styles.dart';
 import 'package:viva/core/constants/app_assets.dart';
+import 'package:viva/core/di/dependency_injection.dart';
 import 'package:viva/core/widgets/gradient_button.dart';
+import '../data/artist_post_model.dart';
 
-/// Screen implementing US31: Artist Posts & Announcements creation.
-/// Allows artists to compose updates, choose categories, upload media (up to 10 files),
-/// attach events, and publish to their community.
+/// Screen implementing US31: Artist Posts & Announcements workflow.
+/// Allows artists to compose updates, choose categories, attach media, link events,
+/// save drafts, and publish to their community via Cloud Firestore.
 class CreatePostScreen extends StatefulWidget {
-  const CreatePostScreen({super.key});
+  final ArtistPostModel? initialPost;
+
+  const CreatePostScreen({
+    super.key,
+    this.initialPost,
+  });
 
   @override
   State<CreatePostScreen> createState() => _CreatePostScreenState();
@@ -41,6 +49,14 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   void initState() {
     super.initState();
     _textController.addListener(_updateCharacterCount);
+
+    if (widget.initialPost != null) {
+      final post = widget.initialPost!;
+      _textController.text = post.content;
+      _selectedCategory = post.category;
+      _selectedMedia.addAll(post.mediaUrls);
+      _selectedEvent = post.attachedEventId;
+    }
   }
 
   void _updateCharacterCount() {
@@ -160,7 +176,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     );
   }
 
-  void _handlePublish() {
+  Future<void> _handlePublish() async {
+    if (_isLoading) return;
     final text = _textController.text.trim();
     if (text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -176,25 +193,129 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       _isLoading = true;
     });
 
-    Future.delayed(const Duration(seconds: 1), () {
-      if (!mounted) return;
-      setState(() {
-        _isLoading = false;
-      });
+    final provider = DependencyInjection.artistPostProvider;
+    bool success = false;
 
+    if (widget.initialPost != null) {
+      final postToUpdate = widget.initialPost!.copyWith(
+        content: text,
+        category: _selectedCategory,
+        mediaUrls: _selectedMedia,
+        attachedEventId: _selectedEvent,
+        isDraft: false,
+        publishedAt: widget.initialPost!.publishedAt ?? DateTime.now(),
+      );
+      success = await provider.editPost(postToUpdate);
+    } else {
+      success = await provider.publishPost(
+        content: text,
+        category: _selectedCategory,
+        mediaUrls: _selectedMedia,
+        attachedEventId: _selectedEvent,
+      );
+    }
+
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = false;
+    });
+
+    if (success) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Post published successfully to your community!'),
           backgroundColor: AppColors.success,
         ),
       );
+      if (Navigator.canPop(context)) {
+        Navigator.pop(context, true);
+      } else {
+        Navigator.pushReplacementNamed(context, AppRoutes.artistDiscussions);
+      }
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(provider.errorMessage ?? 'Failed to publish post.'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    }
+  }
 
-      Navigator.pop(context);
+  Future<void> _handleSaveDraft() async {
+    if (_isLoading) return;
+    final text = _textController.text.trim();
+    if (text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter content before saving draft.'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
     });
+
+    final provider = DependencyInjection.artistPostProvider;
+    bool success = false;
+
+    if (widget.initialPost != null) {
+      final postToUpdate = widget.initialPost!.copyWith(
+        content: text,
+        category: _selectedCategory,
+        mediaUrls: _selectedMedia,
+        attachedEventId: _selectedEvent,
+        isDraft: true,
+      );
+      success = await provider.editPost(postToUpdate);
+    } else {
+      success = await provider.saveDraft(
+        content: text,
+        category: _selectedCategory,
+        mediaUrls: _selectedMedia,
+        attachedEventId: _selectedEvent,
+      );
+    }
+
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = false;
+    });
+
+    if (success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Post saved as draft successfully!'),
+          backgroundColor: AppColors.success,
+        ),
+      );
+      if (Navigator.canPop(context)) {
+        Navigator.pop(context, true);
+      } else {
+        Navigator.pushReplacementNamed(context, AppRoutes.artistDiscussions);
+      }
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(provider.errorMessage ?? 'Failed to save draft.'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final currentUser = DependencyInjection.authProvider.currentUser;
+    final displayName = (currentUser?.displayName.isNotEmpty ?? false)
+        ? currentUser!.displayName
+        : 'LUNA RAE';
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -219,35 +340,46 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   ),
 
                   // Title
-                  const Text(
-                    'Create Post',
-                    style: TextStyle(
+                  Text(
+                    widget.initialPost != null ? 'Edit Post' : 'Create Post',
+                    style: const TextStyle(
                       color: AppColors.primaryText,
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
 
-                  // ARTIST Badge
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryPurple.withValues(alpha: 0.3),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: AppColors.primaryPurple,
-                        width: 1,
+                  Row(
+                    children: [
+                      IconButton(
+                        onPressed: () => Navigator.pushNamed(context, AppRoutes.artistFanInteractions),
+                        icon: const Icon(Icons.forum_outlined, color: AppColors.accentCyan, size: 22),
+                        tooltip: 'Fan Interactions',
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
                       ),
-                    ),
-                    child: const Text(
-                      'ARTIST',
-                      style: TextStyle(
-                        color: AppColors.accentCyan,
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.5,
+                      const SizedBox(width: 12),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryPurple.withValues(alpha: 0.3),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: AppColors.primaryPurple,
+                            width: 1,
+                          ),
+                        ),
+                        child: const Text(
+                          'ARTIST',
+                          style: TextStyle(
+                            color: AppColors.accentCyan,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ],
               ),
@@ -265,37 +397,51 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       children: [
                         ClipRRect(
                           borderRadius: BorderRadius.circular(22),
-                          child: Image.asset(
-                            'assets/images/artists/lana_del_rey.jpg',
-                            width: 44,
-                            height: 44,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) {
-                              return Image.asset(
-                                AppAssets.soundwaveLogo,
-                                width: 44,
-                                height: 44,
-                                fit: BoxFit.cover,
-                              );
-                            },
-                          ),
+                          child: (currentUser?.photoUrl != null &&
+                                  currentUser!.photoUrl!.startsWith('http'))
+                              ? Image.network(
+                                  currentUser.photoUrl!,
+                                  width: 44,
+                                  height: 44,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) => Image.asset(
+                                    AppAssets.lanaDelRey,
+                                    width: 44,
+                                    height: 44,
+                                    fit: BoxFit.cover,
+                                  ),
+                                )
+                              : Image.asset(
+                                  AppAssets.lanaDelRey,
+                                  width: 44,
+                                  height: 44,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) {
+                                    return Image.asset(
+                                      AppAssets.soundwaveLogo,
+                                      width: 44,
+                                      height: 44,
+                                      fit: BoxFit.cover,
+                                    );
+                                  },
+                                ),
                         ),
                         const SizedBox(width: 12),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
-                              children: const [
+                              children: [
                                 Text(
-                                  'LUNA RAE',
-                                  style: TextStyle(
+                                  displayName.toUpperCase(),
+                                  style: const TextStyle(
                                     color: AppColors.primaryText,
                                     fontSize: 15,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
-                                SizedBox(width: 6),
-                                Icon(
+                                const SizedBox(width: 6),
+                                const Icon(
                                   Icons.verified,
                                   color: AppColors.accentCyan,
                                   size: 16,
@@ -316,6 +462,77 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     ),
 
                     const SizedBox(height: 24),
+
+                    // Dedicated Publishing Screens Entry Row
+                    Column(
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () => Navigator.pushNamed(context, AppRoutes.photoUpload),
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor: AppColors.cardBackground,
+                                  side: const BorderSide(color: AppColors.accentCyan),
+                                  minimumSize: const Size(0, 42),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                ),
+                                icon: const Icon(Icons.add_a_photo_outlined, color: AppColors.accentCyan, size: 18),
+                                label: const Text('Photo Upload', style: TextStyle(color: AppColors.primaryText, fontSize: 13)),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () => Navigator.pushNamed(context, AppRoutes.videoUpload),
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor: AppColors.cardBackground,
+                                  side: const BorderSide(color: AppColors.accentCyan),
+                                  minimumSize: const Size(0, 42),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                ),
+                                icon: const Icon(Icons.videocam_outlined, color: AppColors.accentCyan, size: 18),
+                                label: const Text('Video Upload', style: TextStyle(color: AppColors.primaryText, fontSize: 13)),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () => Navigator.pushNamed(context, AppRoutes.photoPostDisplay),
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor: AppColors.cardBackground,
+                                  side: BorderSide(color: AppColors.primaryPurple.withValues(alpha: 0.5)),
+                                  minimumSize: const Size(0, 42),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                ),
+                                icon: const Icon(Icons.photo_size_select_actual_outlined, color: AppColors.accentCyan, size: 18),
+                                label: const Text('Photo Post View', style: TextStyle(color: AppColors.primaryText, fontSize: 13)),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () => Navigator.pushNamed(context, AppRoutes.videoPostDisplay),
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor: AppColors.cardBackground,
+                                  side: BorderSide(color: AppColors.primaryPurple.withValues(alpha: 0.5)),
+                                  minimumSize: const Size(0, 42),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                ),
+                                icon: const Icon(Icons.play_circle_outline, color: AppColors.accentCyan, size: 18),
+                                label: const Text('Video Post View', style: TextStyle(color: AppColors.primaryText, fontSize: 13)),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 20),
 
                     // Post Category Selection
                     const Text(
@@ -617,12 +834,37 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
                     const SizedBox(height: 28),
 
-                    // Publish Post Button
-                    GradientButton(
-                      text: 'Publish Post',
-                      icon: const Icon(Icons.send_rounded, color: Colors.white, size: 18),
-                      isLoading: _isLoading,
-                      onPressed: _handlePublish,
+                    // Action Buttons: Save Draft & Publish Post
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: _isLoading ? null : _handleSaveDraft,
+                            icon: const Icon(Icons.drafts_outlined, color: AppColors.accentCyan, size: 18),
+                            label: const Text(
+                              'Save Draft',
+                              style: TextStyle(color: AppColors.accentCyan, fontWeight: FontWeight.bold),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              side: const BorderSide(color: AppColors.accentCyan, width: 1.5),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          flex: 2,
+                          child: GradientButton(
+                            text: widget.initialPost != null ? 'Update Post' : 'Publish Post',
+                            icon: const Icon(Icons.send_rounded, color: Colors.white, size: 18),
+                            isLoading: _isLoading,
+                            onPressed: _handlePublish,
+                          ),
+                        ),
+                      ],
                     ),
 
                     const SizedBox(height: 24),

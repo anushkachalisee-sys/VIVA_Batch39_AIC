@@ -236,6 +236,31 @@ class _ArtistDiscussionsScreenState extends State<ArtistDiscussionsScreen> {
             ),
             const SizedBox(height: 16),
 
+            // Create Post button for Artist Announcement workflow
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 4.0),
+              child: SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.pushNamed(context, AppRoutes.createPost);
+                  },
+                  icon: const Icon(Icons.post_add, color: Colors.white),
+                  label: const Text('Create Community Announcement Post'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.cardBackground,
+                    foregroundColor: Colors.white,
+                    side: const BorderSide(color: AppColors.accentCyan),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+
             // Search Bar & Create Discussion Row
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20.0),

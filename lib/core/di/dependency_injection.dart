@@ -1,7 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' hide AuthProvider;
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../features/artist_view_profile/data/datasources/artist_view_profile_remote_datasource.dart';
+import '../../features/artist_view_profile/data/repositories/artist_view_profile_repository_impl.dart';
+import '../../features/artist_view_profile/domain/repositories/artist_view_profile_repository.dart';
+import '../../features/artist_view_profile/domain/usecases/get_artist_view_profile.dart';
+import '../../features/artist_view_profile/presentation/viewmodels/artist_view_profile_viewmodel.dart';
 import '../../features/authentication/data/datasources/auth_remote_datasource.dart';
 import '../../features/authentication/data/repositories/auth_repository_impl.dart';
 import '../../features/authentication/domain/repositories/auth_repository.dart';
@@ -15,10 +21,25 @@ import '../../features/authentication/domain/usecases/send_password_reset_usecas
 import '../../features/authentication/domain/usecases/sign_out_usecase.dart';
 import '../../features/authentication/domain/usecases/update_user_profile_usecase.dart';
 import '../../features/authentication/presentation/providers/auth_provider.dart';
+import '../../features/listener_profile/data/datasources/listener_profile_remote_datasource.dart';
+import '../../features/listener_profile/data/repositories/listener_profile_repository_impl.dart';
+import '../../features/listener_profile/domain/repositories/listener_profile_repository.dart';
+import '../../features/listener_profile/domain/usecases/complete_listener_profile_usecase.dart';
+import '../../features/listener_profile/domain/usecases/create_listener_profile_usecase.dart';
+import '../../features/listener_profile/domain/usecases/get_listener_profile_usecase.dart';
+import '../../features/listener_profile/domain/usecases/remove_listener_avatar_usecase.dart';
+import '../../features/listener_profile/domain/usecases/replace_listener_avatar_usecase.dart';
+import '../../features/listener_profile/domain/usecases/update_listener_profile_usecase.dart';
+import '../../features/listener_profile/domain/usecases/upload_listener_avatar_usecase.dart';
+import '../../features/listener_profile/presentation/viewmodels/listener_profile_viewmodel.dart';
 import '../../features/music_preferences/data/datasources/music_preference_firestore_datasource.dart';
 import '../../features/music_preferences/data/repositories/music_preference_repository_impl.dart';
 import '../../features/music_preferences/domain/repositories/music_preference_repository.dart';
 import '../../features/music_preferences/presentation/viewmodels/music_preferences_viewmodel.dart';
+import '../../features/artist_dashboard/data/datasources/artist_post_remote_datasource.dart';
+import '../../features/artist_dashboard/data/repositories/artist_post_repository_impl.dart';
+import '../../features/artist_dashboard/domain/repositories/artist_post_repository.dart';
+import '../../features/artist_dashboard/presentation/artist_post_provider.dart';
 
 /// Centralized Dependency Injection container for VIVA.
 ///
@@ -30,10 +51,15 @@ class DependencyInjection {
   // Singletons initialized once
   static FirebaseAuth? _firebaseAuth;
   static FirebaseFirestore? _firestore;
+  static FirebaseStorage? _firebaseStorage;
   static AuthRemoteDataSource? _authRemoteDataSource;
   static AuthRepository? _authRepository;
+  static ListenerProfileRemoteDataSource? _listenerProfileRemoteDataSource;
+  static ListenerProfileRepository? _listenerProfileRepository;
   static MusicPreferenceFirestoreDataSource? _musicPreferenceFirestoreDataSource;
   static MusicPreferenceRepository? _musicPreferenceRepository;
+  static ArtistViewProfileRemoteDataSource? _artistViewProfileRemoteDataSource;
+  static ArtistViewProfileRepository? _artistViewProfileRepository;
 
   // Use Cases
   static LoginUseCase? _loginUseCase;
@@ -46,6 +72,18 @@ class DependencyInjection {
   static UpdateUserProfileUseCase? _updateUserProfileUseCase;
   static IsEmailVerifiedUseCase? _isEmailVerifiedUseCase;
 
+  // US04 Listener Profile Use Cases
+  static GetListenerProfileUseCase? _getListenerProfileUseCase;
+  static CreateListenerProfileUseCase? _createListenerProfileUseCase;
+  static CompleteListenerProfileUseCase? _completeListenerProfileUseCase;
+  static UpdateListenerProfileUseCase? _updateListenerProfileUseCase;
+  static UploadListenerAvatarUseCase? _uploadListenerAvatarUseCase;
+  static ReplaceListenerAvatarUseCase? _replaceListenerAvatarUseCase;
+  static RemoveListenerAvatarUseCase? _removeListenerAvatarUseCase;
+
+  // US12 Artist View Profile Use Cases
+  static GetArtistViewProfileUseCase? _getArtistViewProfileUseCase;
+
   // Presentation Provider
   static AuthProvider? _authProvider;
 
@@ -55,6 +93,9 @@ class DependencyInjection {
 
   static FirebaseFirestore get firestore =>
       _firestore ??= FirebaseFirestore.instance;
+
+  static FirebaseStorage get firebaseStorage =>
+      _firebaseStorage ??= FirebaseStorage.instance;
 
   // Getter for Remote Data Source
   static AuthRemoteDataSource get authRemoteDataSource =>
@@ -89,6 +130,115 @@ class DependencyInjection {
     );
   }
 
+  // Getters for US12 Artist View Profile
+  static ArtistViewProfileRemoteDataSource
+  get artistViewProfileRemoteDataSource =>
+      _artistViewProfileRemoteDataSource ??=
+          ArtistViewProfileRemoteDataSourceImpl(
+            firestore: firestore,
+            firebaseAuth: firebaseAuth,
+          );
+
+  static ArtistViewProfileRepository get artistViewProfileRepository =>
+      _artistViewProfileRepository ??= ArtistViewProfileRepositoryImpl(
+        remoteDataSource: artistViewProfileRemoteDataSource,
+      );
+
+  static GetArtistViewProfileUseCase get getArtistViewProfileUseCase =>
+      _getArtistViewProfileUseCase ??= GetArtistViewProfileUseCase(
+        artistViewProfileRepository,
+      );
+
+  static ArtistViewProfileViewModel createArtistViewProfileViewModel({
+    ArtistViewProfileRepository? repository,
+  }) {
+    final repo = repository ?? artistViewProfileRepository;
+    return ArtistViewProfileViewModel(
+      getArtistViewProfileUseCase: repository != null
+          ? GetArtistViewProfileUseCase(repo)
+          : getArtistViewProfileUseCase,
+    );
+  }
+
+  // Getters for US04 Listener Profile Management & Avatar Setup
+  static ListenerProfileRemoteDataSource get listenerProfileRemoteDataSource =>
+      _listenerProfileRemoteDataSource ??= ListenerProfileRemoteDataSourceImpl(
+        firebaseAuth: firebaseAuth,
+        firestore: firestore,
+        storage: firebaseStorage,
+      );
+
+  static ListenerProfileRepository get listenerProfileRepository =>
+      _listenerProfileRepository ??= ListenerProfileRepositoryImpl(
+        remoteDataSource: listenerProfileRemoteDataSource,
+      );
+
+  static GetListenerProfileUseCase get getListenerProfileUseCase =>
+      _getListenerProfileUseCase ??= GetListenerProfileUseCase(
+        listenerProfileRepository,
+      );
+
+  static CreateListenerProfileUseCase get createListenerProfileUseCase =>
+      _createListenerProfileUseCase ??= CreateListenerProfileUseCase(
+        listenerProfileRepository,
+      );
+
+  static CompleteListenerProfileUseCase get completeListenerProfileUseCase =>
+      _completeListenerProfileUseCase ??= CompleteListenerProfileUseCase(
+        listenerProfileRepository,
+      );
+
+  static UpdateListenerProfileUseCase get updateListenerProfileUseCase =>
+      _updateListenerProfileUseCase ??= UpdateListenerProfileUseCase(
+        listenerProfileRepository,
+      );
+
+  static UploadListenerAvatarUseCase get uploadListenerAvatarUseCase =>
+      _uploadListenerAvatarUseCase ??= UploadListenerAvatarUseCase(
+        listenerProfileRepository,
+      );
+
+  static ReplaceListenerAvatarUseCase get replaceListenerAvatarUseCase =>
+      _replaceListenerAvatarUseCase ??= ReplaceListenerAvatarUseCase(
+        listenerProfileRepository,
+      );
+
+  static RemoveListenerAvatarUseCase get removeListenerAvatarUseCase =>
+      _removeListenerAvatarUseCase ??= RemoveListenerAvatarUseCase(
+        listenerProfileRepository,
+      );
+
+  static ListenerProfileViewModel createListenerProfileViewModel({
+    ListenerProfileRepository? repository,
+    bool showNotifications = true,
+  }) {
+    final repo = repository ?? listenerProfileRepository;
+    return ListenerProfileViewModel(
+      getListenerProfileUseCase: repository != null
+          ? GetListenerProfileUseCase(repo)
+          : getListenerProfileUseCase,
+      createListenerProfileUseCase: repository != null
+          ? CreateListenerProfileUseCase(repo)
+          : createListenerProfileUseCase,
+      completeListenerProfileUseCase: repository != null
+          ? CompleteListenerProfileUseCase(repo)
+          : completeListenerProfileUseCase,
+      updateListenerProfileUseCase: repository != null
+          ? UpdateListenerProfileUseCase(repo)
+          : updateListenerProfileUseCase,
+      uploadListenerAvatarUseCase: repository != null
+          ? UploadListenerAvatarUseCase(repo)
+          : uploadListenerAvatarUseCase,
+      replaceListenerAvatarUseCase: repository != null
+          ? ReplaceListenerAvatarUseCase(repo)
+          : replaceListenerAvatarUseCase,
+      removeListenerAvatarUseCase: repository != null
+          ? RemoveListenerAvatarUseCase(repo)
+          : removeListenerAvatarUseCase,
+      showNotifications: showNotifications,
+    );
+  }
+
   // Getters for All 9 Domain Use Cases
   static LoginUseCase get loginUseCase =>
       _loginUseCase ??= LoginUseCase(authRepository);
@@ -119,6 +269,33 @@ class DependencyInjection {
   static IsEmailVerifiedUseCase get isEmailVerifiedUseCase =>
       _isEmailVerifiedUseCase ??= IsEmailVerifiedUseCase(authRepository);
 
+  // Getters for US31 Artist Posts & Announcements
+  static ArtistPostRemoteDataSource? _artistPostRemoteDataSource;
+  static ArtistPostRepository? _artistPostRepository;
+  static ArtistPostProvider? _artistPostProvider;
+
+  static ArtistPostRemoteDataSource get artistPostRemoteDataSource =>
+      _artistPostRemoteDataSource ??= ArtistPostRemoteDataSourceImpl(
+        firestore: firestore,
+        firebaseAuth: firebaseAuth,
+      );
+
+  static ArtistPostRepository get artistPostRepository =>
+      _artistPostRepository ??= ArtistPostRepositoryImpl(
+        remoteDataSource: artistPostRemoteDataSource,
+      );
+
+  static ArtistPostProvider get artistPostProvider =>
+      _artistPostProvider ??= createArtistPostProvider();
+
+  static ArtistPostProvider createArtistPostProvider({
+    ArtistPostRepository? repository,
+  }) {
+    return ArtistPostProvider(
+      repository: repository ?? artistPostRepository,
+    );
+  }
+
   /// Returns a centralized, lazy-initialized instance of [AuthProvider]
   /// with all nine required domain use cases injected.
   static AuthProvider get authProvider =>
@@ -142,14 +319,24 @@ class DependencyInjection {
   /// Resets DI container singletons (useful for testing or session isolation).
   @visibleForTesting
   static void reset() {
+    _artistPostProvider?.dispose();
+    _artistPostProvider = null;
+    _artistPostRemoteDataSource = null;
+    _artistPostRepository = null;
     _authProvider?.dispose();
     _authProvider = null;
     _firebaseAuth = null;
     _firestore = null;
+    _firebaseStorage = null;
     _authRemoteDataSource = null;
     _authRepository = null;
+    _listenerProfileRemoteDataSource = null;
+    _listenerProfileRepository = null;
     _musicPreferenceFirestoreDataSource = null;
     _musicPreferenceRepository = null;
+    _artistViewProfileRemoteDataSource = null;
+    _artistViewProfileRepository = null;
+    _getArtistViewProfileUseCase = null;
     _loginUseCase = null;
     _registerUseCase = null;
     _sendPasswordResetUseCase = null;
@@ -159,5 +346,12 @@ class DependencyInjection {
     _sendEmailVerificationUseCase = null;
     _updateUserProfileUseCase = null;
     _isEmailVerifiedUseCase = null;
+    _getListenerProfileUseCase = null;
+    _createListenerProfileUseCase = null;
+    _completeListenerProfileUseCase = null;
+    _updateListenerProfileUseCase = null;
+    _uploadListenerAvatarUseCase = null;
+    _replaceListenerAvatarUseCase = null;
+    _removeListenerAvatarUseCase = null;
   }
 }

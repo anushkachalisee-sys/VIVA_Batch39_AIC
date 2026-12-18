@@ -19,6 +19,22 @@ class _StartDiscussionScreenState extends State<StartDiscussionScreen> {
   String _selectedCategory = 'Song recs';
   SongAttachmentModel? _attachedSong;
   bool _isLoading = false;
+  bool _argsInitialized = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_argsInitialized) {
+      _argsInitialized = true;
+      final args = ModalRoute.of(context)?.settings.arguments;
+      if (args is SongAttachmentModel) {
+        _attachedSong = args;
+        if (_titleController.text.isEmpty) {
+          _titleController.text = 'Thoughts on ${args.title}?';
+        }
+      }
+    }
+  }
 
   @override
   void dispose() {
