@@ -18,6 +18,8 @@ import 'features/events/presentation/providers/event_provider.dart';
 import 'features/listener_profile/domain/repositories/listener_profile_repository.dart';
 import 'features/listener_profile/presentation/viewmodels/listener_profile_viewmodel.dart';
 import 'features/music_preferences/domain/repositories/music_preference_repository.dart';
+import 'package:viva/features/artist_dashboard/presentation/comment_reply_screen.dart';
+import 'package:viva/features/artist_dashboard/presentation/artist_fan_interactions_screen.dart';
 import 'firebase_options.dart';
 
 void main() async {
@@ -34,6 +36,8 @@ void main() async {
         Provider<MusicPreferenceRepository>.value(
           value: DependencyInjection.musicPreferenceRepository,
         ),
+        ChangeNotifierProvider(
+          create: (_) => EventProvider(),
         Provider<ListenerProfileRepository>.value(
           value: DependencyInjection.listenerProfileRepository,
         ),
@@ -63,6 +67,14 @@ class VivaApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'VIVA – Feel the Music',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.darkTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: ThemeMode.dark,
+      routes: AppRoutes.routes,
+      home: ArtistFanInteractionsScreen(
     return MultiProvider(
       providers: [ChangeNotifierProvider(create: (_) => EventProvider())],
       child: MaterialApp(

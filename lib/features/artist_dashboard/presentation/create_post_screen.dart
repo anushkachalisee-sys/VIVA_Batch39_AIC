@@ -349,26 +349,37 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     ),
                   ),
 
-                  // ARTIST Badge
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryPurple.withValues(alpha: 0.3),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: AppColors.primaryPurple,
-                        width: 1,
+                  Row(
+                    children: [
+                      IconButton(
+                        onPressed: () => Navigator.pushNamed(context, AppRoutes.artistFanInteractions),
+                        icon: const Icon(Icons.forum_outlined, color: AppColors.accentCyan, size: 22),
+                        tooltip: 'Fan Interactions',
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
                       ),
-                    ),
-                    child: const Text(
-                      'ARTIST',
-                      style: TextStyle(
-                        color: AppColors.accentCyan,
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.5,
+                      const SizedBox(width: 12),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryPurple.withValues(alpha: 0.3),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: AppColors.primaryPurple,
+                            width: 1,
+                          ),
+                        ),
+                        child: const Text(
+                          'ARTIST',
+                          style: TextStyle(
+                            color: AppColors.accentCyan,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ],
               ),

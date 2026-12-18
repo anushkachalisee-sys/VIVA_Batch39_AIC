@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_assets.dart';
+import '../../features/artist_dashboard/presentation/artist_fan_interactions_screen.dart';
+import '../../features/artist_dashboard/presentation/comment_reply_screen.dart';
 import '../../features/account_settings/presentation/screens/change_password_screen.dart';
 import '../../features/account_settings/presentation/screens/password_updated_screen.dart';
 import '../../features/account_settings/presentation/screens/privacy_settings_screen.dart';
 import '../../features/account_settings/presentation/screens/settings_screen.dart';
 import '../../features/artist_dashboard/presentation/create_post_screen.dart';
+import '../../features/artist_dashboard/presentation/question_answer_screen.dart';
 import '../../features/artist_profile/presentation/artist_profile_screen.dart';
 import '../../features/artist_profile/presentation/artist_profile_setup_screen.dart';
 import '../../features/artist_profile/presentation/artist_verification_screen.dart';
@@ -37,6 +40,10 @@ import '../../features/music_discovery/presentation/pages/discover_screen.dart';
 import '../../features/music_discovery/presentation/pages/favourite_artists_screen.dart';
 import '../../features/music_discovery/presentation/pages/following_artists_screen.dart';
 import '../../features/music_preferences/presentation/music_preferences_screen.dart';
+import '../../features/music_matching/domain/entities/music_match_user.dart';
+import '../../features/music_matching/presentation/music_compatibility_screen.dart';
+import '../../features/music_matching/presentation/match_details_screen.dart';
+import '../../features/profile/presentation/listener/pages/edit_profile_screen.dart';
 import '../../features/music_taste_matching/data/mock_listener_data.dart';
 import '../../features/music_taste_matching/domain/entities/listener_match_profile.dart';
 import '../../features/music_taste_matching/presentation/screens/listener_discovery_screen.dart';
@@ -68,6 +75,9 @@ class AppRoutes {
   static const String editProfile = '/edit-profile';
   static const String createPost = '/create-post';
   static const String artistVerification = '/artist-verification';
+  static const String artistFanInteractions = '/artist-fan-interactions';
+  static const String commentReply = '/comment-reply';
+  static const String questionAnswer = '/question-answer';
   static const String userCommunity = '/user-community';
   static const String artistCommunity = '/artist-community';
   static const String eventsDiscover = '/events-discover';
@@ -76,6 +86,116 @@ class AppRoutes {
   static const String artistDiscussions = '/artist-discussions';
   static const String discussionDetails = '/discussion-details';
   static const String communityPostDetail = '/community-post-detail';
+  static const String musicCompatibility = '/music-compatibility';
+  static const String matchDetails = '/match-details';
+
+  static Map<String, WidgetBuilder> get routes => {
+        userLogin: (context) => const UserLoginPage(),
+        artistLogin: (context) => const ArtistLoginPage(),
+        registration: (context) => const RegistrationScreen(),
+        artistRegistration: (context) => const ArtistRegistrationScreen(),
+        lyricsSearch: (context) => const LyricsSearchScreen(),
+        eventsDiscover: (context) => const EventsDiscoverScreen(),
+        upcomingEvents: (context) => const UpcomingEventsScreen(),
+        eventDetail: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final event = args is EventModel ? args : EventProvider().featuredEvent!;
+          return EventDetailScreen(event: event);
+        },
+        moodSelection: (context) => const MoodSelectionScreen(),
+        discover: (context) => const DiscoverScreen(),
+        musicPreferences: (context) => const MusicPreferencesScreen(),
+        discoverArtists: (context) => const DiscoverArtistsScreen(),
+        followingArtists: (context) => const FollowingArtistsScreen(),
+        favouriteArtists: (context) => const FavouriteArtistsScreen(),
+        musicCompatibility: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final matchUser = args is MusicMatchUser ? args : null;
+          return MusicCompatibilityScreen(initialMatchUser: matchUser);
+        },
+        matchDetails: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final matchUser = args is MusicMatchUser ? args : MusicMatchUser.sampleUsers.first;
+          return MatchDetailsScreen(matchUser: matchUser);
+        },
+        editArtistProfile: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final artist = args is ArtistItem ? args : ArtistRepository.artists.first;
+          return EditArtistProfileScreen(artist: artist);
+        },
+        artistProfile: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          if (args is ArtistItem) {
+            return ArtistProfileScreen(artist: args);
+          }
+          return ArtistProfileScreen(
+            artist: ArtistItem(
+              id: '0',
+              name: 'The Weekend',
+              genre: 'Pop',
+              followerCount: '54.2M followers',
+              imagePath: AppAssets.theWeekend,
+              description: 'Global pop icon.',
+            ),
+          );
+        },
+        artistProfileSetup: (context) => const ArtistProfileSetupScreen(),
+        artistViewProfile: (context) => const ArtistViewProfileScreen(),
+        editProfile: (context) => const EditProfileScreen(),
+        createPost: (context) => const CreatePostScreen(),
+        artistVerification: (context) => const ArtistVerificationScreen(),
+        artistFanInteractions: (context) => const ArtistFanInteractionsScreen(),
+        commentReply: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final interaction = args is FanInteractionModel ? args : FanInteractionModel.defaultSample;
+          return CommentReplyScreen(interaction: interaction);
+        },
+        questionAnswer: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final interaction = args is FanInteractionModel ? args : FanInteractionModel.defaultSample;
+          return QuestionAnswerScreen(interaction: interaction);
+        },
+        userCommunity: (context) => const UserCommunityPage(),
+        artistCommunity: (context) => const ArtistCommunityPage(),
+        artistDiscussions: (context) => const ArtistDiscussionsScreen(),
+        discussionDetails: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final post = args is FanPostModel
+              ? args
+              : FanPostModel(
+                  id: 'default',
+                  username: 'Luna Rae',
+                  handle: '@lunarae',
+                  avatarUrl: AppAssets.lanaDelRey,
+                  timeAgo: '2h ago',
+                  genreBadge: 'Artist • Verified',
+                  content: 'Hey Moonies! 🌙 Working on the acoustic version of Eclipse.',
+                  category: 'Questions',
+                  likesCount: 1420,
+                  commentsCount: 312,
+                  isLiked: true,
+                );
+          return DiscussionDetailsScreen(post: post);
+        },
+        communityPostDetail: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final post = args is FanPostModel ? args : null;
+          return CommunityPostDetailScreen(post: post);
+        },
+        forgotPassword: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final role = args is AuthRole ? args : AuthRole.listener;
+          return ForgotPasswordScreen(role: role);
+        },
+        checkYourInbox: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final role = args is AuthRole
+              ? args
+              : (args is Map ? args['role'] as AuthRole? : null) ?? AuthRole.listener;
+          final email = args is Map ? args['email'] as String? : null;
+          return CheckYourInboxScreen(role: role, email: email);
+        },
+      };
   static const String listenerDiscovery = '/listener-discovery';
   static const String listenerSearch = '/listener-search';
   static const String similarTasteProfile = '/similar-taste-profile';
