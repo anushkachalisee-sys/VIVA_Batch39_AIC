@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:viva/app/theme/app_dimensions.dart';
 import 'package:viva/app/theme/app_text_styles.dart';
 import 'package:viva/core/constants/colors.dart';
 import 'package:viva/features/artist_view_profile/data/models/artist_view_profile_model.dart';
 import 'package:viva/features/artist_view_profile/domain/entities/artist_view_profile_entity.dart';
+import 'package:viva/features/artist_view_profile/presentation/viewmodels/artist_view_profile_viewmodel.dart';
 import 'package:viva/features/artist_view_profile/presentation/widgets/artist_about_section.dart';
 import 'package:viva/features/artist_view_profile/presentation/widgets/artist_community_card.dart';
 import 'package:viva/features/artist_view_profile/presentation/widgets/artist_cover_header.dart';
@@ -14,14 +16,16 @@ import 'package:viva/features/artist_view_profile/presentation/widgets/upcoming_
 import 'package:viva/features/sharing/presentation/widgets/share_song_bottom_sheet.dart';
 
 /// US12: Viewing Artist Profiles & Updates.
-/// Assembles modular profile sections for an artist using static mock data
-/// and isolated local state for frontend-only interactions.
+/// Connects to [ArtistViewProfileViewModel] to display real artist data
+/// retrieved via Clean Architecture from Cloud Firestore.
 class ArtistViewProfileScreen extends StatefulWidget {
   final ArtistViewProfileEntity? artist;
+  final String? artistId;
 
   const ArtistViewProfileScreen({
     super.key,
     this.artist,
+    this.artistId,
   });
 
   @override
@@ -33,32 +37,66 @@ class _ArtistViewProfileScreenState extends State<ArtistViewProfileScreen> {
   bool _isFollowing = false;
   bool _isCommunityJoined = false;
   final Set<String> _likedUpdateIds = <String>{};
+  bool _hasRequestedLoad = false;
 
-  ArtistViewProfileEntity get _artist =>
-      widget.artist ?? ArtistViewProfileModel.lanaDelRey;
+  ArtistViewProfileViewModel? _resolveViewModel({bool listen = false}) {
+    try {
+      return Provider.of<ArtistViewProfileViewModel>(context, listen: listen);
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_hasRequestedLoad || widget.artist != null) {
+      return;
+    }
+    final viewModel = _resolveViewModel(listen: false);
+    if (viewModel == null) {
+      return;
+    }
+    _hasRequestedLoad = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        viewModel.loadProfile(artistId: widget.artistId);
+      }
+    });
+  }
+
+  ArtistViewProfileEntity? _activeArtist(ArtistViewProfileViewModel? vm) {
+    if (widget.artist != null) return widget.artist;
+    if (vm != null) return vm.profile;
+    return ArtistViewProfileModel.lanaDelRey;
+  }
 
   // Isolated follow toggle for straightforward backend integration later.
-  void _toggleFollow() {
+  void _toggleFollow(ArtistViewProfileEntity artist) {
     setState(() {
       _isFollowing = !_isFollowing;
     });
     _showFeedbackSnackBar(
       _isFollowing
-          ? 'Following ${_artist.name}'
-          : 'Unfollowed ${_artist.name}',
+          ? 'Following ${artist.name}'
+          : 'Unfollowed ${artist.name}',
     );
   }
 
-  void _handleBackTap() {
+  void _handleBackTap(ArtistViewProfileEntity? artist) {
     if (Navigator.canPop(context)) {
       Navigator.pop(context);
       return;
     }
-    _showFeedbackSnackBar('Already on ${_artist.name} profile');
+    if (artist != null) {
+      _showFeedbackSnackBar('Already on ${artist.name} profile');
+    }
   }
 
   void _handleShareTap() {
     ShareSongBottomSheet.show(context);
+  void _handleShareTap(ArtistViewProfileEntity artist) {
+    _showFeedbackSnackBar('Share link ready for ${artist.name}');
   }
 
   void _toggleUpdateLike(ArtistUpdateEntity update) {
@@ -71,14 +109,14 @@ class _ArtistViewProfileScreenState extends State<ArtistViewProfileScreen> {
     });
   }
 
-  void _toggleCommunityJoin() {
+  void _toggleCommunityJoin(ArtistViewProfileEntity artist) {
     setState(() {
       _isCommunityJoined = !_isCommunityJoined;
     });
     _showFeedbackSnackBar(
       _isCommunityJoined
-          ? 'Joined ${_artist.community.name}'
-          : 'Left ${_artist.community.name}',
+          ? 'Joined ${artist.community.name}'
+          : 'Left ${artist.community.name}',
     );
   }
 
@@ -275,63 +313,202 @@ class _ArtistViewProfileScreenState extends State<ArtistViewProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final artist = _artist;
+    final viewModel = widget.artist != null
+        ? null
+        : _resolveViewModel(listen: true);
+    final artist = _activeArtist(viewModel);
+
+    if (viewModel != null && artist == null) {
+      if (viewModel.isLoading ||
+          viewModel.status == ArtistViewProfileStatus.initial) {
+        return Scaffold(
+          backgroundColor: AppColors.background,
+          body: SafeArea(
+            child: _ProfileStateView(
+              icon: null,
+              title: 'Loading artist profile...',
+              message: 'Fetching artist details, songs, and updates.',
+              onBackTap: () => _handleBackTap(null),
+            ),
+          ),
+        );
+      }
+
+      if (viewModel.hasError) {
+        return Scaffold(
+          backgroundColor: AppColors.background,
+          body: SafeArea(
+            child: _ProfileStateView(
+              icon: Icons.error_outline_rounded,
+              title: 'Unable to load artist',
+              message: viewModel.errorMessage ??
+                  'Something went wrong while loading this profile.',
+              actionLabel: 'Retry',
+              onActionTap: viewModel.refreshProfile,
+              onBackTap: () => _handleBackTap(null),
+            ),
+          ),
+        );
+      }
+
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        body: SafeArea(
+          child: _ProfileStateView(
+            icon: Icons.person_search_rounded,
+            title: 'Artist profile not found',
+            message: 'This artist profile is unavailable or has not been created yet.',
+            actionLabel: 'Refresh',
+            onActionTap: viewModel.refreshProfile,
+            onBackTap: () => _handleBackTap(null),
+          ),
+        ),
+      );
+    }
+
+    final resolvedArtist = artist!;
+
+    final scrollContent = SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: BouncingScrollPhysics(),
+      ),
+      padding: const EdgeInsets.only(bottom: AppDimensions.space32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ArtistCoverHeader(
+            coverAssetPath: resolvedArtist.coverAssetPath,
+            avatarAssetPath: resolvedArtist.avatarAssetPath,
+            genreBadge: resolvedArtist.genreBadge,
+            onBackTap: () => _handleBackTap(resolvedArtist),
+            onShareTap: () => _handleShareTap(resolvedArtist),
+          ),
+          const SizedBox(height: AppDimensions.space12),
+          ArtistInfoSection(
+            artistName: resolvedArtist.name,
+            isVerified: resolvedArtist.isVerified,
+            genre: resolvedArtist.genre,
+            followersLabel: resolvedArtist.followersLabel,
+            isFollowing: _isFollowing,
+            onFollowTap: () => _toggleFollow(resolvedArtist),
+          ),
+          const SizedBox(height: AppDimensions.space24),
+          ArtistAboutSection(bio: resolvedArtist.bio),
+          const SizedBox(height: AppDimensions.space24),
+          PopularSongsSection(
+            songs: resolvedArtist.popularSongs,
+            onSongTap: (song) => _showFeedbackSnackBar(
+              'Playing "${song.title}" by ${song.artistName}',
+            ),
+          ),
+          const SizedBox(height: AppDimensions.space24),
+          ArtistUpdatesSection(
+            updates: resolvedArtist.latestUpdates,
+            likedUpdateIds: _likedUpdateIds,
+            onLikeToggle: _toggleUpdateLike,
+            onCommentTap: _showCommentsSheet,
+          ),
+          const SizedBox(height: AppDimensions.space24),
+          ArtistCommunityCard(
+            community: resolvedArtist.community,
+            isJoined: _isCommunityJoined,
+            onJoinTap: () => _toggleCommunityJoin(resolvedArtist),
+          ),
+          const SizedBox(height: AppDimensions.space24),
+          UpcomingEventsSection(
+            events: resolvedArtist.upcomingEvents,
+            onViewEventTap: _showEventDetailsSheet,
+          ),
+        ],
+      ),
+    );
 
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: AppDimensions.space32),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ArtistCoverHeader(
-                coverAssetPath: artist.coverAssetPath,
-                avatarAssetPath: artist.avatarAssetPath,
-                genreBadge: artist.genreBadge,
-                onBackTap: _handleBackTap,
-                onShareTap: _handleShareTap,
-              ),
-              const SizedBox(height: AppDimensions.space12),
-              ArtistInfoSection(
-                artistName: artist.name,
-                isVerified: artist.isVerified,
-                genre: artist.genre,
-                followersLabel: artist.followersLabel,
-                isFollowing: _isFollowing,
-                onFollowTap: _toggleFollow,
-              ),
-              const SizedBox(height: AppDimensions.space24),
-              ArtistAboutSection(bio: artist.bio),
-              const SizedBox(height: AppDimensions.space24),
-              PopularSongsSection(
-                songs: artist.popularSongs,
-                onSongTap: (song) => _showFeedbackSnackBar(
-                  'Playing "${song.title}" by ${song.artistName}',
-                ),
-              ),
-              const SizedBox(height: AppDimensions.space24),
-              ArtistUpdatesSection(
-                updates: artist.latestUpdates,
-                likedUpdateIds: _likedUpdateIds,
-                onLikeToggle: _toggleUpdateLike,
-                onCommentTap: _showCommentsSheet,
-              ),
-              const SizedBox(height: AppDimensions.space24),
-              ArtistCommunityCard(
-                community: artist.community,
-                isJoined: _isCommunityJoined,
-                onJoinTap: _toggleCommunityJoin,
-              ),
-              const SizedBox(height: AppDimensions.space24),
-              UpcomingEventsSection(
-                events: artist.upcomingEvents,
-                onViewEventTap: _showEventDetailsSheet,
-              ),
-            ],
+        child: viewModel != null
+            ? RefreshIndicator(
+                color: AppColors.primaryPink,
+                backgroundColor: AppColors.cardBackground,
+                onRefresh: viewModel.refreshProfile,
+                child: scrollContent,
+              )
+            : scrollContent,
+      ),
+    );
+  }
+}
+
+class _ProfileStateView extends StatelessWidget {
+  final IconData? icon;
+  final String title;
+  final String message;
+  final String? actionLabel;
+  final VoidCallback? onActionTap;
+  final VoidCallback onBackTap;
+
+  const _ProfileStateView({
+    required this.icon,
+    required this.title,
+    required this.message,
+    this.actionLabel,
+    this.onActionTap,
+    required this.onBackTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(AppDimensions.horizontalScreenPadding),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          IconButton(
+            onPressed: onBackTap,
+            icon: const Icon(
+              Icons.arrow_back_rounded,
+              color: AppColors.primaryText,
+            ),
           ),
-        ),
+          Expanded(
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (icon == null)
+                    const CircularProgressIndicator(
+                      color: AppColors.primaryPink,
+                    )
+                  else
+                    Icon(
+                      icon,
+                      size: 48,
+                      color: AppColors.secondaryText,
+                    ),
+                  const SizedBox(height: AppDimensions.space16),
+                  Text(
+                    title,
+                    style: AppTextStyles.heading3,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: AppDimensions.space8),
+                  Text(
+                    message,
+                    style: AppTextStyles.subtitle,
+                    textAlign: TextAlign.center,
+                  ),
+                  if (actionLabel != null && onActionTap != null) ...[
+                    const SizedBox(height: AppDimensions.space24),
+                    ElevatedButton(
+                      onPressed: onActionTap,
+                      child: Text(actionLabel!),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:viva/core/constants/app_assets.dart';
-import 'package:viva/features/profile/presentation/listener/pages/listener_profile_page.dart';
+import 'package:viva/features/listener_profile/presentation/pages/listener_profile_page.dart';
 import 'package:viva/features/community/presentation/pages/user_community_page.dart';
 import 'package:viva/features/events/presentation/pages/events_discover_screen.dart';
 import 'package:viva/app/routes/app_routes.dart';
@@ -8,6 +8,7 @@ import 'package:viva/features/profile/presentation/listener/widgets/profile_bott
 import 'package:viva/features/sharing/data/models/shared_song_model.dart';
 import 'package:viva/features/sharing/presentation/widgets/share_playlist_bottom_sheet.dart';
 import 'package:viva/features/sharing/presentation/widgets/share_song_bottom_sheet.dart';
+import 'package:viva/features/listener_profile/presentation/widgets/profile_bottom_navigation.dart';
 
 class DiscoverScreen extends StatefulWidget {
   const DiscoverScreen({super.key});

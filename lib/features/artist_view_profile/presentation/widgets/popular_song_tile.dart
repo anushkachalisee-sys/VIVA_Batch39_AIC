@@ -5,6 +5,7 @@ import 'package:viva/core/constants/colors.dart';
 import 'package:viva/features/artist_view_profile/domain/entities/artist_view_profile_entity.dart';
 import 'package:viva/features/sharing/data/models/shared_song_model.dart';
 import 'package:viva/features/sharing/presentation/widgets/share_song_bottom_sheet.dart';
+import 'package:viva/features/artist_view_profile/presentation/widgets/artist_image.dart';
 
 /// Reusable row card displaying a single popular track with thumbnail artwork,
 /// title, artist/album subtitle, popularity score badge, and share button.
@@ -132,10 +133,10 @@ class _SongThumbnail extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Image.asset(
-              assetPath,
+            ArtistImage(
+              path: assetPath,
               fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) {
+              fallbackBuilder: (context) {
                 return Container(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
