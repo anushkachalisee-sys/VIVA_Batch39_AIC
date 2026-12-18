@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:viva/core/constants/app_assets.dart';
 import 'package:viva/features/artist_dashboard/presentation/create_post_screen.dart';
+import 'package:viva/features/artist_dashboard/presentation/pages/new_release_screen.dart';
+import 'package:viva/features/artist_dashboard/presentation/pages/project_update_screen.dart';
 import 'package:viva/features/artist_profile/presentation/artist_profile_screen.dart';
 import 'package:viva/features/artist_profile/presentation/artist_profile_setup_screen.dart';
 import 'package:viva/features/artist_profile/presentation/artist_verification_screen.dart';
@@ -59,6 +61,8 @@ class AppRoutes {
   static const String artistViewProfile = '/artist-view-profile';
   static const String editProfile = '/edit-profile';
   static const String createPost = '/create-post';
+  static const String newRelease = '/artist-new-release';
+  static const String projectUpdate = '/artist-project-update';
   static const String artistVerification = '/artist-verification';
   static const String userCommunity = '/user-community';
   static const String artistCommunity = '/artist-community';
@@ -116,6 +120,8 @@ class AppRoutes {
         artistViewProfile: (context) => const ArtistViewProfileScreen(),
         editProfile: (context) => const EditProfileScreen(),
         createPost: (context) => const CreatePostScreen(),
+        newRelease: (context) => const NewReleaseScreen(),
+        projectUpdate: (context) => const ProjectUpdateScreen(),
         artistVerification: (context) => const ArtistVerificationScreen(),
         userCommunity: (context) => const UserCommunityPage(),
         artistCommunity: (context) => const ArtistCommunityPage(),

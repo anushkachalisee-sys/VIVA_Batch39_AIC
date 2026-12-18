@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:viva/app/routes/app_routes.dart';
 import 'package:viva/core/constants/colors.dart';
 import 'package:viva/app/theme/app_text_styles.dart';
 import 'package:viva/core/constants/app_assets.dart';
@@ -316,6 +317,41 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     ),
 
                     const SizedBox(height: 24),
+
+                    // Dedicated Publishing Screens Entry Row
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => Navigator.pushNamed(context, AppRoutes.newRelease),
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: AppColors.cardBackground,
+                              side: BorderSide(color: AppColors.primaryPurple.withValues(alpha: 0.5)),
+                              minimumSize: const Size(0, 42),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                            icon: const Icon(Icons.album_outlined, color: AppColors.accentCyan, size: 18),
+                            label: const Text('New Release', style: TextStyle(color: AppColors.primaryText, fontSize: 13)),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => Navigator.pushNamed(context, AppRoutes.projectUpdate),
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: AppColors.cardBackground,
+                              side: BorderSide(color: AppColors.primaryPurple.withValues(alpha: 0.5)),
+                              minimumSize: const Size(0, 42),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                            icon: const Icon(Icons.graphic_eq_rounded, color: AppColors.accentCyan, size: 18),
+                            label: const Text('Project Update', style: TextStyle(color: AppColors.primaryText, fontSize: 13)),
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 20),
 
                     // Post Category Selection
                     const Text(

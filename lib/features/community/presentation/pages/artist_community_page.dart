@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:viva/core/constants/colors.dart';
 import 'package:viva/core/constants/app_assets.dart';
 import 'package:viva/app/routes/app_routes.dart';
+import 'package:viva/features/artist_dashboard/data/models/artist_publishing_models.dart';
 import 'package:viva/features/profile/presentation/listener/widgets/profile_bottom_navigation.dart';
 import 'package:viva/features/profile/presentation/listener/pages/listener_profile_page.dart';
 import 'package:viva/features/music_discovery/presentation/pages/discover_screen.dart';
@@ -137,6 +138,49 @@ class _ArtistCommunityPageState extends State<ArtistCommunityPage> {
         },
       ),
     );
+  }
+
+  Future<void> _openPublishingScreen(String routeName) async {
+    final result = await Navigator.pushNamed(context, routeName);
+    if (!mounted) return;
+
+    if (result is NewReleaseEntry) {
+      setState(() {
+        _artistDiscussions.insert(
+          0,
+          FanPostModel(
+            id: result.id,
+            username: 'Luna Rae (Artist)',
+            handle: '@lunarae',
+            avatarUrl: AppAssets.lanaDelRey,
+            timeAgo: 'Just now',
+            genreBadge: 'Artist • ${result.releaseType.label}',
+            content: '${result.title}\n\n${result.announcement}',
+            likesCount: 1,
+            commentsCount: 0,
+            isLiked: true,
+          ),
+        );
+      });
+    } else if (result is ProjectUpdateEntry) {
+      setState(() {
+        _artistDiscussions.insert(
+          0,
+          FanPostModel(
+            id: result.id,
+            username: 'Luna Rae (Artist)',
+            handle: '@lunarae',
+            avatarUrl: AppAssets.lanaDelRey,
+            timeAgo: 'Just now',
+            genreBadge: 'Artist • ${result.milestone.label}',
+            content: '${result.projectName}\n\n${result.updateText}',
+            likesCount: 1,
+            commentsCount: 0,
+            isLiked: true,
+          ),
+        );
+      });
+    }
   }
 
   @override
@@ -280,6 +324,26 @@ class _ArtistCommunityPageState extends State<ArtistCommunityPage> {
                           ],
                         ),
                       ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _ArtistPublishEntryButton(
+                            icon: Icons.album_outlined,
+                            label: 'New Release',
+                            onTap: () => _openPublishingScreen(AppRoutes.newRelease),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _ArtistPublishEntryButton(
+                            icon: Icons.graphic_eq_rounded,
+                            label: 'Project Update',
+                            onTap: () => _openPublishingScreen(AppRoutes.projectUpdate),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 20),
 
@@ -435,6 +499,55 @@ class _ArtistCommunityPageState extends State<ArtistCommunityPage> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ArtistPublishEntryButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  const _ArtistPublishEntryButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        decoration: BoxDecoration(
+          color: AppColors.cardBackground,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: AppColors.primaryPurple.withValues(alpha: 0.45),
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: AppColors.accentCyan, size: 18),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.primaryText,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

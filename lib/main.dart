@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:viva/features/artist_dashboard/presentation/pages/new_release_screen.dart';
+import 'package:viva/features/artist_dashboard/presentation/pages/project_update_screen.dart';
+import 'package:viva/features/authentication/presentation/artist/artist_login_page.dart';
 import 'package:viva/features/authentication/presentation/listener/user_login_page.dart';
 import 'app/routes/app_routes.dart';
 import 'app/theme/app_theme.dart';
 import 'core/di/dependency_injection.dart';
+import 'features/artist_dashboard/presentation/providers/artist_publishing_provider.dart';
 import 'features/authentication/presentation/providers/auth_provider.dart';
 import 'features/community/presentation/providers/community_provider.dart';
 import 'features/events/presentation/providers/event_provider.dart';
@@ -42,6 +46,7 @@ class VivaApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider(create: (_) => EventProvider()),
         ChangeNotifierProvider(create: (_) => CommunityProvider()),
+        ChangeNotifierProvider(create: (_) => ArtistPublishingProvider()),
       ],
       child: MaterialApp(
         title: 'VIVA – Feel the Music',
@@ -50,7 +55,7 @@ class VivaApp extends StatelessWidget {
         darkTheme: AppTheme.darkTheme,
         themeMode: ThemeMode.dark,
         routes: AppRoutes.routes,
-        home: const UserLoginPage(),
+        home: const ProjectUpdateScreen(),
       ),
     );
   }
