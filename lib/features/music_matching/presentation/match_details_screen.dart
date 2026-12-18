@@ -3,7 +3,7 @@ import 'package:viva/core/constants/colors.dart';
 import 'package:viva/core/constants/app_assets.dart';
 import 'package:viva/app/routes/app_routes.dart';
 import 'package:viva/features/music_matching/domain/entities/music_match_user.dart';
-import 'package:viva/features/profile/presentation/listener/widgets/profile_bottom_navigation.dart';
+import 'package:viva/features/listener_profile/presentation/widgets/profile_bottom_navigation.dart';
 import 'package:viva/features/music_discovery/presentation/pages/discover_screen.dart';
 import 'package:viva/features/community/presentation/pages/user_community_page.dart';
 import 'package:viva/features/events/presentation/pages/events_discover_screen.dart';
