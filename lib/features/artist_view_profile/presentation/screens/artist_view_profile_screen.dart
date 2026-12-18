@@ -93,10 +93,8 @@ class _ArtistViewProfileScreenState extends State<ArtistViewProfileScreen> {
     }
   }
 
-  void _handleShareTap() {
-    ShareSongBottomSheet.show(context);
   void _handleShareTap(ArtistViewProfileEntity artist) {
-    _showFeedbackSnackBar('Share link ready for ${artist.name}');
+    ShareSongBottomSheet.show(context);
   }
 
   void _toggleUpdateLike(ArtistUpdateEntity update) {

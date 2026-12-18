@@ -318,11 +318,13 @@ class ArtistViewProfileModel extends ArtistViewProfileEntity {
   static String _formatCompactNumber(int count) {
     if (count >= 1000000) {
       final millions = count / 1000000;
-      return '${millions.toStringAsFixed(millions >= 10 ? 0 : 1)}M';
+      final decimals = (millions * 10).round() % 10 == 0 ? 0 : 1;
+      return '${millions.toStringAsFixed(decimals)}M';
     }
     if (count >= 1000) {
       final thousands = count / 1000;
-      return '${thousands.toStringAsFixed(thousands >= 10 ? 0 : 1)}K';
+      final decimals = (thousands * 10).round() % 10 == 0 ? 0 : 1;
+      return '${thousands.toStringAsFixed(decimals)}K';
     }
     return '$count';
   }

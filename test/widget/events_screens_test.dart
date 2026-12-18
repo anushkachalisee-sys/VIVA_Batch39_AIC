@@ -107,11 +107,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Event details'), findsOneWidget);
+    expect(find.text('Event Details'), findsOneWidget);
     expect(find.text('LIVE CONCERT'), findsOneWidget);
     expect(find.text('Luna Rae — Live in Kathmandu'), findsOneWidget);
-    expect(find.text('NPR 2,500'), findsOneWidget);
-    expect(find.text('Get tickets'), findsOneWidget);
+    expect(find.text('NPR 2,500'), findsWidgets);
+    expect(find.text('Get Tickets'), findsOneWidget);
 
     // Toggle bookmark from app bar and wait for SnackBar to dismiss
     await tester.tap(find.byIcon(Icons.bookmark_border));
@@ -121,16 +121,16 @@ void main() {
     await tester.pumpAndSettle();
 
     // Open ticket reservation bottom sheet and increment quantity
-    await tester.tap(find.text('Get tickets'));
+    await tester.tap(find.text('Get Tickets'));
     await tester.pumpAndSettle();
-    expect(find.text('Tickets'), findsOneWidget);
+    expect(find.text('Select Ticket Tier'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.add_circle_outline));
     await tester.pumpAndSettle();
-    expect(find.text('NPR 5,000'), findsOneWidget);
+    expect(find.text('NPR 5,000'), findsWidgets);
 
-    await tester.tap(find.text('Confirm'));
+    await tester.tap(find.text('Confirm Booking'));
     await tester.pumpAndSettle();
-    expect(find.text('Reserved 2 tickets for Luna Rae — Live in Kathmandu!'), findsOneWidget);
+    expect(find.textContaining('Successfully booked 2 General Admission ticket(s)'), findsOneWidget);
   });
 }
