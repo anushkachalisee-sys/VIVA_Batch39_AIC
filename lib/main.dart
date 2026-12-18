@@ -1,17 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:viva/features/music_matching/domain/entities/music_match_user.dart';
-import 'package:viva/features/authentication/presentation/listener/user_login_page.dart';
-import 'package:viva/features/music_matching/presentation/match_details_screen.dart';
 import 'app/routes/app_routes.dart';
 import 'app/theme/app_theme.dart';
 import 'core/di/dependency_injection.dart';
 import 'features/authentication/presentation/providers/auth_provider.dart';
 import 'features/events/presentation/providers/event_provider.dart';
+import 'features/events/presentation/pages/events_discover_screen.dart';
 import 'features/music_preferences/domain/repositories/music_preference_repository.dart';
-import 'package:viva/features/music_matching/presentation/match_details_screen.dart';
-import 'package:viva/features/music_matching/presentation/music_compatibility_screen.dart';
 import 'firebase_options.dart';
 
 void main() async {
@@ -51,9 +47,7 @@ class VivaApp extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.dark,
       routes: AppRoutes.routes,
-      home: MatchDetailsScreen(
-        matchUser: MusicMatchUser.sampleUsers.first,
-      ),
+      home: const EventsDiscoverScreen(),
     );
   }
 }
