@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:viva/app/theme/app_dimensions.dart';
 import 'package:viva/core/constants/app_assets.dart';
 import 'package:viva/core/constants/colors.dart';
+import 'package:viva/features/artist_view_profile/presentation/widgets/artist_image.dart';
 import 'package:viva/features/artist_view_profile/presentation/widgets/artist_profile_avatar.dart';
 
 /// Top navigation bar and hero cover banner for the Artist View Profile screen.
@@ -225,11 +226,11 @@ class _CoverBannerCard extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Image.asset(
-              coverAssetPath,
+            ArtistImage(
+              path: coverAssetPath,
               fit: BoxFit.cover,
               alignment: Alignment.topCenter,
-              errorBuilder: (context, error, stackTrace) {
+              fallbackBuilder: (context) {
                 return Container(
                   decoration: const BoxDecoration(
                     gradient: AppColors.primaryGradient,
