@@ -1,4 +1,51 @@
 import 'package:flutter/material.dart';
+import 'package:viva/core/constants/app_assets.dart';
+import 'package:viva/features/posts/data/models/post_item_model.dart';
+import 'package:viva/features/posts/presentation/screens/photo_upload_screen.dart';
+import 'package:viva/features/posts/presentation/screens/photo_post_display_screen.dart';
+import 'package:viva/features/posts/presentation/screens/video_upload_screen.dart';
+import 'package:viva/features/posts/presentation/screens/video_post_display_screen.dart';
+import 'package:viva/features/artist_dashboard/presentation/create_post_screen.dart';
+import 'package:viva/features/artist_dashboard/presentation/pages/new_release_screen.dart';
+import 'package:viva/features/artist_dashboard/presentation/pages/project_update_screen.dart';
+import 'package:viva/features/artist_profile/presentation/artist_profile_screen.dart';
+import 'package:viva/features/artist_profile/presentation/artist_profile_setup_screen.dart';
+import 'package:viva/features/artist_profile/presentation/artist_verification_screen.dart';
+import 'package:viva/features/artist_profile/presentation/edit_artist_profile_screen.dart';
+import 'package:viva/features/artist_view_profile/presentation/screens/artist_view_profile_screen.dart';
+import 'package:viva/features/authentication/presentation/artist/artist_login_page.dart';
+import 'package:viva/features/authentication/presentation/artist/artist_registration_screen.dart';
+import 'package:viva/features/authentication/presentation/listener/registration_screen.dart';
+import 'package:viva/features/authentication/presentation/listener/user_login_page.dart';
+import 'package:viva/features/authentication/presentation/password/check_your_inbox_screen.dart';
+import 'package:viva/features/authentication/presentation/password/forgot_password_screen.dart';
+import 'package:viva/features/community/presentation/pages/artist_community_page.dart';
+import 'package:viva/features/community/presentation/pages/artist_discussions_screen.dart';
+import 'package:viva/features/community/presentation/pages/community_post_detail_screen.dart';
+import 'package:viva/features/community/presentation/pages/discussion_details_screen.dart';
+import 'package:viva/features/community/presentation/pages/start_discussion_screen.dart';
+import 'package:viva/features/community/presentation/pages/user_community_page.dart';
+import 'package:viva/features/community/presentation/widgets/fan_post_card.dart';
+import 'package:viva/features/events/data/models/event_model.dart';
+import 'package:viva/features/events/presentation/pages/event_detail_screen.dart';
+import 'package:viva/features/events/presentation/pages/events_discover_screen.dart';
+import 'package:viva/features/events/presentation/pages/upcoming_events_screen.dart';
+import 'package:viva/features/events/presentation/providers/event_provider.dart';
+import 'package:viva/features/lyrics/presentation/lyrics_search_screen.dart';
+import 'package:viva/features/mood/presentation/pages/mood_selection_page.dart';
+import 'package:viva/features/music_discovery/data/models/artist_item.dart';
+import 'package:viva/features/music_discovery/presentation/pages/discover_artists_screen.dart';
+import 'package:viva/features/music_discovery/presentation/pages/discover_screen.dart';
+import 'package:viva/features/music_discovery/presentation/pages/favourite_artists_screen.dart';
+import 'package:viva/features/music_discovery/presentation/pages/following_artists_screen.dart';
+import 'package:viva/features/music_preferences/presentation/music_preferences_screen.dart';
+import 'package:viva/features/profile/presentation/listener/pages/edit_profile_screen.dart';
+import 'package:viva/features/sharing/data/models/shared_playlist_model.dart';
+import 'package:viva/features/sharing/data/models/shared_song_model.dart';
+import 'package:viva/features/sharing/presentation/pages/shared_playlist_screen.dart';
+import 'package:viva/features/sharing/presentation/pages/shared_song_screen.dart';
+import 'package:viva/shared/enums/auth_role.dart';
+
 
 import '../../core/constants/app_assets.dart';
 import '../../features/artist_dashboard/presentation/artist_fan_interactions_screen.dart';
@@ -74,6 +121,8 @@ class AppRoutes {
   static const String artistViewProfile = '/artist-view-profile';
   static const String editProfile = '/edit-profile';
   static const String createPost = '/create-post';
+  static const String newRelease = '/artist-new-release';
+  static const String projectUpdate = '/artist-project-update';
   static const String artistVerification = '/artist-verification';
   static const String artistFanInteractions = '/artist-fan-interactions';
   static const String commentReply = '/comment-reply';
@@ -86,6 +135,13 @@ class AppRoutes {
   static const String artistDiscussions = '/artist-discussions';
   static const String discussionDetails = '/discussion-details';
   static const String communityPostDetail = '/community-post-detail';
+  static const String sharedSong = '/shared-song';
+  static const String sharedPlaylist = '/shared-playlist';
+  static const String startDiscussion = '/start-discussion';
+  static const String photoUpload = '/photo-upload';
+  static const String photoPostDisplay = '/photo-post-display';
+  static const String videoUpload = '/video-upload';
+  static const String videoPostDisplay = '/video-post-display';
   static const String musicCompatibility = '/music-compatibility';
   static const String matchDetails = '/match-details';
 
@@ -143,6 +199,8 @@ class AppRoutes {
         artistViewProfile: (context) => const ArtistViewProfileScreen(),
         editProfile: (context) => const EditProfileScreen(),
         createPost: (context) => const CreatePostScreen(),
+        newRelease: (context) => const NewReleaseScreen(),
+        projectUpdate: (context) => const ProjectUpdateScreen(),
         artistVerification: (context) => const ArtistVerificationScreen(),
         artistFanInteractions: (context) => const ArtistFanInteractionsScreen(),
         commentReply: (context) {
@@ -194,6 +252,29 @@ class AppRoutes {
               : (args is Map ? args['role'] as AuthRole? : null) ?? AuthRole.listener;
           final email = args is Map ? args['email'] as String? : null;
           return CheckYourInboxScreen(role: role, email: email);
+        },
+        sharedSong: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final song = args is SharedSongModel ? args : SharedSongModel.defaultSample();
+          return SharedSongScreen(song: song);
+        },
+        sharedPlaylist: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final playlist = args is SharedPlaylistModel ? args : SharedPlaylistModel.defaultSample();
+          return SharedPlaylistScreen(playlist: playlist);
+        },
+        startDiscussion: (context) => const StartDiscussionScreen(),
+        photoUpload: (context) => const PhotoUploadScreen(),
+        photoPostDisplay: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final post = args is PostItemModel ? args : null;
+          return PhotoPostDisplayScreen(post: post);
+        },
+        videoUpload: (context) => const VideoUploadScreen(),
+        videoPostDisplay: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final post = args is PostItemModel ? args : null;
+          return VideoPostDisplayScreen(post: post);
         },
       };
   static const String listenerDiscovery = '/listener-discovery';

@@ -13,6 +13,7 @@ import 'package:viva/features/artist_view_profile/presentation/widgets/artist_in
 import 'package:viva/features/artist_view_profile/presentation/widgets/artist_updates_section.dart';
 import 'package:viva/features/artist_view_profile/presentation/widgets/popular_songs_section.dart';
 import 'package:viva/features/artist_view_profile/presentation/widgets/upcoming_events_section.dart';
+import 'package:viva/features/sharing/presentation/widgets/share_song_bottom_sheet.dart';
 
 /// US12: Viewing Artist Profiles & Updates.
 /// Connects to [ArtistViewProfileViewModel] to display real artist data
@@ -92,6 +93,8 @@ class _ArtistViewProfileScreenState extends State<ArtistViewProfileScreen> {
     }
   }
 
+  void _handleShareTap() {
+    ShareSongBottomSheet.show(context);
   void _handleShareTap(ArtistViewProfileEntity artist) {
     _showFeedbackSnackBar('Share link ready for ${artist.name}');
   }
