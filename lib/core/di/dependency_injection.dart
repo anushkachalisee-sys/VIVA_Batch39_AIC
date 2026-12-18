@@ -19,6 +19,10 @@ import '../../features/music_preferences/data/datasources/music_preference_fires
 import '../../features/music_preferences/data/repositories/music_preference_repository_impl.dart';
 import '../../features/music_preferences/domain/repositories/music_preference_repository.dart';
 import '../../features/music_preferences/presentation/viewmodels/music_preferences_viewmodel.dart';
+import '../../features/artist_dashboard/data/datasources/artist_post_remote_datasource.dart';
+import '../../features/artist_dashboard/data/repositories/artist_post_repository_impl.dart';
+import '../../features/artist_dashboard/domain/repositories/artist_post_repository.dart';
+import '../../features/artist_dashboard/presentation/artist_post_provider.dart';
 
 /// Centralized Dependency Injection container for VIVA.
 ///
@@ -119,6 +123,33 @@ class DependencyInjection {
   static IsEmailVerifiedUseCase get isEmailVerifiedUseCase =>
       _isEmailVerifiedUseCase ??= IsEmailVerifiedUseCase(authRepository);
 
+  // Getters for US31 Artist Posts & Announcements
+  static ArtistPostRemoteDataSource? _artistPostRemoteDataSource;
+  static ArtistPostRepository? _artistPostRepository;
+  static ArtistPostProvider? _artistPostProvider;
+
+  static ArtistPostRemoteDataSource get artistPostRemoteDataSource =>
+      _artistPostRemoteDataSource ??= ArtistPostRemoteDataSourceImpl(
+        firestore: firestore,
+        firebaseAuth: firebaseAuth,
+      );
+
+  static ArtistPostRepository get artistPostRepository =>
+      _artistPostRepository ??= ArtistPostRepositoryImpl(
+        remoteDataSource: artistPostRemoteDataSource,
+      );
+
+  static ArtistPostProvider get artistPostProvider =>
+      _artistPostProvider ??= createArtistPostProvider();
+
+  static ArtistPostProvider createArtistPostProvider({
+    ArtistPostRepository? repository,
+  }) {
+    return ArtistPostProvider(
+      repository: repository ?? artistPostRepository,
+    );
+  }
+
   /// Returns a centralized, lazy-initialized instance of [AuthProvider]
   /// with all nine required domain use cases injected.
   static AuthProvider get authProvider =>
@@ -142,6 +173,10 @@ class DependencyInjection {
   /// Resets DI container singletons (useful for testing or session isolation).
   @visibleForTesting
   static void reset() {
+    _artistPostProvider?.dispose();
+    _artistPostProvider = null;
+    _artistPostRemoteDataSource = null;
+    _artistPostRepository = null;
     _authProvider?.dispose();
     _authProvider = null;
     _firebaseAuth = null;
