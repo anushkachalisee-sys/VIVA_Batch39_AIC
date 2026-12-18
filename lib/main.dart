@@ -6,8 +6,9 @@ import 'app/theme/app_theme.dart';
 import 'core/di/dependency_injection.dart';
 import 'features/authentication/presentation/providers/auth_provider.dart';
 import 'features/events/presentation/providers/event_provider.dart';
-import 'features/events/presentation/pages/events_discover_screen.dart';
 import 'features/music_preferences/domain/repositories/music_preference_repository.dart';
+import 'package:viva/features/artist_dashboard/presentation/comment_reply_screen.dart';
+import 'package:viva/features/artist_dashboard/presentation/artist_fan_interactions_screen.dart';
 import 'firebase_options.dart';
 
 void main() async {
@@ -47,7 +48,8 @@ class VivaApp extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.dark,
       routes: AppRoutes.routes,
-      home: const EventsDiscoverScreen(),
+      home: ArtistFanInteractionsScreen(
+      ),
     );
   }
 }
