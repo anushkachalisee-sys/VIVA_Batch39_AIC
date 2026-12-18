@@ -8,8 +8,8 @@ import 'package:viva/app/routes/app_routes.dart';
 import 'package:viva/features/music_discovery/presentation/pages/discover_screen.dart';
 import 'package:viva/features/community/presentation/pages/user_community_page.dart';
 import 'package:viva/features/events/presentation/pages/events_discover_screen.dart';
-import 'package:viva/features/profile/presentation/listener/pages/listener_profile_page.dart';
-import 'package:viva/features/profile/presentation/listener/widgets/profile_bottom_navigation.dart';
+import 'package:viva/features/listener_profile/presentation/pages/listener_profile_page.dart';
+import 'package:viva/features/listener_profile/presentation/widgets/profile_bottom_navigation.dart';
 
 /// Screen implementing US06: Lyrics-Based Search.
 /// Allows users to search songs by entering lyrics, view match percentages,
