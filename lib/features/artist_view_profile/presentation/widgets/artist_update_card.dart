@@ -3,6 +3,7 @@ import 'package:viva/app/theme/app_dimensions.dart';
 import 'package:viva/app/theme/app_text_styles.dart';
 import 'package:viva/core/constants/colors.dart';
 import 'package:viva/features/artist_view_profile/domain/entities/artist_view_profile_entity.dart';
+import 'package:viva/features/artist_view_profile/presentation/widgets/artist_image.dart';
 
 /// Reusable card displaying a single artist update post with avatar, date,
 /// post text, interactive like button/count, and comment button/count.
@@ -117,10 +118,10 @@ class _PostAuthorAvatar extends StatelessWidget {
         ),
       ),
       child: ClipOval(
-        child: Image.asset(
-          imageAssetPath,
+        child: ArtistImage(
+          path: imageAssetPath,
           fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) {
+          fallbackBuilder: (context) {
             return Container(
               color: AppColors.avatarPlaceholder,
               child: const Icon(
