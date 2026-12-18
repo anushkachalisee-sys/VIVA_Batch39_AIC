@@ -5,7 +5,9 @@ class EventModel {
   final String eventImage;
   final String eventDate;
   final String eventTime;
+  final String endTime;
   final String venue;
+  final String address;
   final String location;
   final String category; // 'Concerts', 'Festivals', 'Live music'
   final String description;
@@ -14,6 +16,8 @@ class EventModel {
   bool isBookmarked;
   final String monthGroup; // 'October', 'November', 'December', etc.
   final bool isThisWeek;
+  final String ticketUrl;
+  final String availabilityStatus;
 
   EventModel({
     required this.eventId,
@@ -22,7 +26,9 @@ class EventModel {
     required this.eventImage,
     required this.eventDate,
     required this.eventTime,
+    this.endTime = '10:00 PM',
     required this.venue,
+    this.address = 'Tripureshwor, Kathmandu, Nepal',
     required this.location,
     required this.category,
     required this.description,
@@ -31,6 +37,8 @@ class EventModel {
     this.isBookmarked = false,
     required this.monthGroup,
     this.isThisWeek = false,
+    this.ticketUrl = 'https://viva.music/tickets/checkout',
+    this.availabilityStatus = 'Tickets Available',
   });
 
   /// Returns the day part of [eventDate] (e.g. '18' from '18 Oct').
@@ -96,7 +104,9 @@ class EventModel {
         'eventImage': eventImage,
         'eventDate': eventDate,
         'eventTime': eventTime,
+        'endTime': endTime,
         'venue': venue,
+        'address': address,
         'location': location,
         'category': category,
         'description': description,
@@ -104,6 +114,8 @@ class EventModel {
         'isFeatured': isFeatured,
         'isBookmarked': isBookmarked,
         'monthGroup': monthGroup,
+        'ticketUrl': ticketUrl,
+        'availabilityStatus': availabilityStatus,
       };
 
   factory EventModel.fromJson(Map<String, dynamic> json) => EventModel(
@@ -113,7 +125,9 @@ class EventModel {
         eventImage: json['eventImage'] ?? '',
         eventDate: json['eventDate'] ?? '',
         eventTime: json['eventTime'] ?? '',
+        endTime: json['endTime'] ?? '10:00 PM',
         venue: json['venue'] ?? '',
+        address: json['address'] ?? 'Tripureshwor, Kathmandu, Nepal',
         location: json['location'] ?? 'Kathmandu',
         category: json['category'] ?? 'Live music',
         description: json['description'] ?? '',
@@ -121,5 +135,7 @@ class EventModel {
         isFeatured: json['isFeatured'] ?? false,
         isBookmarked: json['isBookmarked'] ?? false,
         monthGroup: json['monthGroup'] ?? 'October',
+        ticketUrl: json['ticketUrl'] ?? 'https://viva.music/tickets/checkout',
+        availabilityStatus: json['availabilityStatus'] ?? 'Tickets Available',
       );
 }
