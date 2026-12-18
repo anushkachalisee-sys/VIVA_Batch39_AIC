@@ -18,8 +18,12 @@ class UserModel extends UserEntity {
     required super.email,
     required super.role,
     required super.displayName,
+    super.username,
+    super.bio,
+    super.location,
     super.photoUrl,
     super.isProfileComplete = false,
+    super.isListenerProfileComplete = false,
     required super.createdAt,
     required super.updatedAt,
   });
@@ -41,10 +45,20 @@ class UserModel extends UserEntity {
       email: _parseString(map['email'], fieldName: 'email'),
       role: _parseAuthRole(map['role']),
       displayName: _parseString(map['displayName'], fieldName: 'displayName'),
-      photoUrl: _parseOptionalString(map['photoUrl'], fieldName: 'photoUrl'),
+      username: _parseOptionalString(map['username'], fieldName: 'username'),
+      bio: _parseOptionalString(map['bio'], fieldName: 'bio'),
+      location: _parseOptionalString(map['location'], fieldName: 'location'),
+      photoUrl: _parseOptionalString(
+        map['photoUrl'] ?? map['avatarUrl'],
+        fieldName: 'photoUrl',
+      ),
       isProfileComplete: _parseBool(
         map['isProfileComplete'],
         fieldName: 'isProfileComplete',
+      ),
+      isListenerProfileComplete: _parseBool(
+        map['isListenerProfileComplete'],
+        fieldName: 'isListenerProfileComplete',
       ),
       createdAt: _parseDateTime(map['createdAt'], fieldName: 'createdAt'),
       updatedAt: _parseDateTime(map['updatedAt'], fieldName: 'updatedAt'),
@@ -73,8 +87,12 @@ class UserModel extends UserEntity {
       email: entity.email,
       role: entity.role,
       displayName: entity.displayName,
+      username: entity.username,
+      bio: entity.bio,
+      location: entity.location,
       photoUrl: entity.photoUrl,
       isProfileComplete: entity.isProfileComplete,
+      isListenerProfileComplete: entity.isListenerProfileComplete,
       createdAt: entity.createdAt,
       updatedAt: entity.updatedAt,
     );
@@ -87,8 +105,12 @@ class UserModel extends UserEntity {
       'email': email,
       'role': role.name,
       'displayName': displayName,
+      'username': username,
+      'bio': bio,
+      'location': location,
       'photoUrl': photoUrl,
       'isProfileComplete': isProfileComplete,
+      'isListenerProfileComplete': isListenerProfileComplete,
       'createdAt': Timestamp.fromDate(createdAt),
       'updatedAt': Timestamp.fromDate(updatedAt),
     };
@@ -104,8 +126,12 @@ class UserModel extends UserEntity {
       email: email,
       role: role,
       displayName: displayName,
+      username: username,
+      bio: bio,
+      location: location,
       photoUrl: photoUrl,
       isProfileComplete: isProfileComplete,
+      isListenerProfileComplete: isListenerProfileComplete,
       createdAt: createdAt,
       updatedAt: updatedAt,
     );
@@ -113,16 +139,21 @@ class UserModel extends UserEntity {
 
   /// Creates a copy of this [UserModel] with optional updated fields.
   ///
-  /// Passing `photoUrl: null` explicitly clears [photoUrl], whereas omitting
-  /// [photoUrl] preserves the existing value.
+  /// Passing `null` for nullable fields ([username], [bio], [location],
+  /// [photoUrl]) explicitly clears them, whereas omitting them preserves
+  /// the existing values.
   @override
   UserModel copyWith({
     String? uid,
     String? email,
     AuthRole? role,
     String? displayName,
+    Object? username = _unset,
+    Object? bio = _unset,
+    Object? location = _unset,
     Object? photoUrl = _unset,
     bool? isProfileComplete,
+    bool? isListenerProfileComplete,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -131,10 +162,19 @@ class UserModel extends UserEntity {
       email: email ?? this.email,
       role: role ?? this.role,
       displayName: displayName ?? this.displayName,
+      username: identical(username, _unset)
+          ? this.username
+          : username as String?,
+      bio: identical(bio, _unset) ? this.bio : bio as String?,
+      location: identical(location, _unset)
+          ? this.location
+          : location as String?,
       photoUrl: identical(photoUrl, _unset)
           ? this.photoUrl
           : photoUrl as String?,
       isProfileComplete: isProfileComplete ?? this.isProfileComplete,
+      isListenerProfileComplete:
+          isListenerProfileComplete ?? this.isListenerProfileComplete,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

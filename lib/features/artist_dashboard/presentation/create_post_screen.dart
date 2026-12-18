@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:viva/app/routes/app_routes.dart';
 import 'package:viva/core/constants/colors.dart';
 import 'package:viva/app/theme/app_text_styles.dart';
 import 'package:viva/core/constants/app_assets.dart';
 import 'package:viva/core/di/dependency_injection.dart';
 import 'package:viva/core/widgets/gradient_button.dart';
-import 'package:viva/app/routes/app_routes.dart';
 import '../data/artist_post_model.dart';
 
 /// Screen implementing US31: Artist Posts & Announcements workflow.
@@ -349,26 +349,37 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     ),
                   ),
 
-                  // ARTIST Badge
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryPurple.withValues(alpha: 0.3),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: AppColors.primaryPurple,
-                        width: 1,
+                  Row(
+                    children: [
+                      IconButton(
+                        onPressed: () => Navigator.pushNamed(context, AppRoutes.artistFanInteractions),
+                        icon: const Icon(Icons.forum_outlined, color: AppColors.accentCyan, size: 22),
+                        tooltip: 'Fan Interactions',
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
                       ),
-                    ),
-                    child: const Text(
-                      'ARTIST',
-                      style: TextStyle(
-                        color: AppColors.accentCyan,
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.5,
+                      const SizedBox(width: 12),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryPurple.withValues(alpha: 0.3),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: AppColors.primaryPurple,
+                            width: 1,
+                          ),
+                        ),
+                        child: const Text(
+                          'ARTIST',
+                          style: TextStyle(
+                            color: AppColors.accentCyan,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ],
               ),
@@ -451,6 +462,77 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     ),
 
                     const SizedBox(height: 24),
+
+                    // Dedicated Publishing Screens Entry Row
+                    Column(
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () => Navigator.pushNamed(context, AppRoutes.photoUpload),
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor: AppColors.cardBackground,
+                                  side: const BorderSide(color: AppColors.accentCyan),
+                                  minimumSize: const Size(0, 42),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                ),
+                                icon: const Icon(Icons.add_a_photo_outlined, color: AppColors.accentCyan, size: 18),
+                                label: const Text('Photo Upload', style: TextStyle(color: AppColors.primaryText, fontSize: 13)),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () => Navigator.pushNamed(context, AppRoutes.videoUpload),
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor: AppColors.cardBackground,
+                                  side: const BorderSide(color: AppColors.accentCyan),
+                                  minimumSize: const Size(0, 42),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                ),
+                                icon: const Icon(Icons.videocam_outlined, color: AppColors.accentCyan, size: 18),
+                                label: const Text('Video Upload', style: TextStyle(color: AppColors.primaryText, fontSize: 13)),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () => Navigator.pushNamed(context, AppRoutes.photoPostDisplay),
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor: AppColors.cardBackground,
+                                  side: BorderSide(color: AppColors.primaryPurple.withValues(alpha: 0.5)),
+                                  minimumSize: const Size(0, 42),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                ),
+                                icon: const Icon(Icons.photo_size_select_actual_outlined, color: AppColors.accentCyan, size: 18),
+                                label: const Text('Photo Post View', style: TextStyle(color: AppColors.primaryText, fontSize: 13)),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () => Navigator.pushNamed(context, AppRoutes.videoPostDisplay),
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor: AppColors.cardBackground,
+                                  side: BorderSide(color: AppColors.primaryPurple.withValues(alpha: 0.5)),
+                                  minimumSize: const Size(0, 42),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                ),
+                                icon: const Icon(Icons.play_circle_outline, color: AppColors.accentCyan, size: 18),
+                                label: const Text('Video Post View', style: TextStyle(color: AppColors.primaryText, fontSize: 13)),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 20),
 
                     // Post Category Selection
                     const Text(
