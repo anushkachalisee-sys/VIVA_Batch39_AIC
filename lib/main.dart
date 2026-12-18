@@ -49,7 +49,7 @@ class VivaApp extends StatelessWidget {
         darkTheme: AppTheme.darkTheme,
         themeMode: ThemeMode.dark,
         routes: AppRoutes.routes,
-        home: const ArtistCommunityPage(),
+        home: const User(),
       ),
     );
   }
