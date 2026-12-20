@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:viva/core/constants/app_assets.dart';
 import 'package:viva/core/constants/colors.dart';
 import 'package:viva/app/routes/app_routes.dart';
 import '../../data/models/artist_item.dart';
+import '../viewmodels/artist_discovery_viewmodel.dart';
 
 class DiscoverArtistsScreen extends StatefulWidget {
   const DiscoverArtistsScreen({super.key});
@@ -15,6 +17,7 @@ class _DiscoverArtistsScreenState extends State<DiscoverArtistsScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
   String _selectedGenre = 'All';
+  bool _hasRequestedLoad = false;
 
   final List<String> _genres = [
     'All',
@@ -107,13 +110,35 @@ class _DiscoverArtistsScreenState extends State<DiscoverArtistsScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_hasRequestedLoad) return;
+    final viewModel = _resolveViewModel(listen: false);
+    if (viewModel == null) return;
+    _hasRequestedLoad = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        viewModel.loadArtists();
+      }
+    });
+  }
+
+  ArtistDiscoveryViewModel? _resolveViewModel({bool listen = false}) {
+    try {
+      return Provider.of<ArtistDiscoveryViewModel>(context, listen: listen);
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
   }
 
-  List<ArtistItem> get _filteredArtists {
-    return _artists.where((artist) {
+  List<ArtistItem> _filterArtists(List<ArtistItem> source) {
+    return source.where((artist) {
       final matchesSearch = artist.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
           artist.genre.toLowerCase().contains(_searchQuery.toLowerCase());
       final matchesGenre = _selectedGenre == 'All' ||
@@ -157,19 +182,31 @@ class _DiscoverArtistsScreenState extends State<DiscoverArtistsScreen> {
   }
 
   void _onArtistTap(ArtistItem artist) async {
-    await Navigator.pushNamed(
-      context,
-      AppRoutes.artistProfile,
-      arguments: artist,
-    );
-    setState(() {});
+    if (artist.isFirestoreBacked) {
+      await Navigator.pushNamed(
+        context,
+        AppRoutes.artistViewProfile,
+        arguments: artist.id,
+      );
+    } else {
+      await Navigator.pushNamed(
+        context,
+        AppRoutes.artistProfile,
+        arguments: artist,
+      );
+    }
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final featuredList = _filteredArtists.where((a) => a.isFeatured).toList();
-    final recommendedList = _filteredArtists.where((a) => !a.isFeatured).toList();
-    final displayArtists = _filteredArtists;
+    final viewModel = _resolveViewModel(listen: true);
+    final sourceArtists = viewModel != null ? viewModel.artists : _artists;
+    final displayArtists = _filterArtists(sourceArtists);
+    final featuredList = displayArtists.where((a) => a.isFeatured).toList();
+    final recommendedList = displayArtists.where((a) => !a.isFeatured).toList();
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -385,8 +422,52 @@ class _DiscoverArtistsScreenState extends State<DiscoverArtistsScreen> {
                       ),
                       const SizedBox(height: 24),
 
-                      // Empty state check
-                      if (displayArtists.isEmpty) ...[
+                      // Loading / Error / Empty state check
+                      if (viewModel != null &&
+                          (viewModel.isLoading ||
+                              viewModel.status ==
+                                  ArtistDiscoveryStatus.initial)) ...[
+                        const SizedBox(height: 60),
+                        const Center(
+                          child: CircularProgressIndicator(
+                            color: AppColors.primaryPink,
+                          ),
+                        ),
+                      ] else if (viewModel != null && viewModel.hasError) ...[
+                        const SizedBox(height: 40),
+                        Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.error_outline_rounded,
+                                  size: 48, color: AppColors.mutedText),
+                              const SizedBox(height: 12),
+                              const Text(
+                                'Unable to load artists',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                viewModel.errorMessage ??
+                                    'Please check your connection and try again.',
+                                style: const TextStyle(
+                                    color: AppColors.secondaryText,
+                                    fontSize: 13),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 16),
+                              ElevatedButton(
+                                onPressed: viewModel.refreshArtists,
+                                child: const Text('Retry'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ] else if (displayArtists.isEmpty) ...[
                         const SizedBox(height: 40),
                         Center(
                           child: Column(
@@ -481,23 +562,20 @@ class _DiscoverArtistsScreenState extends State<DiscoverArtistsScreen> {
               children: [
                 ClipRRect(
                   borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-                  child: Image.asset(
+                  child: _buildArtistImage(
                     artist.imagePath,
                     height: 190,
                     width: double.infinity,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        height: 190,
-                        width: double.infinity,
-                        decoration: const BoxDecoration(
-                          gradient: AppColors.primaryGradient,
-                        ),
-                        child: const Center(
-                          child: Icon(Icons.person, size: 64, color: Colors.white),
-                        ),
-                      );
-                    },
+                    fallback: Container(
+                      height: 190,
+                      width: double.infinity,
+                      decoration: const BoxDecoration(
+                        gradient: AppColors.primaryGradient,
+                      ),
+                      child: const Center(
+                        child: Icon(Icons.person, size: 64, color: Colors.white),
+                      ),
+                    ),
                   ),
                 ),
                 Positioned(
@@ -651,22 +729,19 @@ class _DiscoverArtistsScreenState extends State<DiscoverArtistsScreen> {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
-                  child: Image.asset(
+                  child: _buildArtistImage(
                     artist.imagePath,
                     width: 56,
                     height: 56,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        width: 56,
-                        height: 56,
-                        decoration: BoxDecoration(
-                          color: AppColors.avatarPlaceholder,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(Icons.person, color: AppColors.secondaryText),
-                      );
-                    },
+                    fallback: Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        color: AppColors.avatarPlaceholder,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(Icons.person, color: AppColors.secondaryText),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -764,6 +839,34 @@ class _DiscoverArtistsScreenState extends State<DiscoverArtistsScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildArtistImage(
+    String path, {
+    double? width,
+    required double height,
+    required Widget fallback,
+  }) {
+    final trimmed = path.trim();
+    if (trimmed.isEmpty) {
+      return fallback;
+    }
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return Image.network(
+        trimmed,
+        width: width,
+        height: height,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) => fallback,
+      );
+    }
+    return Image.asset(
+      trimmed,
+      width: width,
+      height: height,
+      fit: BoxFit.cover,
+      errorBuilder: (context, error, stackTrace) => fallback,
     );
   }
 }

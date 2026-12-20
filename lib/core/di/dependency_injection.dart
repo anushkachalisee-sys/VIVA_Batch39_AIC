@@ -32,6 +32,10 @@ import '../../features/listener_profile/domain/usecases/replace_listener_avatar_
 import '../../features/listener_profile/domain/usecases/update_listener_profile_usecase.dart';
 import '../../features/listener_profile/domain/usecases/upload_listener_avatar_usecase.dart';
 import '../../features/listener_profile/presentation/viewmodels/listener_profile_viewmodel.dart';
+import '../../features/music_discovery/data/datasources/artist_discovery_remote_datasource.dart';
+import '../../features/music_discovery/data/repositories/artist_discovery_repository_impl.dart';
+import '../../features/music_discovery/domain/repositories/artist_discovery_repository.dart';
+import '../../features/music_discovery/presentation/viewmodels/artist_discovery_viewmodel.dart';
 import '../../features/music_preferences/data/datasources/music_preference_firestore_datasource.dart';
 import '../../features/music_preferences/data/repositories/music_preference_repository_impl.dart';
 import '../../features/music_preferences/domain/repositories/music_preference_repository.dart';
@@ -60,6 +64,8 @@ class DependencyInjection {
   static MusicPreferenceRepository? _musicPreferenceRepository;
   static ArtistViewProfileRemoteDataSource? _artistViewProfileRemoteDataSource;
   static ArtistViewProfileRepository? _artistViewProfileRepository;
+  static ArtistDiscoveryRemoteDataSource? _artistDiscoveryRemoteDataSource;
+  static ArtistDiscoveryRepository? _artistDiscoveryRepository;
 
   // Use Cases
   static LoginUseCase? _loginUseCase;
@@ -157,6 +163,24 @@ class DependencyInjection {
       getArtistViewProfileUseCase: repository != null
           ? GetArtistViewProfileUseCase(repo)
           : getArtistViewProfileUseCase,
+    );
+  }
+
+  // Getters for Artist Discovery (Firestore-backed)
+  static ArtistDiscoveryRemoteDataSource get artistDiscoveryRemoteDataSource =>
+      _artistDiscoveryRemoteDataSource ??=
+          ArtistDiscoveryRemoteDataSourceImpl(firestore: firestore);
+
+  static ArtistDiscoveryRepository get artistDiscoveryRepository =>
+      _artistDiscoveryRepository ??= ArtistDiscoveryRepositoryImpl(
+        remoteDataSource: artistDiscoveryRemoteDataSource,
+      );
+
+  static ArtistDiscoveryViewModel createArtistDiscoveryViewModel({
+    ArtistDiscoveryRepository? repository,
+  }) {
+    return ArtistDiscoveryViewModel(
+      repository: repository ?? artistDiscoveryRepository,
     );
   }
 
@@ -336,6 +360,8 @@ class DependencyInjection {
     _musicPreferenceRepository = null;
     _artistViewProfileRemoteDataSource = null;
     _artistViewProfileRepository = null;
+    _artistDiscoveryRemoteDataSource = null;
+    _artistDiscoveryRepository = null;
     _getArtistViewProfileUseCase = null;
     _loginUseCase = null;
     _registerUseCase = null;

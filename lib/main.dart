@@ -13,6 +13,8 @@ import 'features/authentication/presentation/providers/auth_provider.dart';
 import 'features/events/presentation/providers/event_provider.dart';
 import 'features/listener_profile/domain/repositories/listener_profile_repository.dart';
 import 'features/listener_profile/presentation/viewmodels/listener_profile_viewmodel.dart';
+import 'features/music_discovery/domain/repositories/artist_discovery_repository.dart';
+import 'features/music_discovery/presentation/viewmodels/artist_discovery_viewmodel.dart';
 import 'features/music_preferences/domain/repositories/music_preference_repository.dart';
 import 'firebase_options.dart';
 
@@ -43,6 +45,12 @@ void main() async {
         ),
         ChangeNotifierProvider<ArtistViewProfileViewModel>(
           create: (_) => DependencyInjection.createArtistViewProfileViewModel(),
+        ),
+        Provider<ArtistDiscoveryRepository>.value(
+          value: DependencyInjection.artistDiscoveryRepository,
+        ),
+        ChangeNotifierProvider<ArtistDiscoveryViewModel>(
+          create: (_) => DependencyInjection.createArtistDiscoveryViewModel(),
         ),
         ChangeNotifierProxyProvider<AuthProvider, ListenerProfileViewModel>(
           create: (_) => DependencyInjection.createListenerProfileViewModel(),
