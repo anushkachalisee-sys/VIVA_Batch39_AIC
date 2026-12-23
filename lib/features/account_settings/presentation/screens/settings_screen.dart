@@ -67,6 +67,24 @@ class SettingsScreen extends StatelessWidget {
                 Navigator.pushNamed(context, AppRoutes.changePassword);
               },
             ),
+            const SizedBox(height: AppDimensions.space16),
+            SettingsOptionTile(
+              icon: Icons.report_gmailerrorred_rounded,
+              title: 'My Reports',
+              subtitle: 'Track your submitted content reports',
+              onTap: () {
+                Navigator.pushNamed(context, AppRoutes.myReports);
+              },
+            ),
+            const SizedBox(height: AppDimensions.space16),
+            SettingsOptionTile(
+              icon: Icons.flag_rounded,
+              title: 'Report Content',
+              subtitle: 'Submit a new content report',
+              onTap: () {
+                Navigator.pushNamed(context, AppRoutes.reportContent);
+              },
+            ),
             const SizedBox(height: AppDimensions.space24),
           ],
         ),
