@@ -33,9 +33,13 @@ import '../../features/listener_profile/domain/usecases/update_listener_profile_
 import '../../features/listener_profile/domain/usecases/upload_listener_avatar_usecase.dart';
 import '../../features/listener_profile/presentation/viewmodels/listener_profile_viewmodel.dart';
 import '../../features/music_discovery/data/datasources/artist_discovery_remote_datasource.dart';
+import '../../features/music_discovery/data/datasources/artist_relations_remote_datasource.dart';
 import '../../features/music_discovery/data/repositories/artist_discovery_repository_impl.dart';
+import '../../features/music_discovery/data/repositories/artist_relations_repository_impl.dart';
 import '../../features/music_discovery/domain/repositories/artist_discovery_repository.dart';
+import '../../features/music_discovery/domain/repositories/artist_relations_repository.dart';
 import '../../features/music_discovery/presentation/viewmodels/artist_discovery_viewmodel.dart';
+import '../../features/music_discovery/presentation/viewmodels/artist_relations_viewmodel.dart';
 import '../../features/music_preferences/data/datasources/music_preference_firestore_datasource.dart';
 import '../../features/music_preferences/data/repositories/music_preference_repository_impl.dart';
 import '../../features/music_preferences/domain/repositories/music_preference_repository.dart';
@@ -66,6 +70,8 @@ class DependencyInjection {
   static ArtistViewProfileRepository? _artistViewProfileRepository;
   static ArtistDiscoveryRemoteDataSource? _artistDiscoveryRemoteDataSource;
   static ArtistDiscoveryRepository? _artistDiscoveryRepository;
+  static ArtistRelationsRemoteDataSource? _artistRelationsRemoteDataSource;
+  static ArtistRelationsRepository? _artistRelationsRepository;
 
   // Use Cases
   static LoginUseCase? _loginUseCase;
@@ -181,6 +187,28 @@ class DependencyInjection {
   }) {
     return ArtistDiscoveryViewModel(
       repository: repository ?? artistDiscoveryRepository,
+    );
+  }
+
+  // Getters for US11 Following & Favourite Artists (Firestore-backed)
+  static ArtistRelationsRemoteDataSource
+      get artistRelationsRemoteDataSource =>
+          _artistRelationsRemoteDataSource ??=
+              ArtistRelationsRemoteDataSourceImpl(
+            firestore: firestore,
+            firebaseAuth: firebaseAuth,
+          );
+
+  static ArtistRelationsRepository get artistRelationsRepository =>
+      _artistRelationsRepository ??= ArtistRelationsRepositoryImpl(
+        remoteDataSource: artistRelationsRemoteDataSource,
+      );
+
+  static ArtistRelationsViewModel createArtistRelationsViewModel({
+    ArtistRelationsRepository? repository,
+  }) {
+    return ArtistRelationsViewModel(
+      repository: repository ?? artistRelationsRepository,
     );
   }
 
@@ -362,6 +390,8 @@ class DependencyInjection {
     _artistViewProfileRepository = null;
     _artistDiscoveryRemoteDataSource = null;
     _artistDiscoveryRepository = null;
+    _artistRelationsRemoteDataSource = null;
+    _artistRelationsRepository = null;
     _getArtistViewProfileUseCase = null;
     _loginUseCase = null;
     _registerUseCase = null;

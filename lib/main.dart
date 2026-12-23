@@ -14,7 +14,9 @@ import 'features/events/presentation/providers/event_provider.dart';
 import 'features/listener_profile/domain/repositories/listener_profile_repository.dart';
 import 'features/listener_profile/presentation/viewmodels/listener_profile_viewmodel.dart';
 import 'features/music_discovery/domain/repositories/artist_discovery_repository.dart';
+import 'features/music_discovery/domain/repositories/artist_relations_repository.dart';
 import 'features/music_discovery/presentation/viewmodels/artist_discovery_viewmodel.dart';
+import 'features/music_discovery/presentation/viewmodels/artist_relations_viewmodel.dart';
 import 'features/music_preferences/domain/repositories/music_preference_repository.dart';
 import 'firebase_options.dart';
 
@@ -51,6 +53,18 @@ void main() async {
         ),
         ChangeNotifierProvider<ArtistDiscoveryViewModel>(
           create: (_) => DependencyInjection.createArtistDiscoveryViewModel(),
+        ),
+        Provider<ArtistRelationsRepository>.value(
+          value: DependencyInjection.artistRelationsRepository,
+        ),
+        ChangeNotifierProxyProvider<AuthProvider, ArtistRelationsViewModel>(
+          create: (_) => DependencyInjection.createArtistRelationsViewModel(),
+          update: (_, authProvider, viewModel) {
+            final vm =
+                viewModel ?? DependencyInjection.createArtistRelationsViewModel();
+            vm.syncWithAuthenticatedUser(authProvider.currentUser?.uid);
+            return vm;
+          },
         ),
         ChangeNotifierProxyProvider<AuthProvider, ListenerProfileViewModel>(
           create: (_) => DependencyInjection.createListenerProfileViewModel(),
