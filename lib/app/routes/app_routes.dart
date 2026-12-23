@@ -29,6 +29,9 @@ import 'package:viva/features/community/presentation/pages/discussion_details_sc
 import 'package:viva/features/community/presentation/pages/start_discussion_screen.dart';
 import 'package:viva/features/community/presentation/pages/user_community_page.dart';
 import 'package:viva/features/community/presentation/widgets/fan_post_card.dart';
+import 'package:viva/features/community_notifications/data/models/community_notification_model.dart';
+import 'package:viva/features/community_notifications/presentation/pages/community_notifications_page.dart';
+import 'package:viva/features/community_notifications/presentation/pages/community_alert_detail_page.dart';
 import 'package:viva/features/events/data/models/event_model.dart';
 import 'package:viva/features/events/presentation/pages/add_event_screen.dart';
 import 'package:viva/features/events/presentation/pages/event_preview_screen.dart';
@@ -119,6 +122,8 @@ class AppRoutes {
   static const String privacySettings = '/privacy-settings';
   static const String changePassword = '/change-password';
   static const String passwordUpdated = '/password-updated';
+  static const String communityNotifications = '/community-notifications';
+  static const String communityAlertDetail = '/community-alert-detail';
 
   static Map<String, WidgetBuilder> get routes => {
         userLogin: (context) => const UserLoginPage(),
@@ -135,6 +140,14 @@ class AppRoutes {
         },
         addEvent: (context) => const AddEventScreen(),
         eventPreview: (context) => const EventPreviewScreen(),
+        communityNotifications: (context) => const CommunityNotificationsPage(),
+        communityAlertDetail: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final notification = args is CommunityNotificationModel
+              ? args
+              : CommunityNotificationModel.dummyNotifications.first;
+          return CommunityAlertDetailPage(notification: notification);
+        },
         moodSelection: (context) => const MoodSelectionScreen(),
         discover: (context) => const DiscoverScreen(),
         musicPreferences: (context) => const MusicPreferencesScreen(),
