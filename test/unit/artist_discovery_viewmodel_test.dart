@@ -5,11 +5,14 @@ import 'package:viva/app/routes/app_routes.dart';
 import 'package:viva/app/theme/app_theme.dart';
 import 'package:viva/core/errors/failures.dart';
 import 'package:viva/features/music_discovery/data/datasources/artist_discovery_remote_datasource.dart';
+import 'package:viva/features/music_discovery/data/datasources/artist_relations_remote_datasource.dart';
 import 'package:viva/features/music_discovery/data/models/artist_item.dart';
 import 'package:viva/features/music_discovery/data/models/discovered_artist_model.dart';
 import 'package:viva/features/music_discovery/data/repositories/artist_discovery_repository_impl.dart';
+import 'package:viva/features/music_discovery/data/repositories/artist_relations_repository_impl.dart';
 import 'package:viva/features/music_discovery/presentation/pages/discover_artists_screen.dart';
 import 'package:viva/features/music_discovery/presentation/viewmodels/artist_discovery_viewmodel.dart';
+import 'package:viva/features/music_discovery/presentation/viewmodels/artist_relations_viewmodel.dart';
 
 class _FakeArtistDiscoveryRemoteDataSource
     implements ArtistDiscoveryRemoteDataSource {
@@ -22,6 +25,45 @@ class _FakeArtistDiscoveryRemoteDataSource
       throw errorToThrow!;
     }
     return resultToReturn;
+  }
+}
+
+class _FakeArtistRelationsRemoteDataSource
+    implements ArtistRelationsRemoteDataSource {
+  final Set<String> followed = <String>{};
+  final Set<String> favourites = <String>{};
+  Object? followError;
+  Object? unfollowError;
+  Object? favouriteError;
+
+  @override
+  Future<Set<String>> getFollowedArtistIds() async => Set<String>.from(followed);
+
+  @override
+  Future<Set<String>> getFavouriteArtistIds() async =>
+      Set<String>.from(favourites);
+
+  @override
+  Future<void> followArtist(String artistId) async {
+    if (followError != null) throw followError!;
+    followed.add(artistId);
+  }
+
+  @override
+  Future<void> unfollowArtist(String artistId) async {
+    if (unfollowError != null) throw unfollowError!;
+    followed.remove(artistId);
+  }
+
+  @override
+  Future<void> addFavouriteArtist(String artistId) async {
+    if (favouriteError != null) throw favouriteError!;
+    favourites.add(artistId);
+  }
+
+  @override
+  Future<void> removeFavouriteArtist(String artistId) async {
+    favourites.remove(artistId);
   }
 }
 
@@ -208,6 +250,191 @@ void main() {
 
       expect(navigatedRoute, AppRoutes.artistViewProfile);
       expect(navigatedArgs, 'real_firebase_uid_999');
+    });
+
+    testWidgets(
+        'renders hydrated following/favourite states and toggles them via ArtistRelationsViewModel',
+        (tester) async {
+      final discoveryDataSource = _FakeArtistDiscoveryRemoteDataSource()
+        ..resultToReturn = const [
+          DiscoveredArtistModel(
+            uid: 'artist_uid_1',
+            displayName: 'Luna Rae',
+            genre: 'Indie Pop',
+            isFeatured: true,
+          ),
+          DiscoveredArtistModel(
+            uid: 'artist_uid_2',
+            displayName: 'Nova Pulse',
+            genre: 'Electronic',
+            isFeatured: false,
+          ),
+        ];
+      final relationsDataSource = _FakeArtistRelationsRemoteDataSource()
+        ..followed.add('artist_uid_1')
+        ..favourites.add('artist_uid_1');
+
+      final discoveryVm = ArtistDiscoveryViewModel(
+        repository: ArtistDiscoveryRepositoryImpl(
+          remoteDataSource: discoveryDataSource,
+        ),
+      );
+      final relationsVm = ArtistRelationsViewModel(
+        repository: ArtistRelationsRepositoryImpl(
+          remoteDataSource: relationsDataSource,
+        ),
+      );
+      addTearDown(() {
+        discoveryVm.dispose();
+        relationsVm.dispose();
+      });
+
+      await relationsVm.loadRelationships();
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<ArtistDiscoveryViewModel>.value(
+              value: discoveryVm,
+            ),
+            ChangeNotifierProvider<ArtistRelationsViewModel>.value(
+              value: relationsVm,
+            ),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.darkTheme,
+            home: const DiscoverArtistsScreen(),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      // Hydrated states: Luna Rae is Following + Favourited; Nova Pulse is Follow + not Favourited.
+      expect(find.text('Following'), findsOneWidget);
+      expect(find.text('Follow'), findsOneWidget);
+      expect(find.byIcon(Icons.favorite), findsOneWidget);
+      expect(find.byIcon(Icons.favorite_border), findsNWidgets(2)); // header + Nova Pulse
+
+      // Follow Nova Pulse.
+      final followButton = find.text('Follow');
+      await tester.ensureVisible(followButton);
+      await tester.tap(followButton);
+      await tester.pumpAndSettle();
+      expect(relationsVm.isFollowing('artist_uid_2'), isTrue);
+      expect(relationsDataSource.followed, contains('artist_uid_2'));
+      expect(find.text('Following Nova Pulse'), findsOneWidget);
+      expect(find.text('Following'), findsNWidgets(2));
+
+      // Unfollow Luna Rae.
+      final unfollowButton = find.text('Following').first;
+      await tester.ensureVisible(unfollowButton);
+      await tester.tap(unfollowButton);
+      await tester.pumpAndSettle();
+      expect(relationsVm.isFollowing('artist_uid_1'), isFalse);
+      expect(relationsDataSource.followed, isNot(contains('artist_uid_1')));
+      expect(find.text('Unfollowed Luna Rae'), findsOneWidget);
+
+      // Add Nova Pulse to favourites (the second favorite_border icon, after the header button).
+      final favAddButton = find.byIcon(Icons.favorite_border).last;
+      await tester.ensureVisible(favAddButton);
+      await tester.tap(favAddButton);
+      await tester.pumpAndSettle();
+      expect(relationsVm.isFavourite('artist_uid_2'), isTrue);
+      expect(relationsDataSource.favourites, contains('artist_uid_2'));
+      expect(find.text('Added Nova Pulse to favourites'), findsOneWidget);
+
+      // Remove Luna Rae from favourites.
+      final favRemoveButton = find.byIcon(Icons.favorite).first;
+      await tester.ensureVisible(favRemoveButton);
+      await tester.tap(favRemoveButton);
+      await tester.pumpAndSettle();
+      expect(relationsVm.isFavourite('artist_uid_1'), isFalse);
+      expect(relationsDataSource.favourites, isNot(contains('artist_uid_1')));
+      expect(find.text('Removed Luna Rae from favourites'), findsOneWidget);
+    });
+
+    testWidgets(
+        'shows error SnackBar and rolls back UI when ArtistRelationsViewModel fails',
+        (tester) async {
+      final discoveryDataSource = _FakeArtistDiscoveryRemoteDataSource()
+        ..resultToReturn = const [
+          DiscoveredArtistModel(
+            uid: 'artist_uid_err',
+            displayName: 'Echo Lane',
+            genre: 'Pop',
+          ),
+        ];
+      final relationsDataSource = _FakeArtistRelationsRemoteDataSource()
+        ..followError = const ServerFailure(
+          'Missing permissions',
+          code: 'permission-denied',
+        );
+
+      final discoveryVm = ArtistDiscoveryViewModel(
+        repository: ArtistDiscoveryRepositoryImpl(
+          remoteDataSource: discoveryDataSource,
+        ),
+      );
+      final relationsVm = ArtistRelationsViewModel(
+        repository: ArtistRelationsRepositoryImpl(
+          remoteDataSource: relationsDataSource,
+        ),
+      );
+      addTearDown(() {
+        discoveryVm.dispose();
+        relationsVm.dispose();
+      });
+
+      await relationsVm.loadRelationships();
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<ArtistDiscoveryViewModel>.value(
+              value: discoveryVm,
+            ),
+            ChangeNotifierProvider<ArtistRelationsViewModel>.value(
+              value: relationsVm,
+            ),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.darkTheme,
+            home: const DiscoverArtistsScreen(),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Follow'));
+      await tester.pumpAndSettle();
+
+      expect(relationsVm.isFollowing('artist_uid_err'), isFalse);
+      expect(find.text('Follow'), findsOneWidget);
+      expect(
+        find.text('You do not have permission to perform this action.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('preserves in-memory mock follow toggle when no providers exist',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme,
+          home: const DiscoverArtistsScreen(),
+        ),
+      );
+
+      // Mock fallback: Ariana Grande starts with Follow.
+      final mockFollowButton = find.text('Follow').first;
+      expect(mockFollowButton, findsOneWidget);
+      await tester.ensureVisible(mockFollowButton);
+      await tester.tap(mockFollowButton);
+      await tester.pump();
+
+      expect(find.text('Following Ariana Grande'), findsOneWidget);
     });
   });
 }
