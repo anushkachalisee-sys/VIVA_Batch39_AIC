@@ -13,6 +13,7 @@ import 'package:viva/features/artist_view_profile/presentation/widgets/artist_in
 import 'package:viva/features/artist_view_profile/presentation/widgets/artist_updates_section.dart';
 import 'package:viva/features/artist_view_profile/presentation/widgets/popular_songs_section.dart';
 import 'package:viva/features/artist_view_profile/presentation/widgets/upcoming_events_section.dart';
+import 'package:viva/features/music_discovery/presentation/viewmodels/artist_relations_viewmodel.dart';
 import 'package:viva/features/sharing/presentation/widgets/share_song_bottom_sheet.dart';
 
 /// US12: Viewing Artist Profiles & Updates.
@@ -38,6 +39,7 @@ class _ArtistViewProfileScreenState extends State<ArtistViewProfileScreen> {
   bool _isCommunityJoined = false;
   final Set<String> _likedUpdateIds = <String>{};
   bool _hasRequestedLoad = false;
+  bool _hasRequestedRelationsLoad = false;
 
   ArtistViewProfileViewModel? _resolveViewModel({bool listen = false}) {
     try {
@@ -47,22 +49,56 @@ class _ArtistViewProfileScreenState extends State<ArtistViewProfileScreen> {
     }
   }
 
+  ArtistRelationsViewModel? _resolveRelationsViewModel({bool listen = false}) {
+    try {
+      return Provider.of<ArtistRelationsViewModel>(context, listen: listen);
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_hasRequestedLoad || widget.artist != null) {
+    if (widget.artist != null) {
       return;
     }
+
     final viewModel = _resolveViewModel(listen: false);
-    if (viewModel == null) {
-      return;
+    if (!_hasRequestedLoad && viewModel != null) {
+      _hasRequestedLoad = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          viewModel.loadProfile(artistId: widget.artistId);
+        }
+      });
     }
-    _hasRequestedLoad = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        viewModel.loadProfile(artistId: widget.artistId);
-      }
-    });
+
+    final relationsViewModel = _resolveRelationsViewModel(listen: false);
+    if (!_hasRequestedRelationsLoad &&
+        relationsViewModel != null &&
+        relationsViewModel.activeUid != null &&
+        relationsViewModel.status == ArtistRelationsStatus.initial &&
+        !relationsViewModel.isLoading) {
+      _hasRequestedRelationsLoad = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          relationsViewModel.loadRelationships();
+        }
+      });
+    }
+  }
+
+  bool _isFirestoreBackedArtist(
+    ArtistViewProfileEntity artist,
+    ArtistViewProfileViewModel? profileVm,
+  ) {
+    if (widget.artist != null || profileVm == null || profileVm.profile == null) {
+      return false;
+    }
+    final trimmedId = artist.id.trim();
+    return trimmedId.isNotEmpty &&
+        trimmedId != ArtistViewProfileModel.lanaDelRey.id;
   }
 
   ArtistViewProfileEntity? _activeArtist(ArtistViewProfileViewModel? vm) {
@@ -71,8 +107,31 @@ class _ArtistViewProfileScreenState extends State<ArtistViewProfileScreen> {
     return ArtistViewProfileModel.lanaDelRey;
   }
 
-  // Isolated follow toggle for straightforward backend integration later.
-  void _toggleFollow(ArtistViewProfileEntity artist) {
+  Future<void> _toggleFollow(
+    ArtistViewProfileEntity artist,
+    ArtistViewProfileViewModel? profileVm,
+  ) async {
+    final relationsVm = _resolveRelationsViewModel(listen: false);
+    if (relationsVm != null && _isFirestoreBackedArtist(artist, profileVm)) {
+      if (relationsVm.isFollowPending(artist.id)) return;
+      final wasFollowing = relationsVm.isFollowing(artist.id);
+      final success = await relationsVm.toggleFollow(artist.id);
+      if (!mounted) return;
+      if (success) {
+        _showFeedbackSnackBar(
+          !wasFollowing
+              ? 'Following ${artist.name}'
+              : 'Unfollowed ${artist.name}',
+        );
+      } else {
+        _showFeedbackSnackBar(
+          relationsVm.errorMessage ??
+              'Unable to update follow status. Please try again.',
+        );
+      }
+      return;
+    }
+
     setState(() {
       _isFollowing = !_isFollowing;
     });
@@ -314,6 +373,9 @@ class _ArtistViewProfileScreenState extends State<ArtistViewProfileScreen> {
     final viewModel = widget.artist != null
         ? null
         : _resolveViewModel(listen: true);
+    final relationsViewModel = widget.artist != null
+        ? null
+        : _resolveRelationsViewModel(listen: true);
     final artist = _activeArtist(viewModel);
 
     if (viewModel != null && artist == null) {
@@ -365,6 +427,11 @@ class _ArtistViewProfileScreenState extends State<ArtistViewProfileScreen> {
     }
 
     final resolvedArtist = artist!;
+    final isFollowing =
+        (_isFirestoreBackedArtist(resolvedArtist, viewModel) &&
+                relationsViewModel != null)
+            ? relationsViewModel.isFollowing(resolvedArtist.id)
+            : _isFollowing;
 
     final scrollContent = SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(
@@ -387,8 +454,8 @@ class _ArtistViewProfileScreenState extends State<ArtistViewProfileScreen> {
             isVerified: resolvedArtist.isVerified,
             genre: resolvedArtist.genre,
             followersLabel: resolvedArtist.followersLabel,
-            isFollowing: _isFollowing,
-            onFollowTap: () => _toggleFollow(resolvedArtist),
+            isFollowing: isFollowing,
+            onFollowTap: () => _toggleFollow(resolvedArtist, viewModel),
           ),
           const SizedBox(height: AppDimensions.space24),
           ArtistAboutSection(bio: resolvedArtist.bio),

@@ -1,8 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 import 'package:viva/app/routes/app_routes.dart';
 import 'package:viva/app/theme/app_theme.dart';
+import 'package:viva/core/errors/failures.dart';
+import 'package:viva/features/artist_view_profile/data/datasources/artist_view_profile_remote_datasource.dart';
+import 'package:viva/features/artist_view_profile/data/models/artist_view_profile_model.dart';
+import 'package:viva/features/artist_view_profile/data/repositories/artist_view_profile_repository_impl.dart';
+import 'package:viva/features/artist_view_profile/domain/usecases/get_artist_view_profile.dart';
 import 'package:viva/features/artist_view_profile/presentation/screens/artist_view_profile_screen.dart';
+import 'package:viva/features/artist_view_profile/presentation/viewmodels/artist_view_profile_viewmodel.dart';
 import 'package:viva/features/artist_view_profile/presentation/widgets/artist_about_section.dart';
 import 'package:viva/features/artist_view_profile/presentation/widgets/artist_community_card.dart';
 import 'package:viva/features/artist_view_profile/presentation/widgets/artist_cover_header.dart';
@@ -10,6 +17,58 @@ import 'package:viva/features/artist_view_profile/presentation/widgets/artist_in
 import 'package:viva/features/artist_view_profile/presentation/widgets/artist_updates_section.dart';
 import 'package:viva/features/artist_view_profile/presentation/widgets/popular_songs_section.dart';
 import 'package:viva/features/artist_view_profile/presentation/widgets/upcoming_events_section.dart';
+import 'package:viva/features/music_discovery/data/datasources/artist_relations_remote_datasource.dart';
+import 'package:viva/features/music_discovery/data/repositories/artist_relations_repository_impl.dart';
+import 'package:viva/features/music_discovery/presentation/viewmodels/artist_relations_viewmodel.dart';
+
+class _FakeArtistViewProfileRemoteDataSource
+    implements ArtistViewProfileRemoteDataSource {
+  ArtistViewProfileModel? resultToReturn;
+
+  @override
+  Future<ArtistViewProfileModel?> getArtistViewProfile({
+    String? artistId,
+  }) async {
+    return resultToReturn;
+  }
+}
+
+class _FakeArtistRelationsRemoteDataSource
+    implements ArtistRelationsRemoteDataSource {
+  final Set<String> followed = <String>{};
+  final Set<String> favourites = <String>{};
+  Object? followError;
+  Object? unfollowError;
+
+  @override
+  Future<Set<String>> getFollowedArtistIds() async => Set<String>.from(followed);
+
+  @override
+  Future<Set<String>> getFavouriteArtistIds() async =>
+      Set<String>.from(favourites);
+
+  @override
+  Future<void> followArtist(String artistId) async {
+    if (followError != null) throw followError!;
+    followed.add(artistId);
+  }
+
+  @override
+  Future<void> unfollowArtist(String artistId) async {
+    if (unfollowError != null) throw unfollowError!;
+    followed.remove(artistId);
+  }
+
+  @override
+  Future<void> addFavouriteArtist(String artistId) async {
+    favourites.add(artistId);
+  }
+
+  @override
+  Future<void> removeFavouriteArtist(String artistId) async {
+    favourites.remove(artistId);
+  }
+}
 
 void main() {
   Widget buildTestableScreen({Size size = const Size(390, 844)}) {
@@ -112,6 +171,147 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(ArtistViewProfileScreen), findsOneWidget);
+    });
+
+    testWidgets(
+        'renders hydrated Following state and persists follow/unfollow for Firestore artist',
+        (tester) async {
+      final profileDataSource = _FakeArtistViewProfileRemoteDataSource()
+        ..resultToReturn = ArtistViewProfileModel.fromFirestore(
+          artistId: 'firebase_artist_uid_1',
+          userData: {'displayName': 'Luna Rae', 'role': 'artist'},
+          artistProfileData: {'genre': 'Indie Pop', 'bio': 'Dreamy pop.'},
+        );
+      final relationsDataSource = _FakeArtistRelationsRemoteDataSource()
+        ..followed.add('firebase_artist_uid_1');
+
+      final profileVm = ArtistViewProfileViewModel(
+        getArtistViewProfileUseCase: GetArtistViewProfileUseCase(
+          ArtistViewProfileRepositoryImpl(remoteDataSource: profileDataSource),
+        ),
+      );
+      final relationsVm = ArtistRelationsViewModel(
+        repository: ArtistRelationsRepositoryImpl(
+          remoteDataSource: relationsDataSource,
+        ),
+      );
+      addTearDown(() {
+        profileVm.dispose();
+        relationsVm.dispose();
+      });
+
+      await relationsVm.loadRelationships();
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<ArtistViewProfileViewModel>.value(
+              value: profileVm,
+            ),
+            ChangeNotifierProvider<ArtistRelationsViewModel>.value(
+              value: relationsVm,
+            ),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.darkTheme,
+            home: const ArtistViewProfileScreen(
+              artistId: 'firebase_artist_uid_1',
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      // Hydrated Following state.
+      expect(find.text('Luna Rae'), findsOneWidget);
+      expect(find.text('Following'), findsOneWidget);
+
+      // Unfollow.
+      await tester.tap(find.text('Following'));
+      await tester.pumpAndSettle();
+      expect(relationsVm.isFollowing('firebase_artist_uid_1'), isFalse);
+      expect(
+        relationsDataSource.followed,
+        isNot(contains('firebase_artist_uid_1')),
+      );
+      expect(find.text('Follow'), findsOneWidget);
+      expect(find.text('Unfollowed Luna Rae'), findsOneWidget);
+
+      // Follow again.
+      await tester.tap(find.text('Follow'));
+      await tester.pumpAndSettle();
+      expect(relationsVm.isFollowing('firebase_artist_uid_1'), isTrue);
+      expect(
+        relationsDataSource.followed,
+        contains('firebase_artist_uid_1'),
+      );
+      expect(find.text('Following'), findsOneWidget);
+      expect(find.text('Following Luna Rae'), findsOneWidget);
+    });
+
+    testWidgets(
+        'shows error SnackBar and rolls back Follow button when Firestore fails',
+        (tester) async {
+      final profileDataSource = _FakeArtistViewProfileRemoteDataSource()
+        ..resultToReturn = ArtistViewProfileModel.fromFirestore(
+          artistId: 'firebase_artist_uid_err',
+          userData: {'displayName': 'Nova Pulse', 'role': 'artist'},
+          artistProfileData: {'genre': 'Electronic'},
+        );
+      final relationsDataSource = _FakeArtistRelationsRemoteDataSource()
+        ..followError = const ServerFailure(
+          'Missing permissions',
+          code: 'permission-denied',
+        );
+
+      final profileVm = ArtistViewProfileViewModel(
+        getArtistViewProfileUseCase: GetArtistViewProfileUseCase(
+          ArtistViewProfileRepositoryImpl(remoteDataSource: profileDataSource),
+        ),
+      );
+      final relationsVm = ArtistRelationsViewModel(
+        repository: ArtistRelationsRepositoryImpl(
+          remoteDataSource: relationsDataSource,
+        ),
+      );
+      addTearDown(() {
+        profileVm.dispose();
+        relationsVm.dispose();
+      });
+
+      await relationsVm.loadRelationships();
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<ArtistViewProfileViewModel>.value(
+              value: profileVm,
+            ),
+            ChangeNotifierProvider<ArtistRelationsViewModel>.value(
+              value: relationsVm,
+            ),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.darkTheme,
+            home: const ArtistViewProfileScreen(
+              artistId: 'firebase_artist_uid_err',
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Follow'));
+      await tester.pumpAndSettle();
+
+      expect(relationsVm.isFollowing('firebase_artist_uid_err'), isFalse);
+      expect(find.text('Follow'), findsOneWidget);
+      expect(
+        find.text('You do not have permission to perform this action.'),
+        findsOneWidget,
+      );
     });
   });
 }
