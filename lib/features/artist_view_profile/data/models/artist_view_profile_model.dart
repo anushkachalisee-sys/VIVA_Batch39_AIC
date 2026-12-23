@@ -322,7 +322,7 @@ class ArtistViewProfileModel extends ArtistViewProfileEntity {
     }
     if (count >= 1000) {
       final thousands = count / 1000;
-      return '${thousands.toStringAsFixed(thousands >= 10 ? 0 : 1)}K';
+      return '${thousands.toStringAsFixed(thousands >= 100 ? 0 : 1)}K';
     }
     return '$count';
   }

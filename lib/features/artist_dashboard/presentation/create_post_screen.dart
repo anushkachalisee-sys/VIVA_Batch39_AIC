@@ -5,7 +5,6 @@ import 'package:viva/app/theme/app_text_styles.dart';
 import 'package:viva/core/constants/app_assets.dart';
 import 'package:viva/core/di/dependency_injection.dart';
 import 'package:viva/core/widgets/gradient_button.dart';
-import 'package:viva/app/routes/app_routes.dart';
 import '../data/artist_post_model.dart';
 
 /// Screen implementing US31: Artist Posts & Announcements workflow.

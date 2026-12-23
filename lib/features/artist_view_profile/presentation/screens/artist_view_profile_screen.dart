@@ -13,7 +13,6 @@ import 'package:viva/features/artist_view_profile/presentation/widgets/artist_in
 import 'package:viva/features/artist_view_profile/presentation/widgets/artist_updates_section.dart';
 import 'package:viva/features/artist_view_profile/presentation/widgets/popular_songs_section.dart';
 import 'package:viva/features/artist_view_profile/presentation/widgets/upcoming_events_section.dart';
-import 'package:viva/features/sharing/presentation/widgets/share_song_bottom_sheet.dart';
 
 /// US12: Viewing Artist Profiles & Updates.
 /// Connects to [ArtistViewProfileViewModel] to display real artist data
@@ -71,6 +70,17 @@ class _ArtistViewProfileScreenState extends State<ArtistViewProfileScreen> {
     return ArtistViewProfileModel.lanaDelRey;
   }
 
+  void _showFeedbackSnackBar(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message, style: AppTextStyles.body),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+  }
+
   // Isolated follow toggle for straightforward backend integration later.
   void _toggleFollow(ArtistViewProfileEntity artist) {
     setState(() {
@@ -93,8 +103,6 @@ class _ArtistViewProfileScreenState extends State<ArtistViewProfileScreen> {
     }
   }
 
-  void _handleShareTap() {
-    ShareSongBottomSheet.show(context);
   void _handleShareTap(ArtistViewProfileEntity artist) {
     _showFeedbackSnackBar('Share link ready for ${artist.name}');
   }
@@ -118,17 +126,6 @@ class _ArtistViewProfileScreenState extends State<ArtistViewProfileScreen> {
           ? 'Joined ${artist.community.name}'
           : 'Left ${artist.community.name}',
     );
-  }
-
-  void _showFeedbackSnackBar(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message, style: AppTextStyles.body),
-          duration: const Duration(seconds: 2),
-        ),
-      );
   }
 
   void _showCommentsSheet(ArtistUpdateEntity update) {

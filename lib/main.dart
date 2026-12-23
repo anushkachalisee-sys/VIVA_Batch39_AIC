@@ -1,12 +1,10 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:viva/features/community/presentation/pages/artist_community_page.dart';
-import 'package:viva/features/community/presentation/pages/artist_discussions_screen.dart';
 import 'package:viva/app/startup/startup_auth_gate.dart';
-import 'package:viva/features/authentication/presentation/listener/user_login_page.dart';
+import 'package:viva/features/events/presentation/pages/add_event_screen.dart';
 import 'package:viva/features/events/presentation/providers/event_provider.dart';
+import 'package:viva/features/events/presentation/providers/artist_event_provider.dart';
 
 import 'app/routes/app_routes.dart';
 import 'app/theme/app_theme.dart';
@@ -14,12 +12,9 @@ import 'core/di/dependency_injection.dart';
 import 'features/artist_view_profile/domain/repositories/artist_view_profile_repository.dart';
 import 'features/artist_view_profile/presentation/viewmodels/artist_view_profile_viewmodel.dart';
 import 'features/authentication/presentation/providers/auth_provider.dart';
-import 'features/events/presentation/providers/event_provider.dart';
 import 'features/listener_profile/domain/repositories/listener_profile_repository.dart';
 import 'features/listener_profile/presentation/viewmodels/listener_profile_viewmodel.dart';
 import 'features/music_preferences/domain/repositories/music_preference_repository.dart';
-import 'package:viva/features/artist_dashboard/presentation/comment_reply_screen.dart';
-import 'package:viva/features/artist_dashboard/presentation/artist_fan_interactions_screen.dart';
 import 'firebase_options.dart';
 
 void main() async {
@@ -38,6 +33,10 @@ void main() async {
         ),
         ChangeNotifierProvider(
           create: (_) => EventProvider(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => ArtistEventProvider(),
+        ),
         Provider<ListenerProfileRepository>.value(
           value: DependencyInjection.listenerProfileRepository,
         ),
@@ -74,21 +73,7 @@ class VivaApp extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.dark,
       routes: AppRoutes.routes,
-      home: ArtistFanInteractionsScreen(
-    return MultiProvider(
-      providers: [ChangeNotifierProvider(create: (_) => EventProvider())],
-      child: MaterialApp(
-        title: 'VIVA – Feel the Music',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.darkTheme,
-        darkTheme: AppTheme.darkTheme,
-        themeMode: ThemeMode.dark,
-        routes: AppRoutes.routes,
-        home: const ArtistCommunityPage(),
-        home: Firebase.apps.isEmpty
-            ? const UserLoginPage()
-            : const StartupAuthGate(),
-      ),
+      home: const AddEventScreen(),
     );
   }
 }
