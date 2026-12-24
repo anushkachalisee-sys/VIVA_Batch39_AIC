@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:viva/app/routes/app_routes.dart';
 import 'package:viva/core/constants/colors.dart';
 import 'package:viva/core/constants/app_assets.dart';
 import 'package:viva/features/events/data/models/event_model.dart';
@@ -336,6 +337,14 @@ class EventDetailScreen extends StatelessWidget {
     );
   }
 
+  void _navigateToLocationScreen(BuildContext context, EventModel currentEvent) {
+    Navigator.pushNamed(
+      context,
+      AppRoutes.eventLocation,
+      arguments: currentEvent,
+    );
+  }
+
   void _showMapInfo(BuildContext context, EventModel currentEvent) {
     showDialog<void>(
       context: context,
@@ -347,10 +356,10 @@ class EventDetailScreen extends StatelessWidget {
             side: const BorderSide(color: AppColors.cardBorder),
           ),
           title: Row(
-            children: [
-              const Icon(Icons.map, color: AppColors.primaryPink, size: 24),
-              const SizedBox(width: 10),
-              const Text(
+            children: const [
+              Icon(Icons.map, color: AppColors.primaryPink, size: 24),
+              SizedBox(width: 10),
+              Text(
                 'Venue Location',
                 style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
               ),
@@ -389,12 +398,7 @@ class EventDetailScreen extends StatelessWidget {
               ),
               onPressed: () {
                 Navigator.pop(dialogContext);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Opening directions to ${currentEvent.venue}'),
-                    backgroundColor: AppColors.cardBackground,
-                  ),
-                );
+                _navigateToLocationScreen(context, currentEvent);
               },
               child: const Text('Get Directions'),
             ),
@@ -723,52 +727,56 @@ class EventDetailScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: AppColors.accentCyan.withValues(alpha: 0.15),
-                              shape: BoxShape.circle,
+                      GestureDetector(
+                        onTap: () => _showMapInfo(context, currentEvent),
+                        behavior: HitTestBehavior.opaque,
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: AppColors.accentCyan.withValues(alpha: 0.15),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.location_on_outlined,
+                                color: AppColors.accentCyan,
+                                size: 18,
+                              ),
                             ),
-                            child: const Icon(
-                              Icons.location_on_outlined,
-                              color: AppColors.accentCyan,
-                              size: 18,
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'Venue & Location',
-                                  style: TextStyle(color: AppColors.secondaryText, fontSize: 11),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  currentEvent.venue,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 14,
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'Venue & Location',
+                                    style: TextStyle(color: AppColors.secondaryText, fontSize: 11),
                                   ),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  currentEvent.address,
-                                  style: const TextStyle(
-                                    color: AppColors.secondaryText,
-                                    fontSize: 12,
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    currentEvent.venue,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
+                                    ),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    currentEvent.address,
+                                    style: const TextStyle(
+                                      color: AppColors.secondaryText,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 12),
@@ -783,7 +791,7 @@ class EventDetailScreen extends StatelessWidget {
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                             padding: const EdgeInsets.symmetric(vertical: 10),
                           ),
-                          onPressed: () => _showMapInfo(context, currentEvent),
+                          onPressed: () => _navigateToLocationScreen(context, currentEvent),
                           icon: const Icon(Icons.map, size: 16),
                           label: const Text('View on Map', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
                         ),
@@ -911,6 +919,8 @@ class EventDetailScreen extends StatelessWidget {
                     OutlinedButton(
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.white,
+                        minimumSize: const Size(44, 44),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         side: const BorderSide(color: AppColors.primaryPurple),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),

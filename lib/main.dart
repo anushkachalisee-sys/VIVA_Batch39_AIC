@@ -16,6 +16,7 @@ import 'features/account_settings/presentation/screens/report_success_screen.dar
 import 'features/artist_view_profile/domain/repositories/artist_view_profile_repository.dart';
 import 'features/artist_view_profile/presentation/viewmodels/artist_view_profile_viewmodel.dart';
 import 'features/authentication/presentation/providers/auth_provider.dart';
+import 'features/events/presentation/pages/event_location_screen.dart';
 import 'features/events/presentation/providers/event_provider.dart';
 import 'features/listener_profile/domain/repositories/listener_profile_repository.dart';
 import 'features/listener_profile/presentation/pages/achievements_screen.dart';
@@ -82,7 +83,7 @@ class VivaApp extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.dark,
       routes: AppRoutes.routes,
-      home: const SettingsScreen(),
+      home: const EventLocationScreen(),
     );
   }
 }

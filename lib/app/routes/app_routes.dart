@@ -36,6 +36,7 @@ import 'package:viva/features/community/presentation/pages/user_community_page.d
 import 'package:viva/features/community/presentation/widgets/fan_post_card.dart';
 import 'package:viva/features/events/data/models/event_model.dart';
 import 'package:viva/features/events/presentation/pages/event_detail_screen.dart';
+import 'package:viva/features/events/presentation/pages/event_location_screen.dart';
 import 'package:viva/features/events/presentation/pages/events_discover_screen.dart';
 import 'package:viva/features/events/presentation/pages/upcoming_events_screen.dart';
 import 'package:viva/features/events/presentation/providers/event_provider.dart';
@@ -102,6 +103,7 @@ class AppRoutes {
   static const String eventsDiscover = '/events-discover';
   static const String upcomingEvents = '/upcoming-events';
   static const String eventDetail = '/event-detail';
+  static const String eventLocation = '/event-location';
   static const String artistDiscussions = '/artist-discussions';
   static const String discussionDetails = '/discussion-details';
   static const String communityPostDetail = '/community-post-detail';
@@ -141,6 +143,11 @@ class AppRoutes {
           final args = ModalRoute.of(context)?.settings.arguments;
           final event = args is EventModel ? args : EventProvider().featuredEvent!;
           return EventDetailScreen(event: event);
+        },
+        eventLocation: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final event = args is EventModel ? args : EventProvider().featuredEvent!;
+          return EventLocationScreen(event: event);
         },
         moodSelection: (context) => const MoodSelectionScreen(),
         discover: (context) => const DiscoverScreen(),
