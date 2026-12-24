@@ -51,6 +51,15 @@ class SettingsScreen extends StatelessWidget {
             const _SettingsHeroHeader(),
             const SizedBox(height: AppDimensions.space24),
             SettingsOptionTile(
+              icon: Icons.workspace_premium_rounded,
+              title: 'Achievements & Badges',
+              subtitle: 'View earned badges, progress & levels',
+              onTap: () {
+                Navigator.pushNamed(context, AppRoutes.achievements);
+              },
+            ),
+            const SizedBox(height: AppDimensions.space16),
+            SettingsOptionTile(
               icon: Icons.security_rounded,
               title: 'Privacy Settings',
               subtitle: 'Control who can see your activity',

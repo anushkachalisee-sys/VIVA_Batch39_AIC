@@ -18,7 +18,11 @@ import 'features/artist_view_profile/presentation/viewmodels/artist_view_profile
 import 'features/authentication/presentation/providers/auth_provider.dart';
 import 'features/events/presentation/providers/event_provider.dart';
 import 'features/listener_profile/domain/repositories/listener_profile_repository.dart';
+import 'features/listener_profile/presentation/pages/achievements_screen.dart';
+import 'features/listener_profile/presentation/pages/earned_badges_screen.dart';
+import 'features/listener_profile/presentation/viewmodels/achievements_viewmodel.dart';
 import 'features/listener_profile/presentation/viewmodels/listener_profile_viewmodel.dart';
+import 'features/listener_profile/presentation/widgets/badge_details_bottom_sheet.dart';
 import 'features/music_preferences/domain/repositories/music_preference_repository.dart';
 import 'firebase_options.dart';
 
@@ -47,6 +51,9 @@ void main() async {
         ),
         ChangeNotifierProvider<ArtistViewProfileViewModel>(
           create: (_) => DependencyInjection.createArtistViewProfileViewModel(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => AchievementsViewModel(),
         ),
         ChangeNotifierProxyProvider<AuthProvider, ListenerProfileViewModel>(
           create: (_) => DependencyInjection.createListenerProfileViewModel(),

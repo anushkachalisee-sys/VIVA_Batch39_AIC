@@ -39,6 +39,8 @@ import 'package:viva/features/events/presentation/pages/event_detail_screen.dart
 import 'package:viva/features/events/presentation/pages/events_discover_screen.dart';
 import 'package:viva/features/events/presentation/pages/upcoming_events_screen.dart';
 import 'package:viva/features/events/presentation/providers/event_provider.dart';
+import 'package:viva/features/listener_profile/presentation/pages/achievements_screen.dart';
+import 'package:viva/features/listener_profile/presentation/pages/earned_badges_screen.dart';
 import 'package:viva/features/listener_profile/presentation/pages/edit_profile_screen.dart';
 import 'package:viva/features/lyrics/presentation/lyrics_search_screen.dart';
 import 'package:viva/features/mood/presentation/pages/mood_selection_page.dart';
@@ -124,6 +126,8 @@ class AppRoutes {
   static const String reportSuccess = '/report-success';
   static const String myReports = '/my-reports';
   static const String reportDetails = '/report-details';
+  static const String achievements = '/achievements';
+  static const String earnedBadges = '/earned-badges';
 
   static Map<String, WidgetBuilder> get routes => {
         userLogin: (context) => const UserLoginPage(),
@@ -311,5 +315,7 @@ class AppRoutes {
           final report = args is ReportItem ? args : ReportItem.defaultSample();
           return ReportDetailsScreen(report: report);
         },
+        achievements: (context) => const AchievementsScreen(),
+        earnedBadges: (context) => const EarnedBadgesScreen(),
       };
 }
