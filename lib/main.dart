@@ -24,7 +24,6 @@ import 'features/authentication/presentation/listener/user_login_page.dart';
 import 'features/authentication/presentation/providers/auth_provider.dart';
 import 'features/community/presentation/providers/community_provider.dart';
 import 'features/events/presentation/pages/event_location_screen.dart';
-import 'features/events/presentation/providers/event_provider.dart';
 import 'features/listener_profile/domain/repositories/listener_profile_repository.dart';
 import 'features/listener_profile/presentation/pages/achievements_screen.dart';
 import 'features/listener_profile/presentation/pages/earned_badges_screen.dart';
