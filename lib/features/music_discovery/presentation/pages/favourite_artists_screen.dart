@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:viva/core/constants/colors.dart';
 import 'package:viva/app/routes/app_routes.dart';
 import '../../data/models/artist_item.dart';
+import '../viewmodels/artist_discovery_viewmodel.dart';
+import '../viewmodels/artist_relations_viewmodel.dart';
 
 class FavouriteArtistsScreen extends StatefulWidget {
   const FavouriteArtistsScreen({super.key});
@@ -13,6 +16,8 @@ class FavouriteArtistsScreen extends StatefulWidget {
 class _FavouriteArtistsScreenState extends State<FavouriteArtistsScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
+  bool _hasRequestedDiscoveryLoad = false;
+  bool _hasRequestedRelationsLoad = false;
 
   @override
   void initState() {
@@ -25,23 +30,117 @@ class _FavouriteArtistsScreenState extends State<FavouriteArtistsScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final discoveryVm = _resolveDiscoveryViewModel(listen: false);
+    if (!_hasRequestedDiscoveryLoad &&
+        discoveryVm != null &&
+        discoveryVm.status == ArtistDiscoveryStatus.initial &&
+        !discoveryVm.isLoading) {
+      _hasRequestedDiscoveryLoad = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          discoveryVm.loadArtists();
+        }
+      });
+    }
+
+    final relationsVm = _resolveRelationsViewModel(listen: false);
+    if (!_hasRequestedRelationsLoad &&
+        relationsVm != null &&
+        relationsVm.activeUid != null &&
+        relationsVm.status == ArtistRelationsStatus.initial &&
+        !relationsVm.isLoading) {
+      _hasRequestedRelationsLoad = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          relationsVm.loadRelationships();
+        }
+      });
+    }
+  }
+
+  ArtistDiscoveryViewModel? _resolveDiscoveryViewModel({bool listen = false}) {
+    try {
+      return Provider.of<ArtistDiscoveryViewModel>(context, listen: listen);
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
+  ArtistRelationsViewModel? _resolveRelationsViewModel({bool listen = false}) {
+    try {
+      return Provider.of<ArtistRelationsViewModel>(context, listen: listen);
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
   }
 
-  List<ArtistItem> get _favouriteArtists {
-    final favourites = ArtistRepository.artists.where((a) => a.isFavourite).toList();
+  List<ArtistItem> _getAllFavouriteArtists(
+    ArtistDiscoveryViewModel? discoveryVm,
+    ArtistRelationsViewModel? relationsVm,
+  ) {
+    if (discoveryVm != null && relationsVm != null) {
+      return discoveryVm.artists
+          .where((artist) =>
+              artist.isFirestoreBacked && relationsVm.isFavourite(artist.id))
+          .toList();
+    }
+    if (discoveryVm != null) {
+      return discoveryVm.artists.where((artist) => artist.isFavourite).toList();
+    }
+    return ArtistRepository.artists.where((a) => a.isFavourite).toList();
+  }
+
+  List<ArtistItem> _filterBySearch(List<ArtistItem> favourites) {
     if (_searchQuery.isEmpty) {
       return favourites;
     }
+    final query = _searchQuery.toLowerCase();
     return favourites.where((artist) {
-      return artist.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          artist.genre.toLowerCase().contains(_searchQuery.toLowerCase());
+      return artist.name.toLowerCase().contains(query) ||
+          artist.genre.toLowerCase().contains(query);
     }).toList();
   }
 
-  void _toggleFavourite(ArtistItem artist) {
+  bool _isArtistFavourite(
+    ArtistItem artist,
+    ArtistRelationsViewModel? relationsVm,
+  ) {
+    if (relationsVm != null && artist.isFirestoreBacked) {
+      return relationsVm.isFavourite(artist.id);
+    }
+    return artist.isFavourite;
+  }
+
+  Future<void> _toggleFavourite(ArtistItem artist) async {
+    final relationsVm = _resolveRelationsViewModel(listen: false);
+    if (relationsVm != null && artist.isFirestoreBacked) {
+      if (relationsVm.isFavouritePending(artist.id)) return;
+      final wasFavourite = relationsVm.isFavourite(artist.id);
+      final success = await relationsVm.toggleFavourite(artist.id);
+      if (!mounted) return;
+      if (success) {
+        _showSnackBar(
+          !wasFavourite
+              ? 'Added ${artist.name} to favourites'
+              : 'Removed ${artist.name} from favourites',
+        );
+      } else {
+        _showSnackBar(
+          relationsVm.errorMessage ??
+              'Unable to update favourite status. Please try again.',
+        );
+      }
+      return;
+    }
+
     setState(() {
       artist.isFavourite = !artist.isFavourite;
     });
@@ -53,29 +152,71 @@ class _FavouriteArtistsScreenState extends State<FavouriteArtistsScreen> {
   }
 
   void _onArtistTap(ArtistItem artist) async {
-    await Navigator.pushNamed(
-      context,
-      AppRoutes.artistProfile,
-      arguments: artist,
-    );
-    setState(() {});
+    if (artist.isFirestoreBacked) {
+      await Navigator.pushNamed(
+        context,
+        AppRoutes.artistViewProfile,
+        arguments: artist.id,
+      );
+    } else {
+      await Navigator.pushNamed(
+        context,
+        AppRoutes.artistProfile,
+        arguments: artist,
+      );
+    }
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  void _retryLoad(
+    ArtistDiscoveryViewModel? discoveryVm,
+    ArtistRelationsViewModel? relationsVm,
+  ) {
+    discoveryVm?.refreshArtists();
+    relationsVm?.loadRelationships(forceRefresh: true);
   }
 
   void _showSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message, style: const TextStyle(color: Colors.white)),
-        backgroundColor: AppColors.surfaceElevated,
-        duration: const Duration(seconds: 1),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message, style: const TextStyle(color: Colors.white)),
+          backgroundColor: AppColors.surfaceElevated,
+          duration: const Duration(seconds: 1),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
   }
 
   @override
   Widget build(BuildContext context) {
-    final allFavourites = ArtistRepository.artists.where((a) => a.isFavourite).toList();
-    final displayedArtists = _favouriteArtists;
+    final discoveryVm = _resolveDiscoveryViewModel(listen: true);
+    final relationsVm = _resolveRelationsViewModel(listen: true);
+    final allFavourites = _getAllFavouriteArtists(discoveryVm, relationsVm);
+    final displayedArtists = _filterBySearch(allFavourites);
+
+    final isLoading =
+        (discoveryVm != null &&
+            discoveryVm.isLoading &&
+            discoveryVm.artists.isEmpty) ||
+        (relationsVm != null &&
+            relationsVm.isLoading &&
+            relationsVm.favouriteArtistIds.isEmpty);
+    final hasError =
+        !isLoading &&
+        ((discoveryVm != null &&
+                discoveryVm.hasError &&
+                discoveryVm.artists.isEmpty) ||
+            (relationsVm != null &&
+                relationsVm.hasError &&
+                relationsVm.favouriteArtistIds.isEmpty &&
+                allFavourites.isEmpty));
+    final errorMessage = discoveryVm?.hasError == true
+        ? discoveryVm?.errorMessage
+        : relationsVm?.errorMessage;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -205,7 +346,15 @@ class _FavouriteArtistsScreenState extends State<FavouriteArtistsScreen> {
                       ],
 
                       // Content or Empty States
-                      _buildBodyContent(allFavourites, displayedArtists),
+                      _buildBodyContent(
+                        allFavourites,
+                        displayedArtists,
+                        discoveryVm: discoveryVm,
+                        relationsVm: relationsVm,
+                        isLoading: isLoading,
+                        hasError: hasError,
+                        errorMessage: errorMessage,
+                      ),
 
                       const SizedBox(height: 30),
                     ],
@@ -219,7 +368,68 @@ class _FavouriteArtistsScreenState extends State<FavouriteArtistsScreen> {
     );
   }
 
-  Widget _buildBodyContent(List<ArtistItem> allFavourites, List<ArtistItem> displayedArtists) {
+  Widget _buildBodyContent(
+    List<ArtistItem> allFavourites,
+    List<ArtistItem> displayedArtists, {
+    required ArtistDiscoveryViewModel? discoveryVm,
+    required ArtistRelationsViewModel? relationsVm,
+    required bool isLoading,
+    required bool hasError,
+    required String? errorMessage,
+  }) {
+    if (isLoading) {
+      return const Padding(
+        padding: EdgeInsets.only(top: 80.0),
+        child: Center(
+          child: CircularProgressIndicator(color: AppColors.primaryPink),
+        ),
+      );
+    }
+
+    if (hasError) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 40.0),
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.error_outline_rounded,
+                size: 48,
+                color: AppColors.mutedText,
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Unable to load favourite artists',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                child: Text(
+                  errorMessage ?? 'Please check your connection and try again.',
+                  style: const TextStyle(
+                    color: AppColors.secondaryText,
+                    fontSize: 13,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: () => _retryLoad(discoveryVm, relationsVm),
+                child: const Text('Retry'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     if (allFavourites.isEmpty) {
       return Padding(
         padding: const EdgeInsets.only(top: 40.0),
@@ -318,12 +528,22 @@ class _FavouriteArtistsScreenState extends State<FavouriteArtistsScreen> {
       );
     } else {
       return Column(
-        children: displayedArtists.map((artist) => _buildFavouriteArtistCard(artist)).toList(),
+        children: displayedArtists
+            .map((artist) => _buildFavouriteArtistCard(artist, relationsVm))
+            .toList(),
       );
     }
   }
 
-  Widget _buildFavouriteArtistCard(ArtistItem artist) {
+  Widget _buildFavouriteArtistCard(
+    ArtistItem artist,
+    ArtistRelationsViewModel? relationsVm,
+  ) {
+    final isFavourite = _isArtistFavourite(artist, relationsVm);
+    final isFavouritePending = relationsVm != null &&
+        artist.isFirestoreBacked &&
+        relationsVm.isFavouritePending(artist.id);
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
@@ -343,22 +563,10 @@ class _FavouriteArtistsScreenState extends State<FavouriteArtistsScreen> {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
-                  child: Image.asset(
+                  child: _buildArtistImage(
                     artist.imagePath,
                     width: 56,
                     height: 56,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        width: 56,
-                        height: 56,
-                        decoration: BoxDecoration(
-                          color: AppColors.avatarPlaceholder,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(Icons.person, color: AppColors.secondaryText),
-                      );
-                    },
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -421,13 +629,15 @@ class _FavouriteArtistsScreenState extends State<FavouriteArtistsScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     InkWell(
-                      onTap: () => _toggleFavourite(artist),
+                      onTap: isFavouritePending
+                          ? null
+                          : () => _toggleFavourite(artist),
                       borderRadius: BorderRadius.circular(20),
                       child: Padding(
                         padding: const EdgeInsets.all(6.0),
                         child: Icon(
-                          artist.isFavourite ? Icons.favorite : Icons.favorite_border,
-                          color: artist.isFavourite ? AppColors.primaryPink : AppColors.secondaryText,
+                          isFavourite ? Icons.favorite : Icons.favorite_border,
+                          color: isFavourite ? AppColors.primaryPink : AppColors.secondaryText,
                           size: 24,
                         ),
                       ),
@@ -439,6 +649,43 @@ class _FavouriteArtistsScreenState extends State<FavouriteArtistsScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildArtistImage(
+    String path, {
+    required double width,
+    required double height,
+  }) {
+    final fallback = Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: AppColors.avatarPlaceholder,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: const Icon(Icons.person, color: AppColors.secondaryText),
+    );
+
+    final trimmed = path.trim();
+    if (trimmed.isEmpty) {
+      return fallback;
+    }
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return Image.network(
+        trimmed,
+        width: width,
+        height: height,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) => fallback,
+      );
+    }
+    return Image.asset(
+      trimmed,
+      width: width,
+      height: height,
+      fit: BoxFit.cover,
+      errorBuilder: (context, error, stackTrace) => fallback,
     );
   }
 }

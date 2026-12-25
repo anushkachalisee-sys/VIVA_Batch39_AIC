@@ -8,8 +8,10 @@ class UserCommunityPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => CommunityProvider(),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => CommunityProvider()),
+      ],
       child: const CommunityFeedScreen(),
     );
   }

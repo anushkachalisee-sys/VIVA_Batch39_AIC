@@ -6,6 +6,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../../core/errors/failures.dart';
+import '../../../artist_dashboard/data/artist_post_model.dart';
+import '../../../artist_dashboard/data/datasources/artist_post_remote_datasource.dart';
 import '../../domain/entities/artist_view_profile_entity.dart';
 import '../models/artist_view_profile_model.dart';
 
@@ -20,15 +22,16 @@ abstract class ArtistViewProfileRemoteDataSource {
 
 /// Cloud Firestore implementation of [ArtistViewProfileRemoteDataSource].
 ///
-/// Reuses existing `users/{uid}` and `artistProfiles/{uid}` collections and
-/// safely queries optional `songs`, `posts`, `communities`, and `events`
+/// Reuses existing `users/{uid}`, `artistProfiles/{uid}`, and `artist_posts`
+/// collections and safely queries optional `songs`, `communities`, and `events`
 /// collections when present.
 class ArtistViewProfileRemoteDataSourceImpl
     implements ArtistViewProfileRemoteDataSource {
   static const String usersCollection = 'users';
   static const String artistProfilesCollection = 'artistProfiles';
   static const String songsCollection = 'songs';
-  static const String postsCollection = 'posts';
+  static const String postsCollection =
+      ArtistPostRemoteDataSourceImpl.collectionName;
   static const String communitiesCollection = 'communities';
   static const String eventsCollection = 'events';
 
@@ -186,21 +189,18 @@ class ArtistViewProfileRemoteDataSourceImpl
     required String artistName,
     required String fallbackAvatar,
   }) async {
-    final docs = await _safeQueryByArtist(postsCollection, artistId);
-    final indexed = docs.map((doc) {
+    final docs = await _safeQueryByArtist(postsCollection, artistId, limit: 25);
+    final parsed = docs.map((doc) {
       final data = doc.data();
-      final createdAt = _extractTimestampMillis(data['createdAt']);
-      final entity = ArtistViewProfileModel.updateFromMap(
-        data,
-        documentId: doc.id,
-        fallbackAuthorName: artistName,
-        fallbackAvatarPath: fallbackAvatar,
-      );
-      return (createdAt: createdAt, entity: entity);
-    }).toList();
+      final post = ArtistPostModel.fromMap(data, documentId: doc.id);
+      return (post: post, rawData: data);
+    });
 
-    indexed.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    return indexed.map((item) => item.entity).toList();
+    return ArtistViewProfileModel.mapPublishedArtistPosts(
+      parsed,
+      fallbackAuthorName: artistName,
+      fallbackAvatarPath: fallbackAvatar,
+    );
   }
 
   Future<ArtistCommunityEntity?> _fetchCommunity({
@@ -266,15 +266,6 @@ class ArtistViewProfileRemoteDataSourceImpl
       );
       return const [];
     }
-  }
-
-  int _extractTimestampMillis(dynamic value) {
-    if (value is Timestamp) return value.millisecondsSinceEpoch;
-    if (value is DateTime) return value.millisecondsSinceEpoch;
-    if (value is String) {
-      return DateTime.tryParse(value)?.millisecondsSinceEpoch ?? 0;
-    }
-    return 0;
   }
 
   Future<T> _runOperation<T>(Future<T> Function() action) async {
