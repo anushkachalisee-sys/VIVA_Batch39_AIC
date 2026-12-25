@@ -916,27 +916,20 @@ class EventDetailScreen extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     // Official Ticket Link Button
-                    Flexible(
-                      child: SizedBox(
-                        height: 48,
-                        child: OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            side: const BorderSide(color: AppColors.primaryPurple),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                          ),
-                          onPressed: () => _showTicketLinkInfo(context, currentEvent),
-                          child: const Icon(Icons.link, size: 18, color: AppColors.primaryPurple),
+                    SizedBox(
+                      height: 48,
+                      width: 48,
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          minimumSize: const Size(44, 44),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          side: const BorderSide(color: AppColors.primaryPurple),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          padding: EdgeInsets.zero,
                         ),
-                    OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size(44, 44),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        side: const BorderSide(color: AppColors.primaryPurple),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                        onPressed: () => _showTicketLinkInfo(context, currentEvent),
+                        child: const Icon(Icons.link, size: 18, color: AppColors.primaryPurple),
                       ),
                     ),
                     const SizedBox(width: 8),

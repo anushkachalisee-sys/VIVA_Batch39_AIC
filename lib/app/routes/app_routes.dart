@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'package:viva/core/constants/app_assets.dart';
 import 'package:viva/features/account_settings/presentation/screens/change_password_screen.dart';
 import 'package:viva/features/account_settings/presentation/screens/my_reports_screen.dart';
@@ -314,16 +315,6 @@ class AppRoutes {
           return SimilarTasteProfileScreen(listener: listener);
         },
         tasteComparison: (context) {
-          final args = ModalRoute.of(context)?.settings.arguments;
-          final listener = args is ListenerMatchProfile
-              ? args
-              : MockListenerData.recommendedListeners.first;
-          return TasteComparisonScreen(listener: listener);
-        },
-        settings: (context) => const SettingsScreen(),
-        privacySettings: (context) => const PrivacySettingsScreen(),
-        changePassword: (context) => const ChangePasswordScreen(),
-        passwordUpdated: (context) => const PasswordUpdatedScreen(),
           final args = ModalRoute.of(context)?.settings.arguments;
           final listener = args is ListenerMatchProfile
               ? args

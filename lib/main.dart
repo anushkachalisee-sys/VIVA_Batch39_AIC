@@ -20,6 +20,7 @@ import 'features/account_settings/presentation/screens/report_model.dart';
 import 'features/account_settings/presentation/screens/report_success_screen.dart';
 import 'features/artist_view_profile/domain/repositories/artist_view_profile_repository.dart';
 import 'features/artist_view_profile/presentation/viewmodels/artist_view_profile_viewmodel.dart';
+import 'features/authentication/presentation/listener/user_login_page.dart';
 import 'features/authentication/presentation/providers/auth_provider.dart';
 import 'features/community/presentation/providers/community_provider.dart';
 import 'features/events/presentation/pages/event_location_screen.dart';
@@ -29,6 +30,10 @@ import 'features/listener_profile/presentation/pages/achievements_screen.dart';
 import 'features/listener_profile/presentation/pages/earned_badges_screen.dart';
 import 'features/listener_profile/presentation/viewmodels/achievements_viewmodel.dart';
 import 'features/listener_profile/presentation/viewmodels/listener_profile_viewmodel.dart';
+import 'features/music_discovery/domain/repositories/artist_discovery_repository.dart';
+import 'features/music_discovery/domain/repositories/artist_relations_repository.dart';
+import 'features/music_discovery/presentation/viewmodels/artist_discovery_viewmodel.dart';
+import 'features/music_discovery/presentation/viewmodels/artist_relations_viewmodel.dart';
 import 'features/listener_profile/presentation/widgets/badge_details_bottom_sheet.dart';
 import 'features/music_preferences/domain/repositories/music_preference_repository.dart';
 import 'firebase_options.dart';
@@ -36,7 +41,9 @@ import 'firebase_options.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
 
   runApp(
     MultiProvider(
@@ -47,7 +54,7 @@ void main() async {
         Provider<MusicPreferenceRepository>.value(
           value: DependencyInjection.musicPreferenceRepository,
         ),
-        ChangeNotifierProvider(
+        ChangeNotifierProvider<EventProvider>(
           create: (_) => EventProvider(),
         ),
         ChangeNotifierProvider(
@@ -68,6 +75,24 @@ void main() async {
         ChangeNotifierProvider<ArtistViewProfileViewModel>(
           create: (_) => DependencyInjection.createArtistViewProfileViewModel(),
         ),
+        Provider<ArtistDiscoveryRepository>.value(
+          value: DependencyInjection.artistDiscoveryRepository,
+        ),
+        ChangeNotifierProvider<ArtistDiscoveryViewModel>(
+          create: (_) => DependencyInjection.createArtistDiscoveryViewModel(),
+        ),
+        Provider<ArtistRelationsRepository>.value(
+          value: DependencyInjection.artistRelationsRepository,
+        ),
+        ChangeNotifierProxyProvider<AuthProvider, ArtistRelationsViewModel>(
+          create: (_) => DependencyInjection.createArtistRelationsViewModel(),
+          update: (_, authProvider, viewModel) {
+            final vm =
+                viewModel ?? DependencyInjection.createArtistRelationsViewModel();
+            vm.syncWithAuthenticatedUser(authProvider.currentUser?.uid);
+            return vm;
+          },
+         ),
         ChangeNotifierProvider(
           create: (_) => AchievementsViewModel(),
         ),
@@ -98,7 +123,9 @@ class VivaApp extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.dark,
       routes: AppRoutes.routes,
-      home: const EventLocationScreen(),
+      home: Firebase.apps.isEmpty
+          ? const UserLoginPage()
+          : const StartupAuthGate(),
     );
   }
 }

@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:viva/core/constants/app_assets.dart';
 import 'package:viva/core/constants/colors.dart';
 import 'package:viva/app/routes/app_routes.dart';
 import '../../data/models/artist_item.dart';
+import '../viewmodels/artist_discovery_viewmodel.dart';
+import '../viewmodels/artist_relations_viewmodel.dart';
 
 class DiscoverArtistsScreen extends StatefulWidget {
   const DiscoverArtistsScreen({super.key});
@@ -15,6 +18,8 @@ class _DiscoverArtistsScreenState extends State<DiscoverArtistsScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
   String _selectedGenre = 'All';
+  bool _hasRequestedLoad = false;
+  bool _hasRequestedRelationsLoad = false;
 
   final List<String> _genres = [
     'All',
@@ -107,13 +112,57 @@ class _DiscoverArtistsScreenState extends State<DiscoverArtistsScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final viewModel = _resolveViewModel(listen: false);
+    if (!_hasRequestedLoad && viewModel != null) {
+      _hasRequestedLoad = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          viewModel.loadArtists();
+        }
+      });
+    }
+
+    final relationsViewModel = _resolveRelationsViewModel(listen: false);
+    if (!_hasRequestedRelationsLoad &&
+        relationsViewModel != null &&
+        relationsViewModel.activeUid != null &&
+        relationsViewModel.status == ArtistRelationsStatus.initial &&
+        !relationsViewModel.isLoading) {
+      _hasRequestedRelationsLoad = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          relationsViewModel.loadRelationships();
+        }
+      });
+    }
+  }
+
+  ArtistDiscoveryViewModel? _resolveViewModel({bool listen = false}) {
+    try {
+      return Provider.of<ArtistDiscoveryViewModel>(context, listen: listen);
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
+  ArtistRelationsViewModel? _resolveRelationsViewModel({bool listen = false}) {
+    try {
+      return Provider.of<ArtistRelationsViewModel>(context, listen: listen);
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
   }
 
-  List<ArtistItem> get _filteredArtists {
-    return _artists.where((artist) {
+  List<ArtistItem> _filterArtists(List<ArtistItem> source) {
+    return source.where((artist) {
       final matchesSearch = artist.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
           artist.genre.toLowerCase().contains(_searchQuery.toLowerCase());
       final matchesGenre = _selectedGenre == 'All' ||
@@ -122,54 +171,133 @@ class _DiscoverArtistsScreenState extends State<DiscoverArtistsScreen> {
     }).toList();
   }
 
-  void _toggleFollow(ArtistItem artist) {
+  bool _isArtistFollowing(
+    ArtistItem artist,
+    ArtistRelationsViewModel? relationsVm,
+  ) {
+    if (relationsVm != null && artist.isFirestoreBacked) {
+      return relationsVm.isFollowing(artist.id);
+    }
+    return artist.isFollowing;
+  }
+
+  bool _isArtistFavourite(
+    ArtistItem artist,
+    ArtistRelationsViewModel? relationsVm,
+  ) {
+    if (relationsVm != null && artist.isFirestoreBacked) {
+      return relationsVm.isFavourite(artist.id);
+    }
+    return artist.isFavourite;
+  }
+
+  void _showFeedbackSnackBar(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            message,
+            style: const TextStyle(color: Colors.white),
+          ),
+          backgroundColor: AppColors.surfaceElevated,
+          duration: const Duration(seconds: 1),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+  }
+
+  Future<void> _toggleFollow(ArtistItem artist) async {
+    final relationsVm = _resolveRelationsViewModel(listen: false);
+    if (relationsVm != null && artist.isFirestoreBacked) {
+      if (relationsVm.isFollowPending(artist.id)) return;
+      final wasFollowing = relationsVm.isFollowing(artist.id);
+      final success = await relationsVm.toggleFollow(artist.id);
+      if (!mounted) return;
+      if (success) {
+        _showFeedbackSnackBar(
+          !wasFollowing
+              ? 'Following ${artist.name}'
+              : 'Unfollowed ${artist.name}',
+        );
+      } else {
+        _showFeedbackSnackBar(
+          relationsVm.errorMessage ??
+              'Unable to update follow status. Please try again.',
+        );
+      }
+      return;
+    }
+
     setState(() {
       artist.isFollowing = !artist.isFollowing;
     });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          artist.isFollowing ? 'Following ${artist.name}' : 'Unfollowed ${artist.name}',
-          style: const TextStyle(color: Colors.white),
-        ),
-        backgroundColor: AppColors.surfaceElevated,
-        duration: const Duration(seconds: 1),
-        behavior: SnackBarBehavior.floating,
-      ),
+    _showFeedbackSnackBar(
+      artist.isFollowing
+          ? 'Following ${artist.name}'
+          : 'Unfollowed ${artist.name}',
     );
   }
 
-  void _toggleFavourite(ArtistItem artist) {
+  Future<void> _toggleFavourite(ArtistItem artist) async {
+    final relationsVm = _resolveRelationsViewModel(listen: false);
+    if (relationsVm != null && artist.isFirestoreBacked) {
+      if (relationsVm.isFavouritePending(artist.id)) return;
+      final wasFavourite = relationsVm.isFavourite(artist.id);
+      final success = await relationsVm.toggleFavourite(artist.id);
+      if (!mounted) return;
+      if (success) {
+        _showFeedbackSnackBar(
+          !wasFavourite
+              ? 'Added ${artist.name} to favourites'
+              : 'Removed ${artist.name} from favourites',
+        );
+      } else {
+        _showFeedbackSnackBar(
+          relationsVm.errorMessage ??
+              'Unable to update favourite status. Please try again.',
+        );
+      }
+      return;
+    }
+
     setState(() {
       artist.isFavourite = !artist.isFavourite;
     });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          artist.isFavourite ? 'Added ${artist.name} to favourites' : 'Removed ${artist.name} from favourites',
-          style: const TextStyle(color: Colors.white),
-        ),
-        backgroundColor: AppColors.surfaceElevated,
-        duration: const Duration(seconds: 1),
-        behavior: SnackBarBehavior.floating,
-      ),
+    _showFeedbackSnackBar(
+      artist.isFavourite
+          ? 'Added ${artist.name} to favourites'
+          : 'Removed ${artist.name} from favourites',
     );
   }
 
   void _onArtistTap(ArtistItem artist) async {
-    await Navigator.pushNamed(
-      context,
-      AppRoutes.artistProfile,
-      arguments: artist,
-    );
-    setState(() {});
+    if (artist.isFirestoreBacked) {
+      await Navigator.pushNamed(
+        context,
+        AppRoutes.artistViewProfile,
+        arguments: artist.id,
+      );
+    } else {
+      await Navigator.pushNamed(
+        context,
+        AppRoutes.artistProfile,
+        arguments: artist,
+      );
+    }
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final featuredList = _filteredArtists.where((a) => a.isFeatured).toList();
-    final recommendedList = _filteredArtists.where((a) => !a.isFeatured).toList();
-    final displayArtists = _filteredArtists;
+    final viewModel = _resolveViewModel(listen: true);
+    final relationsViewModel = _resolveRelationsViewModel(listen: true);
+    final sourceArtists = viewModel != null ? viewModel.artists : _artists;
+    final displayArtists = _filterArtists(sourceArtists);
+    final featuredList = displayArtists.where((a) => a.isFeatured).toList();
+    final recommendedList = displayArtists.where((a) => !a.isFeatured).toList();
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -385,8 +513,52 @@ class _DiscoverArtistsScreenState extends State<DiscoverArtistsScreen> {
                       ),
                       const SizedBox(height: 24),
 
-                      // Empty state check
-                      if (displayArtists.isEmpty) ...[
+                      // Loading / Error / Empty state check
+                      if (viewModel != null &&
+                          (viewModel.isLoading ||
+                              viewModel.status ==
+                                  ArtistDiscoveryStatus.initial)) ...[
+                        const SizedBox(height: 60),
+                        const Center(
+                          child: CircularProgressIndicator(
+                            color: AppColors.primaryPink,
+                          ),
+                        ),
+                      ] else if (viewModel != null && viewModel.hasError) ...[
+                        const SizedBox(height: 40),
+                        Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.error_outline_rounded,
+                                  size: 48, color: AppColors.mutedText),
+                              const SizedBox(height: 12),
+                              const Text(
+                                'Unable to load artists',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                viewModel.errorMessage ??
+                                    'Please check your connection and try again.',
+                                style: const TextStyle(
+                                    color: AppColors.secondaryText,
+                                    fontSize: 13),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 16),
+                              ElevatedButton(
+                                onPressed: viewModel.refreshArtists,
+                                child: const Text('Retry'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ] else if (displayArtists.isEmpty) ...[
                         const SizedBox(height: 40),
                         Center(
                           child: Column(
@@ -428,7 +600,10 @@ class _DiscoverArtistsScreenState extends State<DiscoverArtistsScreen> {
                             ],
                           ),
                           const SizedBox(height: 12),
-                          ...featuredList.map((artist) => _buildFeaturedCard(artist)),
+                          ...featuredList.map(
+                            (artist) =>
+                                _buildFeaturedCard(artist, relationsViewModel),
+                          ),
                           const SizedBox(height: 24),
                         ],
 
@@ -448,7 +623,13 @@ class _DiscoverArtistsScreenState extends State<DiscoverArtistsScreen> {
                             ],
                           ),
                           const SizedBox(height: 12),
-                          ...(recommendedList.isNotEmpty ? recommendedList : displayArtists).map((artist) => _buildRecommendedCard(artist)),
+                          ...(recommendedList.isNotEmpty ? recommendedList : displayArtists)
+                              .map(
+                                (artist) => _buildRecommendedCard(
+                                  artist,
+                                  relationsViewModel,
+                                ),
+                              ),
                         ],
                       ],
                       const SizedBox(height: 30),
@@ -463,7 +644,18 @@ class _DiscoverArtistsScreenState extends State<DiscoverArtistsScreen> {
     );
   }
 
-  Widget _buildFeaturedCard(ArtistItem artist) {
+  Widget _buildFeaturedCard(
+    ArtistItem artist,
+    ArtistRelationsViewModel? relationsVm,
+  ) {
+    final isFollowing = _isArtistFollowing(artist, relationsVm);
+    final isFavourite = _isArtistFavourite(artist, relationsVm);
+    final isFollowPending = relationsVm != null &&
+        artist.isFirestoreBacked &&
+        relationsVm.isFollowPending(artist.id);
+    final isFavouritePending = relationsVm != null &&
+        artist.isFirestoreBacked &&
+        relationsVm.isFavouritePending(artist.id);
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
@@ -481,23 +673,20 @@ class _DiscoverArtistsScreenState extends State<DiscoverArtistsScreen> {
               children: [
                 ClipRRect(
                   borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-                  child: Image.asset(
+                  child: _buildArtistImage(
                     artist.imagePath,
                     height: 190,
                     width: double.infinity,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        height: 190,
-                        width: double.infinity,
-                        decoration: const BoxDecoration(
-                          gradient: AppColors.primaryGradient,
-                        ),
-                        child: const Center(
-                          child: Icon(Icons.person, size: 64, color: Colors.white),
-                        ),
-                      );
-                    },
+                    fallback: Container(
+                      height: 190,
+                      width: double.infinity,
+                      decoration: const BoxDecoration(
+                        gradient: AppColors.primaryGradient,
+                      ),
+                      child: const Center(
+                        child: Icon(Icons.person, size: 64, color: Colors.white),
+                      ),
+                    ),
                   ),
                 ),
                 Positioned(
@@ -524,7 +713,9 @@ class _DiscoverArtistsScreenState extends State<DiscoverArtistsScreen> {
                   top: 12,
                   right: 12,
                   child: GestureDetector(
-                    onTap: () => _toggleFavourite(artist),
+                    onTap: isFavouritePending
+                        ? null
+                        : () => _toggleFavourite(artist),
                     child: Container(
                       width: 36,
                       height: 36,
@@ -535,8 +726,8 @@ class _DiscoverArtistsScreenState extends State<DiscoverArtistsScreen> {
                       ),
                       child: Center(
                         child: Icon(
-                          artist.isFavourite ? Icons.favorite : Icons.favorite_border,
-                          color: artist.isFavourite ? AppColors.primaryPink : Colors.white,
+                          isFavourite ? Icons.favorite : Icons.favorite_border,
+                          color: isFavourite ? AppColors.primaryPink : Colors.white,
                           size: 18,
                         ),
                       ),
@@ -583,9 +774,11 @@ class _DiscoverArtistsScreenState extends State<DiscoverArtistsScreen> {
                       ),
                       const SizedBox(width: 8),
                       ElevatedButton(
-                        onPressed: () => _toggleFollow(artist),
+                        onPressed: isFollowPending
+                            ? null
+                            : () => _toggleFollow(artist),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: artist.isFollowing
+                          backgroundColor: isFollowing
                               ? AppColors.unselectedChip
                               : AppColors.primaryPurple,
                           foregroundColor: AppColors.primaryText,
@@ -594,7 +787,7 @@ class _DiscoverArtistsScreenState extends State<DiscoverArtistsScreen> {
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10),
                             side: BorderSide(
-                              color: artist.isFollowing
+                              color: isFollowing
                                   ? AppColors.border
                                   : Colors.transparent,
                             ),
@@ -602,7 +795,7 @@ class _DiscoverArtistsScreenState extends State<DiscoverArtistsScreen> {
                           elevation: 0,
                         ),
                         child: Text(
-                          artist.isFollowing ? 'Following' : 'Follow',
+                          isFollowing ? 'Following' : 'Follow',
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
@@ -631,7 +824,18 @@ class _DiscoverArtistsScreenState extends State<DiscoverArtistsScreen> {
     );
   }
 
-  Widget _buildRecommendedCard(ArtistItem artist) {
+  Widget _buildRecommendedCard(
+    ArtistItem artist,
+    ArtistRelationsViewModel? relationsVm,
+  ) {
+    final isFollowing = _isArtistFollowing(artist, relationsVm);
+    final isFavourite = _isArtistFavourite(artist, relationsVm);
+    final isFollowPending = relationsVm != null &&
+        artist.isFirestoreBacked &&
+        relationsVm.isFollowPending(artist.id);
+    final isFavouritePending = relationsVm != null &&
+        artist.isFirestoreBacked &&
+        relationsVm.isFavouritePending(artist.id);
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
@@ -651,22 +855,19 @@ class _DiscoverArtistsScreenState extends State<DiscoverArtistsScreen> {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
-                  child: Image.asset(
+                  child: _buildArtistImage(
                     artist.imagePath,
                     width: 56,
                     height: 56,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        width: 56,
-                        height: 56,
-                        decoration: BoxDecoration(
-                          color: AppColors.avatarPlaceholder,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(Icons.person, color: AppColors.secondaryText),
-                      );
-                    },
+                    fallback: Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        color: AppColors.avatarPlaceholder,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(Icons.person, color: AppColors.secondaryText),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -721,26 +922,30 @@ class _DiscoverArtistsScreenState extends State<DiscoverArtistsScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     InkWell(
-                      onTap: () => _toggleFavourite(artist),
+                      onTap: isFavouritePending
+                          ? null
+                          : () => _toggleFavourite(artist),
                       borderRadius: BorderRadius.circular(20),
                       child: Padding(
                         padding: const EdgeInsets.all(6.0),
                         child: Icon(
-                          artist.isFavourite ? Icons.favorite : Icons.favorite_border,
-                          color: artist.isFavourite ? AppColors.primaryPink : AppColors.secondaryText,
+                          isFavourite ? Icons.favorite : Icons.favorite_border,
+                          color: isFavourite ? AppColors.primaryPink : AppColors.secondaryText,
                           size: 20,
                         ),
                       ),
                     ),
                     const SizedBox(width: 2),
                     OutlinedButton(
-                      onPressed: () => _toggleFollow(artist),
+                      onPressed: isFollowPending
+                          ? null
+                          : () => _toggleFollow(artist),
                       style: OutlinedButton.styleFrom(
-                        backgroundColor: artist.isFollowing
+                        backgroundColor: isFollowing
                             ? AppColors.unselectedChip
                             : Colors.transparent,
                         side: BorderSide(
-                          color: artist.isFollowing ? AppColors.border : AppColors.primaryPurple,
+                          color: isFollowing ? AppColors.border : AppColors.primaryPurple,
                         ),
                         minimumSize: const Size(72, 32),
                         padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -749,7 +954,7 @@ class _DiscoverArtistsScreenState extends State<DiscoverArtistsScreen> {
                         ),
                       ),
                       child: Text(
-                        artist.isFollowing ? 'Following' : 'Follow',
+                        isFollowing ? 'Following' : 'Follow',
                         style: const TextStyle(
                           color: AppColors.primaryText,
                           fontSize: 11,
@@ -764,6 +969,34 @@ class _DiscoverArtistsScreenState extends State<DiscoverArtistsScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildArtistImage(
+    String path, {
+    double? width,
+    required double height,
+    required Widget fallback,
+  }) {
+    final trimmed = path.trim();
+    if (trimmed.isEmpty) {
+      return fallback;
+    }
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return Image.network(
+        trimmed,
+        width: width,
+        height: height,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) => fallback,
+      );
+    }
+    return Image.asset(
+      trimmed,
+      width: width,
+      height: height,
+      fit: BoxFit.cover,
+      errorBuilder: (context, error, stackTrace) => fallback,
     );
   }
 }
