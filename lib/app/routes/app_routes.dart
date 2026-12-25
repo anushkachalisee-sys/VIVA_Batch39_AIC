@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
+
 import 'package:viva/core/constants/app_assets.dart';
 import 'package:viva/features/account_settings/presentation/screens/change_password_screen.dart';
+import 'package:viva/features/account_settings/presentation/screens/my_reports_screen.dart';
 import 'package:viva/features/account_settings/presentation/screens/password_updated_screen.dart';
 import 'package:viva/features/account_settings/presentation/screens/privacy_settings_screen.dart';
+import 'package:viva/features/account_settings/presentation/screens/report_content_screen.dart';
+import 'package:viva/features/account_settings/presentation/screens/report_details_screen.dart';
+import 'package:viva/features/account_settings/presentation/screens/report_model.dart';
+import 'package:viva/features/account_settings/presentation/screens/report_success_screen.dart';
 import 'package:viva/features/account_settings/presentation/screens/settings_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/artist_fan_interactions_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/comment_reply_screen.dart';
@@ -26,14 +32,24 @@ import 'package:viva/features/community/presentation/pages/artist_community_page
 import 'package:viva/features/community/presentation/pages/artist_discussions_screen.dart';
 import 'package:viva/features/community/presentation/pages/community_post_detail_screen.dart';
 import 'package:viva/features/community/presentation/pages/discussion_details_screen.dart';
+import 'package:viva/features/community/presentation/pages/start_discussion_screen.dart';
 import 'package:viva/features/community/presentation/pages/user_community_page.dart';
 import 'package:viva/features/community/presentation/widgets/fan_post_card.dart';
+import 'package:viva/features/community_notifications/data/models/community_notification_model.dart';
+import 'package:viva/features/community_notifications/presentation/pages/community_alert_detail_page.dart';
+import 'package:viva/features/community_notifications/presentation/pages/community_notifications_page.dart';
 import 'package:viva/features/events/data/models/event_model.dart';
+import 'package:viva/features/events/presentation/pages/add_event_screen.dart';
 import 'package:viva/features/events/presentation/pages/event_detail_screen.dart';
+import 'package:viva/features/events/presentation/pages/event_location_screen.dart';
+import 'package:viva/features/events/presentation/pages/event_preview_screen.dart';
 import 'package:viva/features/events/presentation/pages/events_discover_screen.dart';
 import 'package:viva/features/events/presentation/pages/upcoming_events_screen.dart';
 import 'package:viva/features/events/presentation/pages/event_reminder_settings_screen.dart';
 import 'package:viva/features/events/presentation/pages/event_notifications_screen.dart';
+import 'package:viva/features/events/presentation/providers/event_provider.dart';
+import 'package:viva/features/listener_profile/presentation/pages/achievements_screen.dart';
+import 'package:viva/features/listener_profile/presentation/pages/earned_badges_screen.dart';
 import 'package:viva/features/listener_profile/presentation/pages/edit_profile_screen.dart';
 import 'package:viva/features/lyrics/presentation/lyrics_search_screen.dart';
 import 'package:viva/features/mood/presentation/pages/mood_selection_page.dart';
@@ -52,6 +68,15 @@ import 'package:viva/features/music_taste_matching/presentation/screens/listener
 import 'package:viva/features/music_taste_matching/presentation/screens/listener_search_screen.dart';
 import 'package:viva/features/music_taste_matching/presentation/screens/similar_taste_profile_screen.dart';
 import 'package:viva/features/music_taste_matching/presentation/screens/taste_comparison_screen.dart';
+import 'package:viva/features/posts/data/models/post_item_model.dart';
+import 'package:viva/features/posts/presentation/screens/photo_post_display_screen.dart';
+import 'package:viva/features/posts/presentation/screens/photo_upload_screen.dart';
+import 'package:viva/features/posts/presentation/screens/video_post_display_screen.dart';
+import 'package:viva/features/posts/presentation/screens/video_upload_screen.dart';
+import 'package:viva/features/sharing/data/models/shared_playlist_model.dart';
+import 'package:viva/features/sharing/data/models/shared_song_model.dart';
+import 'package:viva/features/sharing/presentation/pages/shared_playlist_screen.dart';
+import 'package:viva/features/sharing/presentation/pages/shared_song_screen.dart';
 import 'package:viva/shared/enums/auth_role.dart';
 
 /// Navigation routes for VIVA.
@@ -86,6 +111,9 @@ class AppRoutes {
   static const String eventsDiscover = '/events-discover';
   static const String upcomingEvents = '/upcoming-events';
   static const String eventDetail = '/event-detail';
+  static const String addEvent = '/artist-add-event';
+  static const String eventPreview = '/artist-event-preview';
+  static const String eventLocation = '/event-location';
   static const String artistDiscussions = '/artist-discussions';
   static const String discussionDetails = '/discussion-details';
   static const String communityPostDetail = '/community-post-detail';
@@ -108,6 +136,14 @@ class AppRoutes {
   static const String passwordUpdated = '/password-updated';
   static const String eventReminderSettings = '/event-reminder-settings';
   static const String notifications = '/notifications';
+  static const String communityNotifications = '/community-notifications';
+  static const String communityAlertDetail = '/community-alert-detail';
+  static const String reportContent = '/report-content';
+  static const String reportSuccess = '/report-success';
+  static const String myReports = '/my-reports';
+  static const String reportDetails = '/report-details';
+  static const String achievements = '/achievements';
+  static const String earnedBadges = '/earned-badges';
 
   static Map<String, WidgetBuilder> get routes => {
         userLogin: (context) => const UserLoginPage(),
@@ -121,23 +157,23 @@ class AppRoutes {
         notifications: (context) => const EventNotificationsScreen(),
         eventDetail: (context) {
           final args = ModalRoute.of(context)?.settings.arguments;
-          final event = args is EventModel
-              ? args
-              : EventModel(
-                  eventId: 'evt_default',
-                  eventName: 'Live Concert',
-                  artistName: 'Artist',
-                  eventImage: AppAssets.lanaDelRey,
-                  eventDate: '01 Nov',
-                  eventTime: '7:00 PM',
-                  venue: 'Venue',
-                  location: 'Kathmandu',
-                  category: 'Concerts',
-                  description: 'Live event.',
-                  ticketPrice: 1000.0,
-                  monthGroup: 'November',
-                );
+          final event = args is EventModel ? args : EventProvider().featuredEvent!;
           return EventDetailScreen(event: event);
+        },
+        addEvent: (context) => const AddEventScreen(),
+        eventPreview: (context) => const EventPreviewScreen(),
+        communityNotifications: (context) => const CommunityNotificationsPage(),
+        communityAlertDetail: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final notification = args is CommunityNotificationModel
+              ? args
+              : CommunityNotificationModel.dummyNotifications.first;
+          return CommunityAlertDetailPage(notification: notification);
+        },
+        eventLocation: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final event = args is EventModel ? args : EventProvider().featuredEvent!;
+          return EventLocationScreen(event: event);
         },
         moodSelection: (context) => const MoodSelectionScreen(),
         discover: (context) => const DiscoverScreen(),
@@ -240,6 +276,42 @@ class AppRoutes {
           final post = args is FanPostModel ? args : null;
           return CommunityPostDetailScreen(post: post);
         },
+        forgotPassword: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final role = args is AuthRole ? args : AuthRole.listener;
+          return ForgotPasswordScreen(role: role);
+        },
+        checkYourInbox: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final role = args is AuthRole
+              ? args
+              : (args is Map ? args['role'] as AuthRole? : null) ?? AuthRole.listener;
+          final email = args is Map ? args['email'] as String? : null;
+          return CheckYourInboxScreen(role: role, email: email);
+        },
+        sharedSong: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final song = args is SharedSongModel ? args : SharedSongModel.defaultSample();
+          return SharedSongScreen(song: song);
+        },
+        sharedPlaylist: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final playlist = args is SharedPlaylistModel ? args : SharedPlaylistModel.defaultSample();
+          return SharedPlaylistScreen(playlist: playlist);
+        },
+        startDiscussion: (context) => const StartDiscussionScreen(),
+        photoUpload: (context) => const PhotoUploadScreen(),
+        photoPostDisplay: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final post = args is PostItemModel ? args : null;
+          return PhotoPostDisplayScreen(post: post);
+        },
+        videoUpload: (context) => const VideoUploadScreen(),
+        videoPostDisplay: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final post = args is PostItemModel ? args : null;
+          return VideoPostDisplayScreen(post: post);
+        },
         listenerDiscovery: (context) => const ListenerDiscoveryScreen(),
         listenerSearch: (context) => const ListenerSearchScreen(),
         similarTasteProfile: (context) {
@@ -260,19 +332,23 @@ class AppRoutes {
         privacySettings: (context) => const PrivacySettingsScreen(),
         changePassword: (context) => const ChangePasswordScreen(),
         passwordUpdated: (context) => const PasswordUpdatedScreen(),
-        forgotPassword: (context) {
+        reportContent: (context) {
           final args = ModalRoute.of(context)?.settings.arguments;
-          final role = args is AuthRole ? args : AuthRole.listener;
-          return ForgotPasswordScreen(role: role);
+          final content = args is ReportableContent ? args : ReportableContent.defaultContent();
+          return ReportContentScreen(content: content);
         },
-        checkYourInbox: (context) {
+        reportSuccess: (context) {
           final args = ModalRoute.of(context)?.settings.arguments;
-          final role = args is AuthRole
-              ? args
-              : (args is Map ? args['role'] as AuthRole? : null) ??
-                    AuthRole.listener;
-          final email = args is Map ? args['email'] as String? : null;
-          return CheckYourInboxScreen(role: role, email: email);
+          final reportId = args is String ? args : '#VIVA-REP-78492';
+          return ReportSuccessScreen(reportId: reportId);
         },
+        myReports: (context) => const MyReportsScreen(),
+        reportDetails: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final report = args is ReportItem ? args : ReportItem.defaultSample();
+          return ReportDetailsScreen(report: report);
+        },
+        achievements: (context) => const AchievementsScreen(),
+        earnedBadges: (context) => const EarnedBadgesScreen(),
       };
 }

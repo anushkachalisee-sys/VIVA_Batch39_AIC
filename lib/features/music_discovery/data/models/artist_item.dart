@@ -1,4 +1,5 @@
 import 'package:viva/core/constants/app_assets.dart';
+import '../../domain/entities/discovered_artist_entity.dart';
 
 class ArtistItem {
   final String id;
@@ -14,6 +15,7 @@ class ArtistItem {
   bool isFollowing;
   bool isFavourite;
   bool isFeatured;
+  final bool isFirestoreBacked;
 
   ArtistItem({
     required this.id,
@@ -29,8 +31,35 @@ class ArtistItem {
     this.isFollowing = false,
     this.isFavourite = false,
     this.isFeatured = false,
+    this.isFirestoreBacked = false,
   })  : biography = biography ?? description,
         additionalGenres = additionalGenres ?? [genre, 'Pop', 'Live Session'];
+
+  /// Converts a Firestore-backed [DiscoveredArtistEntity] into an [ArtistItem]
+  /// preserving its Firebase Auth UID in [id].
+  factory ArtistItem.fromDiscoveredArtist(DiscoveredArtistEntity entity) {
+    final bioText = (entity.bio != null && entity.bio!.trim().isNotEmpty)
+        ? entity.bio!.trim()
+        : (entity.artistType != null && entity.artistType!.trim().isNotEmpty
+            ? entity.artistType!.trim()
+            : 'VIVA Artist');
+    return ArtistItem(
+      id: entity.uid,
+      name: entity.displayName,
+      genre: entity.genre,
+      followerCount: entity.followersLabel,
+      imagePath: entity.photoUrl ?? '',
+      description: bioText,
+      biography: bioText,
+      additionalGenres: [
+        entity.genre,
+        if (entity.artistType != null && entity.artistType!.trim().isNotEmpty)
+          entity.artistType!.trim(),
+      ],
+      isFeatured: entity.isFeatured,
+      isFirestoreBacked: true,
+    );
+  }
 }
 
 class ArtistRepository {

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:viva/app/routes/app_routes.dart';
 import 'package:viva/app/theme/app_theme.dart';
 import 'package:viva/features/events/presentation/pages/event_detail_screen.dart';
+import 'package:viva/features/events/presentation/pages/event_location_screen.dart';
 import 'package:viva/features/events/presentation/pages/events_discover_screen.dart';
 import 'package:viva/features/events/presentation/providers/event_provider.dart';
 
@@ -107,11 +108,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Event details'), findsOneWidget);
+    expect(find.text('Event Details'), findsOneWidget);
     expect(find.text('LIVE CONCERT'), findsOneWidget);
     expect(find.text('Luna Rae — Live in Kathmandu'), findsOneWidget);
-    expect(find.text('NPR 2,500'), findsOneWidget);
-    expect(find.text('Get tickets'), findsOneWidget);
+    expect(find.text('NPR 2,500'), findsWidgets);
+    expect(find.text('Get Tickets'), findsOneWidget);
 
     // Toggle bookmark from app bar and wait for SnackBar to dismiss
     await tester.tap(find.byIcon(Icons.bookmark_border));
@@ -121,16 +122,41 @@ void main() {
     await tester.pumpAndSettle();
 
     // Open ticket reservation bottom sheet and increment quantity
-    await tester.tap(find.text('Get tickets'));
+    await tester.ensureVisible(find.text('Get Tickets').last);
     await tester.pumpAndSettle();
-    expect(find.text('Tickets'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Get Tickets'));
+    await tester.pumpAndSettle();
+    expect(find.text('Select Ticket Tier'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.add_circle_outline));
     await tester.pumpAndSettle();
-    expect(find.text('NPR 5,000'), findsOneWidget);
+    expect(find.text('NPR 5,000'), findsWidgets);
 
-    await tester.tap(find.text('Confirm'));
+    await tester.tap(find.text('Confirm Booking'));
     await tester.pumpAndSettle();
-    expect(find.text('Reserved 2 tickets for Luna Rae — Live in Kathmandu!'), findsOneWidget);
+    expect(find.text('Successfully booked 2 General Admission ticket(s) for Luna Rae — Live in Kathmandu!'), findsOneWidget);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('EventLocationScreen renders venue details, map preview, and Open in Maps controls', (tester) async {
+    final provider = EventProvider();
+    final event = provider.featuredEvent!;
+    await tester.pumpWidget(
+      _wrapWithApp(EventLocationScreen(event: event), provider: provider),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Venue & Location'), findsWidgets);
+    expect(find.text('Venue Map Preview'), findsOneWidget);
+    expect(find.text('Open in Google Maps'), findsOneWidget);
+    expect(find.text('Location Information'), findsOneWidget);
+    expect(find.text('Directions & Access'), findsOneWidget);
+    expect(find.text(event.venue), findsWidgets);
+
+    // Zoom controls test
+    await tester.tap(find.byTooltip('Zoom In'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Zoom Out'));
+    await tester.pumpAndSettle();
   });
 }

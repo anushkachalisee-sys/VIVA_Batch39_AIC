@@ -51,6 +51,15 @@ class SettingsScreen extends StatelessWidget {
             const _SettingsHeroHeader(),
             const SizedBox(height: AppDimensions.space24),
             SettingsOptionTile(
+              icon: Icons.workspace_premium_rounded,
+              title: 'Achievements & Badges',
+              subtitle: 'View earned badges, progress & levels',
+              onTap: () {
+                Navigator.pushNamed(context, AppRoutes.achievements);
+              },
+            ),
+            const SizedBox(height: AppDimensions.space16),
+            SettingsOptionTile(
               icon: Icons.security_rounded,
               title: 'Privacy Settings',
               subtitle: 'Control who can see your activity',
@@ -65,6 +74,24 @@ class SettingsScreen extends StatelessWidget {
               subtitle: 'Update your password',
               onTap: () {
                 Navigator.pushNamed(context, AppRoutes.changePassword);
+              },
+            ),
+            const SizedBox(height: AppDimensions.space16),
+            SettingsOptionTile(
+              icon: Icons.report_gmailerrorred_rounded,
+              title: 'My Reports',
+              subtitle: 'Track your submitted content reports',
+              onTap: () {
+                Navigator.pushNamed(context, AppRoutes.myReports);
+              },
+            ),
+            const SizedBox(height: AppDimensions.space16),
+            SettingsOptionTile(
+              icon: Icons.flag_rounded,
+              title: 'Report Content',
+              subtitle: 'Submit a new content report',
+              onTap: () {
+                Navigator.pushNamed(context, AppRoutes.reportContent);
               },
             ),
             const SizedBox(height: AppDimensions.space24),

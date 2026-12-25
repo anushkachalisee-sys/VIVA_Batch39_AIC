@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:viva/core/constants/app_assets.dart';
+import 'package:viva/features/artist_dashboard/data/artist_post_model.dart';
 import 'package:viva/features/artist_view_profile/domain/entities/artist_view_profile_entity.dart';
 
 /// Data model for the Artist View Profile feature supporting Cloud Firestore
@@ -145,28 +146,92 @@ class ArtistViewProfileModel extends ArtistViewProfileEntity {
     );
   }
 
-  /// Maps a Firestore `posts` document into an [ArtistUpdateEntity].
+  /// Maps an [ArtistPostModel] from `artist_posts/{postId}` into an [ArtistUpdateEntity].
+  static ArtistUpdateEntity fromArtistPostModel(
+    ArtistPostModel post, {
+    required String fallbackAuthorName,
+    String fallbackAvatarPath = '',
+    Map<String, dynamic>? rawData,
+  }) {
+    final displayTime = post.publishedAt ?? post.createdAt;
+    final authorName =
+        (post.artistName != null && post.artistName!.trim().isNotEmpty)
+            ? post.artistName!.trim()
+            : fallbackAuthorName;
+    final avatarPath = (post.artistAvatarUrl != null &&
+            post.artistAvatarUrl!.trim().isNotEmpty)
+        ? post.artistAvatarUrl!.trim()
+        : fallbackAvatarPath;
+
+    return ArtistUpdateEntity(
+      id: post.postId,
+      authorName: authorName,
+      authorAvatarPath: avatarPath,
+      postedAt: _formatRelativeTime(displayTime),
+      content: post.content,
+      likesCount: _parseInt(rawData?['likesCount'] ?? rawData?['likes']),
+      commentsCount: _parseInt(rawData?['commentsCount'] ?? rawData?['comments']),
+    );
+  }
+
+  /// Filters out draft [ArtistPostModel]s, sorts published posts by
+  /// `publishedAt` descending (falling back to `createdAt`), and maps them
+  /// to [ArtistUpdateEntity] items.
+  static List<ArtistUpdateEntity> mapPublishedArtistPosts(
+    Iterable<({ArtistPostModel post, Map<String, dynamic> rawData})> items, {
+    required String fallbackAuthorName,
+    String fallbackAvatarPath = '',
+  }) {
+    final published = items.where((item) => !item.post.isDraft).toList()
+      ..sort((a, b) {
+        final aDate = a.post.publishedAt ?? a.post.createdAt;
+        final bDate = b.post.publishedAt ?? b.post.createdAt;
+        return bDate.compareTo(aDate);
+      });
+
+    return published
+        .map(
+          (item) => fromArtistPostModel(
+            item.post,
+            fallbackAuthorName: fallbackAuthorName,
+            fallbackAvatarPath: fallbackAvatarPath,
+            rawData: item.rawData,
+          ),
+        )
+        .toList();
+  }
+
+  /// Maps a Firestore `artist_posts` document into an [ArtistUpdateEntity].
   static ArtistUpdateEntity updateFromMap(
     Map<String, dynamic> map, {
     required String documentId,
     required String fallbackAuthorName,
     String fallbackAvatarPath = '',
   }) {
-    final createdAt = _parseDateTime(map['createdAt'] ?? map['postedAt']);
+    final displayDate = _parseDateTime(
+      map['publishedAt'] ?? map['createdAt'] ?? map['postedAt'],
+    );
     final postedAtLabel = _firstNonEmptyString([
           map['postedAtLabel'],
           if (map['postedAt'] is String) map['postedAt'] as String?,
         ]) ??
-        (createdAt != null ? _formatRelativeTime(createdAt) : 'Recently');
+        (displayDate != null ? _formatRelativeTime(displayDate) : 'Recently');
+
+    final resolvedId = _firstNonEmptyString([
+          documentId,
+          map['postId'],
+        ]) ??
+        '';
 
     return ArtistUpdateEntity(
-      id: documentId,
+      id: resolvedId,
       authorName: _firstNonEmptyString([
-            map['authorName'],
             map['artistName'],
+            map['authorName'],
           ]) ??
           fallbackAuthorName,
       authorAvatarPath: _firstNonEmptyString([
+            map['artistAvatarUrl'],
             map['authorAvatarUrl'],
             map['authorAvatarPath'],
             map['avatarUrl'],
@@ -318,11 +383,13 @@ class ArtistViewProfileModel extends ArtistViewProfileEntity {
   static String _formatCompactNumber(int count) {
     if (count >= 1000000) {
       final millions = count / 1000000;
-      return '${millions.toStringAsFixed(millions >= 10 ? 0 : 1)}M';
+      final decimals = (millions * 10).round() % 10 == 0 ? 0 : 1;
+      return '${millions.toStringAsFixed(decimals)}M';
     }
     if (count >= 1000) {
       final thousands = count / 1000;
-      return '${thousands.toStringAsFixed(thousands >= 10 ? 0 : 1)}K';
+      final decimals = (thousands * 10).round() % 10 == 0 ? 0 : 1;
+      return '${thousands.toStringAsFixed(decimals)}K';
     }
     return '$count';
   }
