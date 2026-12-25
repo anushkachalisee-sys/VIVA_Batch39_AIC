@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:viva/app/routes/app_routes.dart';
 import 'package:viva/core/constants/colors.dart';
 import '../models/listener_profile_summary.dart';
 
 class AchievementsSection extends StatelessWidget {
   final ListenerProfileSummary profile;
+  final VoidCallback? onSeeAllTap;
 
   const AchievementsSection({
     super.key,
     required this.profile,
+    this.onSeeAllTap,
   });
 
   @override
@@ -19,14 +22,59 @@ class AchievementsSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Section Title
-          const Text(
-            'Achievements',
-            style: TextStyle(
-              color: AppColors.primaryText,
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
+          // Section Title Header with "See All" action button
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              GestureDetector(
+                onTap: () {
+                  if (onSeeAllTap != null) {
+                    onSeeAllTap!();
+                  } else {
+                    Navigator.pushNamed(context, AppRoutes.achievements);
+                  }
+                },
+                child: const Text(
+                  'Achievements',
+                  style: TextStyle(
+                    color: AppColors.primaryText,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              InkWell(
+                onTap: () {
+                  if (onSeeAllTap != null) {
+                    onSeeAllTap!();
+                  } else {
+                    Navigator.pushNamed(context, AppRoutes.achievements);
+                  }
+                },
+                borderRadius: BorderRadius.circular(12),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                  child: Row(
+                    children: [
+                      Text(
+                        'See All',
+                        style: TextStyle(
+                          color: AppColors.primaryPink,
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      SizedBox(width: 2),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: AppColors.primaryPink,
+                        size: 18,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
 
@@ -36,10 +84,15 @@ class AchievementsSection extends StatelessWidget {
             runSpacing: 8.0,
             children: profile.achievements.map((achievement) {
               final isTwin = achievement.type.toLowerCase() == 'twin';
-              return _buildAchievementBadge(
-                title: achievement.title,
-                icon: isTwin ? Icons.auto_awesome : Icons.explore_outlined,
-                accentColor: isTwin ? AppColors.primaryPink : AppColors.accentCyan,
+              return GestureDetector(
+                onTap: () {
+                  Navigator.pushNamed(context, AppRoutes.achievements);
+                },
+                child: _buildAchievementBadge(
+                  title: achievement.title,
+                  icon: isTwin ? Icons.auto_awesome : Icons.explore_outlined,
+                  accentColor: isTwin ? AppColors.primaryPink : AppColors.accentCyan,
+                ),
               );
             }).toList(),
           ),
@@ -96,3 +149,4 @@ class AchievementsSection extends StatelessWidget {
     );
   }
 }
+
