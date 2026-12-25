@@ -36,13 +36,13 @@ import 'package:viva/features/community/presentation/pages/start_discussion_scre
 import 'package:viva/features/community/presentation/pages/user_community_page.dart';
 import 'package:viva/features/community/presentation/widgets/fan_post_card.dart';
 import 'package:viva/features/community_notifications/data/models/community_notification_model.dart';
-import 'package:viva/features/community_notifications/presentation/pages/community_notifications_page.dart';
 import 'package:viva/features/community_notifications/presentation/pages/community_alert_detail_page.dart';
+import 'package:viva/features/community_notifications/presentation/pages/community_notifications_page.dart';
 import 'package:viva/features/events/data/models/event_model.dart';
 import 'package:viva/features/events/presentation/pages/add_event_screen.dart';
-import 'package:viva/features/events/presentation/pages/event_preview_screen.dart';
 import 'package:viva/features/events/presentation/pages/event_detail_screen.dart';
 import 'package:viva/features/events/presentation/pages/event_location_screen.dart';
+import 'package:viva/features/events/presentation/pages/event_preview_screen.dart';
 import 'package:viva/features/events/presentation/pages/events_discover_screen.dart';
 import 'package:viva/features/events/presentation/pages/upcoming_events_screen.dart';
 import 'package:viva/features/events/presentation/providers/event_provider.dart';
@@ -163,6 +163,7 @@ class AppRoutes {
               ? args
               : CommunityNotificationModel.dummyNotifications.first;
           return CommunityAlertDetailPage(notification: notification);
+        },
         eventLocation: (context) {
           final args = ModalRoute.of(context)?.settings.arguments;
           final event = args is EventModel ? args : EventProvider().featuredEvent!;
@@ -308,13 +309,6 @@ class AppRoutes {
         listenerDiscovery: (context) => const ListenerDiscoveryScreen(),
         listenerSearch: (context) => const ListenerSearchScreen(),
         similarTasteProfile: (context) {
-          final args = ModalRoute.of(context)?.settings.arguments;
-          final listener = args is ListenerMatchProfile
-              ? args
-              : MockListenerData.recommendedListeners.first;
-          return SimilarTasteProfileScreen(listener: listener);
-        },
-        tasteComparison: (context) {
           final args = ModalRoute.of(context)?.settings.arguments;
           final listener = args is ListenerMatchProfile
               ? args
