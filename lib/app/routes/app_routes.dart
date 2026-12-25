@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:viva/core/constants/app_assets.dart';
 import 'package:viva/features/account_settings/presentation/screens/change_password_screen.dart';
+import 'package:viva/features/account_settings/presentation/screens/my_reports_screen.dart';
 import 'package:viva/features/account_settings/presentation/screens/password_updated_screen.dart';
 import 'package:viva/features/account_settings/presentation/screens/privacy_settings_screen.dart';
+import 'package:viva/features/account_settings/presentation/screens/report_content_screen.dart';
+import 'package:viva/features/account_settings/presentation/screens/report_details_screen.dart';
+import 'package:viva/features/account_settings/presentation/screens/report_model.dart';
+import 'package:viva/features/account_settings/presentation/screens/report_success_screen.dart';
 import 'package:viva/features/account_settings/presentation/screens/settings_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/artist_fan_interactions_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/comment_reply_screen.dart';
@@ -36,9 +41,12 @@ import 'package:viva/features/events/data/models/event_model.dart';
 import 'package:viva/features/events/presentation/pages/add_event_screen.dart';
 import 'package:viva/features/events/presentation/pages/event_preview_screen.dart';
 import 'package:viva/features/events/presentation/pages/event_detail_screen.dart';
+import 'package:viva/features/events/presentation/pages/event_location_screen.dart';
 import 'package:viva/features/events/presentation/pages/events_discover_screen.dart';
 import 'package:viva/features/events/presentation/pages/upcoming_events_screen.dart';
 import 'package:viva/features/events/presentation/providers/event_provider.dart';
+import 'package:viva/features/listener_profile/presentation/pages/achievements_screen.dart';
+import 'package:viva/features/listener_profile/presentation/pages/earned_badges_screen.dart';
 import 'package:viva/features/listener_profile/presentation/pages/edit_profile_screen.dart';
 import 'package:viva/features/lyrics/presentation/lyrics_search_screen.dart';
 import 'package:viva/features/mood/presentation/pages/mood_selection_page.dart';
@@ -102,6 +110,7 @@ class AppRoutes {
   static const String eventDetail = '/event-detail';
   static const String addEvent = '/artist-add-event';
   static const String eventPreview = '/artist-event-preview';
+  static const String eventLocation = '/event-location';
   static const String artistDiscussions = '/artist-discussions';
   static const String discussionDetails = '/discussion-details';
   static const String communityPostDetail = '/community-post-detail';
@@ -124,6 +133,12 @@ class AppRoutes {
   static const String passwordUpdated = '/password-updated';
   static const String communityNotifications = '/community-notifications';
   static const String communityAlertDetail = '/community-alert-detail';
+  static const String reportContent = '/report-content';
+  static const String reportSuccess = '/report-success';
+  static const String myReports = '/my-reports';
+  static const String reportDetails = '/report-details';
+  static const String achievements = '/achievements';
+  static const String earnedBadges = '/earned-badges';
 
   static Map<String, WidgetBuilder> get routes => {
         userLogin: (context) => const UserLoginPage(),
@@ -147,6 +162,10 @@ class AppRoutes {
               ? args
               : CommunityNotificationModel.dummyNotifications.first;
           return CommunityAlertDetailPage(notification: notification);
+        eventLocation: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final event = args is EventModel ? args : EventProvider().featuredEvent!;
+          return EventLocationScreen(event: event);
         },
         moodSelection: (context) => const MoodSelectionScreen(),
         discover: (context) => const DiscoverScreen(),
@@ -305,5 +324,40 @@ class AppRoutes {
         privacySettings: (context) => const PrivacySettingsScreen(),
         changePassword: (context) => const ChangePasswordScreen(),
         passwordUpdated: (context) => const PasswordUpdatedScreen(),
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final listener = args is ListenerMatchProfile
+              ? args
+              : MockListenerData.recommendedListeners.first;
+          return SimilarTasteProfileScreen(listener: listener);
+        },
+        tasteComparison: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final listener = args is ListenerMatchProfile
+              ? args
+              : MockListenerData.recommendedListeners.first;
+          return TasteComparisonScreen(listener: listener);
+        },
+        settings: (context) => const SettingsScreen(),
+        privacySettings: (context) => const PrivacySettingsScreen(),
+        changePassword: (context) => const ChangePasswordScreen(),
+        passwordUpdated: (context) => const PasswordUpdatedScreen(),
+        reportContent: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final content = args is ReportableContent ? args : ReportableContent.defaultContent();
+          return ReportContentScreen(content: content);
+        },
+        reportSuccess: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final reportId = args is String ? args : '#VIVA-REP-78492';
+          return ReportSuccessScreen(reportId: reportId);
+        },
+        myReports: (context) => const MyReportsScreen(),
+        reportDetails: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final report = args is ReportItem ? args : ReportItem.defaultSample();
+          return ReportDetailsScreen(report: report);
+        },
+        achievements: (context) => const AchievementsScreen(),
+        earnedBadges: (context) => const EarnedBadgesScreen(),
       };
 }
