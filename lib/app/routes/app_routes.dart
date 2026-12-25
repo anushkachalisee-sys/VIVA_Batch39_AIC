@@ -32,6 +32,8 @@ import 'package:viva/features/events/data/models/event_model.dart';
 import 'package:viva/features/events/presentation/pages/event_detail_screen.dart';
 import 'package:viva/features/events/presentation/pages/events_discover_screen.dart';
 import 'package:viva/features/events/presentation/pages/upcoming_events_screen.dart';
+import 'package:viva/features/events/presentation/pages/event_reminder_settings_screen.dart';
+import 'package:viva/features/events/presentation/pages/event_notifications_screen.dart';
 import 'package:viva/features/listener_profile/presentation/pages/edit_profile_screen.dart';
 import 'package:viva/features/lyrics/presentation/lyrics_search_screen.dart';
 import 'package:viva/features/mood/presentation/pages/mood_selection_page.dart';
@@ -104,6 +106,8 @@ class AppRoutes {
   static const String privacySettings = '/privacy-settings';
   static const String changePassword = '/change-password';
   static const String passwordUpdated = '/password-updated';
+  static const String eventReminderSettings = '/event-reminder-settings';
+  static const String notifications = '/notifications';
 
   static Map<String, WidgetBuilder> get routes => {
         userLogin: (context) => const UserLoginPage(),
@@ -113,6 +117,8 @@ class AppRoutes {
         lyricsSearch: (context) => const LyricsSearchScreen(),
         eventsDiscover: (context) => const EventsDiscoverScreen(),
         upcomingEvents: (context) => const UpcomingEventsScreen(),
+        eventReminderSettings: (context) => const EventReminderSettingsScreen(),
+        notifications: (context) => const EventNotificationsScreen(),
         eventDetail: (context) {
           final args = ModalRoute.of(context)?.settings.arguments;
           final event = args is EventModel
