@@ -3,6 +3,11 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:viva/features/community/presentation/pages/community_feed_screen.dart';
+import 'package:viva/features/community_notifications/presentation/providers/community_notification_provider.dart';
+import 'package:viva/features/events/presentation/providers/event_provider.dart';
+import 'package:viva/features/events/presentation/providers/artist_event_provider.dart';
+
 import 'package:viva/features/account_settings/presentation/screens/settings_screen.dart';
 import 'app/routes/app_routes.dart';
 import 'app/startup/startup_auth_gate.dart';
@@ -16,6 +21,7 @@ import 'features/account_settings/presentation/screens/report_success_screen.dar
 import 'features/artist_view_profile/domain/repositories/artist_view_profile_repository.dart';
 import 'features/artist_view_profile/presentation/viewmodels/artist_view_profile_viewmodel.dart';
 import 'features/authentication/presentation/providers/auth_provider.dart';
+import 'features/community/presentation/providers/community_provider.dart';
 import 'features/events/presentation/pages/event_location_screen.dart';
 import 'features/events/presentation/providers/event_provider.dart';
 import 'features/listener_profile/domain/repositories/listener_profile_repository.dart';
@@ -43,6 +49,15 @@ void main() async {
         ),
         ChangeNotifierProvider(
           create: (_) => EventProvider(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => ArtistEventProvider(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => CommunityProvider(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => CommunityNotificationProvider(),
         ),
         Provider<ListenerProfileRepository>.value(
           value: DependencyInjection.listenerProfileRepository,

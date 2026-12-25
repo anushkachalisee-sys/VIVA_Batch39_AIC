@@ -122,14 +122,19 @@ void main() {
     await tester.pumpAndSettle();
 
     // Open ticket reservation bottom sheet and increment quantity
-    await tester.tap(find.text('Get Tickets'));
+    await tester.ensureVisible(find.text('Get Tickets').last);
     await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Get Tickets'));
+    await tester.pumpAndSettle();
+    expect(find.text('Select Ticket Tier'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.add_circle_outline));
     await tester.pumpAndSettle();
     expect(find.text('NPR 5,000'), findsWidgets);
 
     await tester.tap(find.text('Confirm Booking'));
+    await tester.pumpAndSettle();
+    expect(find.text('Successfully booked 2 General Admission ticket(s) for Luna Rae — Live in Kathmandu!'), findsOneWidget);
     await tester.pumpAndSettle();
   });
 

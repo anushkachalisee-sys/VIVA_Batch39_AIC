@@ -70,6 +70,17 @@ class _ArtistViewProfileScreenState extends State<ArtistViewProfileScreen> {
     return ArtistViewProfileModel.lanaDelRey;
   }
 
+  void _showFeedbackSnackBar(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message, style: AppTextStyles.body),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+  }
+
   // Isolated follow toggle for straightforward backend integration later.
   void _toggleFollow(ArtistViewProfileEntity artist) {
     setState(() {
@@ -115,17 +126,6 @@ class _ArtistViewProfileScreenState extends State<ArtistViewProfileScreen> {
           ? 'Joined ${artist.community.name}'
           : 'Left ${artist.community.name}',
     );
-  }
-
-  void _showFeedbackSnackBar(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message, style: AppTextStyles.body),
-          duration: const Duration(seconds: 2),
-        ),
-      );
   }
 
   void _showCommentsSheet(ArtistUpdateEntity update) {
