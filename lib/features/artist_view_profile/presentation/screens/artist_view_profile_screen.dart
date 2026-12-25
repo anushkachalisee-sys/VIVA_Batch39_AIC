@@ -130,8 +130,9 @@ class _ArtistViewProfileScreenState extends State<ArtistViewProfileScreen> {
         );
       }
       return;
-    }
+    } // Closes the Firestore if block.
 
+    // Fallback for non-Firestore artists.
     setState(() {
       _isFollowing = !_isFollowing;
     });
@@ -140,6 +141,17 @@ class _ArtistViewProfileScreenState extends State<ArtistViewProfileScreen> {
           ? 'Following ${artist.name}'
           : 'Unfollowed ${artist.name}',
     );
+  }
+
+  void _showFeedbackSnackBar(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message, style: AppTextStyles.body),
+          duration: const Duration(seconds: 2),
+        ),
+      );
   }
 
   void _handleBackTap(ArtistViewProfileEntity? artist) {
@@ -175,17 +187,6 @@ class _ArtistViewProfileScreenState extends State<ArtistViewProfileScreen> {
           ? 'Joined ${artist.community.name}'
           : 'Left ${artist.community.name}',
     );
-  }
-
-  void _showFeedbackSnackBar(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message, style: AppTextStyles.body),
-          duration: const Duration(seconds: 2),
-        ),
-      );
   }
 
   void _showCommentsSheet(ArtistUpdateEntity update) {

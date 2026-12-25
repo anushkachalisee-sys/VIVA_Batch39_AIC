@@ -12,6 +12,10 @@ import 'package:viva/features/community/presentation/pages/discussion_thread_scr
 import 'package:viva/features/community/presentation/pages/start_discussion_screen.dart';
 import 'package:viva/features/community/presentation/pages/artist_community_page.dart';
 import 'package:viva/features/events/presentation/pages/events_discover_screen.dart';
+import 'package:viva/features/community_notifications/presentation/providers/community_notification_provider.dart';
+import 'package:viva/features/community_notifications/presentation/pages/community_notifications_page.dart';
+import 'package:viva/features/community_notifications/presentation/pages/community_alert_detail_page.dart';
+import 'package:viva/features/community_notifications/presentation/widgets/in_app_community_alert.dart';
 
 class CommunityFeedScreen extends StatefulWidget {
   const CommunityFeedScreen({super.key});
@@ -161,6 +165,48 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                                 child: const Icon(Icons.star, color: AppColors.primaryPurple, size: 16),
                               ),
                             ),
+                            const SizedBox(width: 8),
+                            // Notification Bell
+                            Consumer<CommunityNotificationProvider>(
+                              builder: (context, notificationProvider, child) {
+                                final unread = notificationProvider.unreadCount;
+                                return GestureDetector(
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(builder: (context) => const CommunityNotificationsPage()),
+                                    );
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.all(9),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.searchBackground,
+                                      borderRadius: BorderRadius.circular(16),
+                                      border: Border.all(color: AppColors.searchBorder),
+                                    ),
+                                    child: Stack(
+                                      clipBehavior: Clip.none,
+                                      children: [
+                                        const Icon(Icons.notifications_outlined, color: Colors.white, size: 18),
+                                        if (unread > 0)
+                                          Positioned(
+                                            right: -2,
+                                            top: -2,
+                                            child: Container(
+                                              width: 8,
+                                              height: 8,
+                                              decoration: const BoxDecoration(
+                                                color: AppColors.accentCyan,
+                                                shape: BoxShape.circle,
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
                           ],
                         ),
                       ],
@@ -178,6 +224,28 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                       ],
                     ),
                     const SizedBox(height: 18),
+
+                    // In-App Community Alert Banner
+                    Consumer<CommunityNotificationProvider>(
+                      builder: (context, notificationProvider, child) {
+                        final alert = notificationProvider.inAppAlertNotification;
+                        if (alert == null) return const SizedBox.shrink();
+                        return InAppCommunityAlert(
+                          notification: alert,
+                          onViewAlert: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => CommunityAlertDetailPage(notification: alert),
+                              ),
+                            );
+                          },
+                          onDismiss: () {
+                            notificationProvider.dismissInAppAlert();
+                          },
+                        );
+                      },
+                    ),
 
                     // C. Search Bar
                     Container(
