@@ -799,6 +799,136 @@ class EventDetailScreen extends StatelessWidget {
                     ],
                   ),
                 ),
+                const SizedBox(height: 16),
+
+                // D2. Event Reminder Card (US21 Preview)
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppColors.cardBackground,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: currentEvent.isReminderEnabled
+                          ? AppColors.primaryPurple.withValues(alpha: 0.6)
+                          : AppColors.cardBorder,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primaryPurple.withValues(alpha: 0.2),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.alarm_on_rounded,
+                                  color: AppColors.primaryPink,
+                                  size: 18,
+                                ),
+                              ),
+                              const SizedBox(width: 14),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'Event Reminder',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    currentEvent.isReminderEnabled
+                                        ? 'Set for ${currentEvent.reminderTiming}'
+                                        : 'Reminders disabled for event',
+                                    style: TextStyle(
+                                      color: currentEvent.isReminderEnabled
+                                          ? AppColors.accentCyan
+                                          : AppColors.secondaryText,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                          Switch.adaptive(
+                            value: currentEvent.isReminderEnabled,
+                            activeColor: AppColors.primaryPink,
+                            onChanged: (val) {
+                              eventProvider.toggleEventReminder(
+                                  currentEvent.eventId, val, currentEvent.reminderTiming);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    val
+                                        ? 'Reminder enabled (${currentEvent.reminderTiming})'
+                                        : 'Reminder disabled for this event',
+                                  ),
+                                  backgroundColor: AppColors.cardBackground,
+                                  duration: const Duration(seconds: 1),
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.white,
+                                side: const BorderSide(color: AppColors.cardBorder),
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10)),
+                                padding: const EdgeInsets.symmetric(vertical: 8),
+                              ),
+                              onPressed: () {
+                                Navigator.pushNamed(
+                                    context, AppRoutes.eventReminderSettings);
+                              },
+                              icon: const Icon(Icons.settings_outlined,
+                                  size: 16, color: AppColors.primaryPink),
+                              label: const Text('Configure Settings',
+                                  style: TextStyle(fontSize: 12)),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.white,
+                                side: const BorderSide(color: AppColors.cardBorder),
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10)),
+                                padding: const EdgeInsets.symmetric(vertical: 8),
+                              ),
+                              onPressed: () {
+                                Navigator.pushNamed(
+                                    context, AppRoutes.notifications);
+                              },
+                              icon: const Icon(Icons.notifications_outlined,
+                                  size: 16, color: AppColors.accentCyan),
+                              label: const Text('View Notifications',
+                                  style: TextStyle(fontSize: 12)),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 22),
 
                 // E. About the Event

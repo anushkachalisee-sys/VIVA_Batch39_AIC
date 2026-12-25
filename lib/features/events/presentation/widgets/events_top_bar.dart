@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:viva/app/routes/app_routes.dart';
 import 'package:viva/core/constants/app_assets.dart';
 import 'package:viva/core/constants/colors.dart';
 import 'package:viva/features/community/presentation/pages/user_community_page.dart';
 import 'package:viva/features/music_discovery/presentation/pages/discover_screen.dart';
 import 'package:viva/features/listener_profile/presentation/pages/listener_profile_page.dart';
+import 'package:viva/features/events/presentation/providers/event_provider.dart';
 
 /// Shared top bar for the Events Discover and Upcoming Events screens.
 class EventsTopBar extends StatelessWidget {
@@ -77,44 +79,44 @@ class EventsTopBar extends StatelessWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: AppColors.searchBackground,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.searchBorder),
-                  ),
-                  child: IconButton(
-                    padding: EdgeInsets.zero,
-                    icon: const Icon(Icons.notifications_outlined, color: Colors.white, size: 18),
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('No new event notifications'),
-                          backgroundColor: AppColors.cardBackground,
-                          duration: Duration(seconds: 1),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                Positioned(
-                  top: 6,
-                  right: 7,
-                  child: Container(
-                    width: 7,
-                    height: 7,
-                    decoration: const BoxDecoration(
-                      color: AppColors.primaryPink,
-                      shape: BoxShape.circle,
+            Consumer<EventProvider>(
+              builder: (context, eventProvider, _) {
+                final unreadCount = eventProvider.unreadNotificationsCount;
+                return Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: AppColors.searchBackground,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.searchBorder),
+                      ),
+                      child: IconButton(
+                        padding: EdgeInsets.zero,
+                        icon: const Icon(Icons.notifications_outlined, color: Colors.white, size: 18),
+                        onPressed: () {
+                          Navigator.pushNamed(context, AppRoutes.notifications);
+                        },
+                      ),
                     ),
-                  ),
-                ),
-              ],
+                    if (unreadCount > 0)
+                      Positioned(
+                        top: 6,
+                        right: 7,
+                        child: Container(
+                          width: 7,
+                          height: 7,
+                          decoration: const BoxDecoration(
+                            color: AppColors.primaryPink,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
             ),
             const SizedBox(width: 8),
             GestureDetector(

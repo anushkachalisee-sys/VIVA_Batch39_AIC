@@ -18,6 +18,8 @@ class EventModel {
   final bool isThisWeek;
   final String ticketUrl;
   final String availabilityStatus;
+  bool isReminderEnabled;
+  String reminderTiming;
 
   EventModel({
     required this.eventId,
@@ -39,6 +41,8 @@ class EventModel {
     this.isThisWeek = false,
     this.ticketUrl = 'https://viva.music/tickets/checkout',
     this.availabilityStatus = 'Tickets Available',
+    this.isReminderEnabled = true,
+    this.reminderTiming = '1 hour before',
   });
 
   /// Returns the day part of [eventDate] (e.g. '18' from '18 Oct').
@@ -116,6 +120,8 @@ class EventModel {
         'monthGroup': monthGroup,
         'ticketUrl': ticketUrl,
         'availabilityStatus': availabilityStatus,
+        'isReminderEnabled': isReminderEnabled,
+        'reminderTiming': reminderTiming,
       };
 
   factory EventModel.fromJson(Map<String, dynamic> json) => EventModel(
@@ -137,5 +143,7 @@ class EventModel {
         monthGroup: json['monthGroup'] ?? 'October',
         ticketUrl: json['ticketUrl'] ?? 'https://viva.music/tickets/checkout',
         availabilityStatus: json['availabilityStatus'] ?? 'Tickets Available',
+        isReminderEnabled: json['isReminderEnabled'] ?? true,
+        reminderTiming: json['reminderTiming'] ?? '1 hour before',
       );
 }

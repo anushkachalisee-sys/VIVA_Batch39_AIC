@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:viva/features/events/data/models/event_model.dart';
+import 'package:viva/features/events/data/models/event_notification_model.dart';
 import 'package:viva/core/constants/app_assets.dart';
 
 class EventProvider extends ChangeNotifier {
@@ -9,6 +10,11 @@ class EventProvider extends ChangeNotifier {
   String _selectedDateFilter = 'Any date'; // 'Any date', 'Today', 'This week', 'This month'
   String _selectedTypeFilter = 'All types'; // 'All types', 'Concerts', 'Festivals', 'Live music'
   String _sortBy = 'Soonest first'; // 'Soonest first', 'Latest first', 'Price: Low to High', 'Price: High to Low'
+
+  bool _masterRemindersEnabled = true;
+  String _globalReminderTiming = '1 hour before';
+  final List<EventNotificationModel> _notifications =
+      EventNotificationModel.sampleNotifications;
 
   final List<EventModel> _events = [
     EventModel(
@@ -210,5 +216,60 @@ class EventProvider extends ChangeNotifier {
       map.putIfAbsent(evt.monthGroup, () => []).add(evt);
     }
     return map;
+  }
+
+  // Reminder & Notification Getters & Methods
+  bool get masterRemindersEnabled => _masterRemindersEnabled;
+  String get globalReminderTiming => _globalReminderTiming;
+  List<EventNotificationModel> get notifications => _notifications;
+  int get unreadNotificationsCount => _notifications.where((n) => !n.isRead).length;
+
+  void setMasterRemindersEnabled(bool enabled) {
+    if (_masterRemindersEnabled == enabled) return;
+    _masterRemindersEnabled = enabled;
+    notifyListeners();
+  }
+
+  void setGlobalReminderTiming(String timing) {
+    if (_globalReminderTiming == timing) return;
+    _globalReminderTiming = timing;
+    for (var e in _events) {
+      e.reminderTiming = timing;
+    }
+    notifyListeners();
+  }
+
+  void toggleEventReminder(String eventId, bool enabled, String timing) {
+    final idx = _events.indexWhere((e) => e.eventId == eventId);
+    if (idx == -1) return;
+    _events[idx].isReminderEnabled = enabled;
+    _events[idx].reminderTiming = timing;
+    notifyListeners();
+  }
+
+  void markNotificationAsRead(String id) {
+    final idx = _notifications.indexWhere((n) => n.id == id);
+    if (idx != -1 && !_notifications[idx].isRead) {
+      _notifications[idx].isRead = true;
+      notifyListeners();
+    }
+  }
+
+  void markAllNotificationsAsRead() {
+    bool changed = false;
+    for (var n in _notifications) {
+      if (!n.isRead) {
+        n.isRead = true;
+        changed = true;
+      }
+    }
+    if (changed) notifyListeners();
+  }
+
+  void clearAllNotifications() {
+    if (_notifications.isNotEmpty) {
+      _notifications.clear();
+      notifyListeners();
+    }
   }
 }
