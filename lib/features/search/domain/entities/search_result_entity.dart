@@ -19,6 +19,7 @@ class SearchResultEntity {
   final List<String> tags;
   final int popularity;
   final DateTime? createdAt;
+  final DateTime? eventDate;
   final bool isVerified;
   final String? genre;
   final String? location;
@@ -32,6 +33,7 @@ class SearchResultEntity {
     this.tags = const <String>[],
     this.popularity = 0,
     this.createdAt,
+    this.eventDate,
     this.isVerified = false,
     this.genre,
     this.location,
@@ -46,6 +48,7 @@ class SearchResultEntity {
     List<String>? tags,
     int? popularity,
     DateTime? createdAt,
+    DateTime? eventDate,
     bool? isVerified,
     String? genre,
     String? location,
@@ -59,6 +62,7 @@ class SearchResultEntity {
       tags: tags ?? this.tags,
       popularity: popularity ?? this.popularity,
       createdAt: createdAt ?? this.createdAt,
+      eventDate: eventDate ?? this.eventDate,
       isVerified: isVerified ?? this.isVerified,
       genre: genre ?? this.genre,
       location: location ?? this.location,
@@ -77,6 +81,7 @@ class SearchResultEntity {
         _listEquals(other.tags, tags) &&
         other.popularity == popularity &&
         other.createdAt == createdAt &&
+        other.eventDate == eventDate &&
         other.isVerified == isVerified &&
         other.genre == genre &&
         other.location == location;
@@ -92,6 +97,7 @@ class SearchResultEntity {
         Object.hashAll(tags),
         popularity,
         createdAt,
+        eventDate,
         isVerified,
         genre,
         location,
