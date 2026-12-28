@@ -47,6 +47,9 @@ import 'package:viva/features/events/presentation/pages/events_discover_screen.d
 import 'package:viva/features/events/presentation/pages/upcoming_events_screen.dart';
 import 'package:viva/features/events/presentation/pages/event_reminder_settings_screen.dart';
 import 'package:viva/features/events/presentation/pages/event_notifications_screen.dart';
+import 'package:viva/features/events/presentation/pages/concert_buddies_screen.dart';
+import 'package:viva/features/events/presentation/pages/attendee_profile_screen.dart';
+import 'package:viva/features/events/data/models/concert_buddy_model.dart';
 import 'package:viva/features/events/presentation/providers/event_provider.dart';
 import 'package:viva/features/listener_profile/presentation/pages/achievements_screen.dart';
 import 'package:viva/features/listener_profile/presentation/pages/earned_badges_screen.dart';
@@ -114,6 +117,8 @@ class AppRoutes {
   static const String addEvent = '/artist-add-event';
   static const String eventPreview = '/artist-event-preview';
   static const String eventLocation = '/event-location';
+  static const String concertBuddies = '/concert-buddies';
+  static const String attendeeProfile = '/attendee-profile';
   static const String artistDiscussions = '/artist-discussions';
   static const String discussionDetails = '/discussion-details';
   static const String communityPostDetail = '/community-post-detail';
@@ -174,6 +179,12 @@ class AppRoutes {
           final args = ModalRoute.of(context)?.settings.arguments;
           final event = args is EventModel ? args : EventProvider().featuredEvent!;
           return EventLocationScreen(event: event);
+        },
+        concertBuddies: (context) => const ConcertBuddiesScreen(),
+        attendeeProfile: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final attendee = args is AttendeeModel ? args : MockConcertBuddyData.getAttendeesForConcert('concert_1').first;
+          return AttendeeProfileScreen(attendee: attendee);
         },
         moodSelection: (context) => const MoodSelectionScreen(),
         discover: (context) => const DiscoverScreen(),
