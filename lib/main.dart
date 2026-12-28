@@ -33,6 +33,10 @@ import 'features/music_discovery/domain/repositories/artist_discovery_repository
 import 'features/music_discovery/domain/repositories/artist_relations_repository.dart';
 import 'features/music_discovery/presentation/viewmodels/artist_discovery_viewmodel.dart';
 import 'features/music_discovery/presentation/viewmodels/artist_relations_viewmodel.dart';
+import 'features/artist_profile/presentation/providers/artist_profile_provider.dart';
+import 'features/artist_profile/presentation/artist_profile_screen.dart';
+import 'features/artist_profile/presentation/edit_artist_profile_screen.dart';
+import 'features/music_discovery/data/models/artist_item.dart';
 import 'features/listener_profile/presentation/widgets/badge_details_bottom_sheet.dart';
 import 'features/music_preferences/domain/repositories/music_preference_repository.dart';
 import 'firebase_options.dart';
@@ -49,6 +53,9 @@ void main() async {
       providers: [
         ChangeNotifierProvider<AuthProvider>.value(
           value: DependencyInjection.authProvider,
+        ),
+        ChangeNotifierProvider<ArtistProfileProvider>.value(
+          value: DependencyInjection.artistProfileProvider,
         ),
         Provider<MusicPreferenceRepository>.value(
           value: DependencyInjection.musicPreferenceRepository,
@@ -122,9 +129,7 @@ class VivaApp extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.dark,
       routes: AppRoutes.routes,
-      home: Firebase.apps.isEmpty
-          ? const UserLoginPage()
-          : const StartupAuthGate(),
+      home: ArtistProfileScreen(artist: ArtistRepository.artists.first),
     );
   }
 }
