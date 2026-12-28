@@ -35,6 +35,8 @@ import 'features/music_discovery/presentation/viewmodels/artist_discovery_viewmo
 import 'features/music_discovery/presentation/viewmodels/artist_relations_viewmodel.dart';
 import 'features/listener_profile/presentation/widgets/badge_details_bottom_sheet.dart';
 import 'features/music_preferences/domain/repositories/music_preference_repository.dart';
+import 'features/search/domain/repositories/search_repository.dart';
+import 'features/search/presentation/viewmodels/search_viewmodel.dart';
 import 'firebase_options.dart';
 
 void main() async {
@@ -103,6 +105,12 @@ void main() async {
             vm.syncWithAuthenticatedUser(authProvider.currentUser?.uid);
             return vm;
           },
+        ),
+        Provider<SearchRepository>.value(
+          value: DependencyInjection.searchRepository,
+        ),
+        ChangeNotifierProvider<SearchViewModel>(
+          create: (_) => DependencyInjection.createSearchViewModel(),
         ),
       ],
       child: const VivaApp(),
