@@ -314,6 +314,7 @@ class SearchRemoteDataSourceImpl implements SearchRemoteDataSource {
   Future<List<SearchResultModel>> _fetchEvents() async {
     final docs = await _safeQueryCollection(eventsCollection);
     return docs
+        .where((doc) => doc.data()['isDraft'] != true)
         .map(
           (doc) => SearchResultModel.fromEventFirestore(
             documentId: doc.id,

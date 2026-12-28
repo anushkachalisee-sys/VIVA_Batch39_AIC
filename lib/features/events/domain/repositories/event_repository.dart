@@ -15,9 +15,14 @@ abstract class EventRepository {
   /// Retrieves all published events for discovery and upcoming listings.
   Future<List<EventModel>> getPublishedEvents();
 
-  /// Retrieves all events (published and drafts) created by the given artist,
-  /// or the currently authenticated artist when [artistId] is omitted.
-  Future<List<EventModel>> getEventsByArtist({String? artistId});
+  /// Retrieves events created by the given artist, or the currently
+  /// authenticated artist when [artistId] is omitted.
+  ///
+  /// Excludes drafts by default unless [includeDrafts] is `true`.
+  Future<List<EventModel>> getEventsByArtist({
+    String? artistId,
+    bool includeDrafts = false,
+  });
 
   /// Retrieves a single event by its [eventId], or `null` if not found.
   Future<EventModel?> getEventById(String eventId);

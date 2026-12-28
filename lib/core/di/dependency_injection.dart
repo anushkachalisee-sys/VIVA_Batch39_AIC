@@ -48,6 +48,11 @@ import '../../features/artist_dashboard/data/datasources/artist_post_remote_data
 import '../../features/artist_dashboard/data/repositories/artist_post_repository_impl.dart';
 import '../../features/artist_dashboard/domain/repositories/artist_post_repository.dart';
 import '../../features/artist_dashboard/presentation/artist_post_provider.dart';
+import '../../features/events/data/datasources/event_remote_datasource.dart';
+import '../../features/events/data/repositories/event_repository_impl.dart';
+import '../../features/events/domain/repositories/event_repository.dart';
+import '../../features/events/presentation/providers/artist_event_provider.dart';
+import '../../features/events/presentation/providers/event_provider.dart';
 import '../../features/search/data/datasources/search_remote_datasource.dart';
 import '../../features/search/data/repositories/search_repository_impl.dart';
 import '../../features/search/domain/entities/search_query_params.dart';
@@ -84,6 +89,8 @@ class DependencyInjection {
   static ArtistRelationsRepository? _artistRelationsRepository;
   static SearchRemoteDataSource? _searchRemoteDataSource;
   static SearchRepository? _searchRepository;
+  static EventRemoteDataSource? _eventRemoteDataSource;
+  static EventRepository? _eventRepository;
 
   // Use Cases
   static LoginUseCase? _loginUseCase;
@@ -420,6 +427,26 @@ class DependencyInjection {
     );
   }
 
+  // Getters for US38 Events Backend
+  static EventRemoteDataSource get eventRemoteDataSource =>
+      _eventRemoteDataSource ??= EventRemoteDataSourceImpl(
+        firestore: firestore,
+        firebaseAuth: firebaseAuth,
+      );
+
+  static EventRepository get eventRepository => _eventRepository ??=
+      EventRepositoryImpl(remoteDataSource: eventRemoteDataSource);
+
+  static EventProvider createEventProvider({EventRepository? repository}) {
+    return EventProvider(repository: repository ?? eventRepository);
+  }
+
+  static ArtistEventProvider createArtistEventProvider({
+    EventRepository? repository,
+  }) {
+    return ArtistEventProvider(repository: repository ?? eventRepository);
+  }
+
   /// Returns a centralized, lazy-initialized instance of [AuthProvider]
   /// with all nine required domain use cases injected.
   static AuthProvider get authProvider =>
@@ -466,6 +493,8 @@ class DependencyInjection {
     _artistRelationsRepository = null;
     _searchRemoteDataSource = null;
     _searchRepository = null;
+    _eventRemoteDataSource = null;
+    _eventRepository = null;
     _getArtistViewProfileUseCase = null;
     _searchItemsUseCase = null;
     _getSearchHistoryUseCase = null;
