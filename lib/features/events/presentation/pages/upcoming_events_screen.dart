@@ -21,8 +21,13 @@ class _UpcomingEventsScreenState extends State<UpcomingEventsScreen> {
   @override
   void initState() {
     super.initState();
-    final initialQuery = context.read<EventProvider>().searchQuery;
-    _searchController = TextEditingController(text: initialQuery);
+    final eventProvider = context.read<EventProvider>();
+    _searchController = TextEditingController(text: eventProvider.searchQuery);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<EventProvider>().loadEvents();
+      }
+    });
   }
 
   @override

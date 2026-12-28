@@ -1,16 +1,33 @@
 import 'package:flutter/foundation.dart';
-import 'package:viva/features/events/data/models/event_model.dart';
 import 'package:viva/core/constants/app_assets.dart';
+import 'package:viva/core/errors/failures.dart';
+import 'package:viva/features/events/data/models/event_model.dart';
+import 'package:viva/features/events/domain/repositories/event_repository.dart';
 
 class EventProvider extends ChangeNotifier {
-  String _searchQuery = '';
-  String _selectedCategory = 'Nearby'; // 'Nearby', 'This week', 'Concerts', 'Festivals'
-  String _selectedLocationFilter = 'Kathmandu'; // 'Kathmandu', 'Lalitpur', 'Bhaktapur', 'All'
-  String _selectedDateFilter = 'Any date'; // 'Any date', 'Today', 'This week', 'This month'
-  String _selectedTypeFilter = 'All types'; // 'All types', 'Concerts', 'Festivals', 'Live music'
-  String _sortBy = 'Soonest first'; // 'Soonest first', 'Latest first', 'Price: Low to High', 'Price: High to Low'
+  final EventRepository? _repository;
 
-  final List<EventModel> _events = [
+  EventProvider({EventRepository? repository})
+      : _repository = repository,
+        _events = repository == null ? List<EventModel>.from(_sampleEvents) : [];
+
+  String _searchQuery = '';
+  String _selectedCategory =
+      'Nearby'; // 'Nearby', 'This week', 'Concerts', 'Festivals'
+  String _selectedLocationFilter =
+      'Kathmandu'; // 'Kathmandu', 'Lalitpur', 'Bhaktapur', 'All'
+  String _selectedDateFilter =
+      'Any date'; // 'Any date', 'Today', 'This week', 'This month'
+  String _selectedTypeFilter =
+      'All types'; // 'All types', 'Concerts', 'Festivals', 'Live music'
+  String _sortBy =
+      'Soonest first'; // 'Soonest first', 'Latest first', 'Price: Low to High', 'Price: High to Low'
+
+  bool _isLoading = false;
+  bool _hasLoaded = false;
+  String? _errorMessage;
+
+  static final List<EventModel> _sampleEvents = [
     EventModel(
       eventId: 'evt_1',
       eventName: 'Luna Rae — Live in Kathmandu',
@@ -21,7 +38,8 @@ class EventProvider extends ChangeNotifier {
       venue: 'Hyatt Regency, Kathmandu',
       location: 'Kathmandu',
       category: 'Concerts',
-      description: 'Luna Rae takes the stage in Kathmandu. Head to Hyatt Regency for an evening of live music.',
+      description:
+          'Luna Rae takes the stage in Kathmandu. Head to Hyatt Regency for an evening of live music.',
       ticketPrice: 2500.0,
       isFeatured: true,
       isBookmarked: false,
@@ -38,7 +56,8 @@ class EventProvider extends ChangeNotifier {
       venue: 'Dasharath Rangasala • Tripureshwor',
       location: 'Kathmandu',
       category: 'Festivals',
-      description: 'The biggest electronic and synth-wave festival of the year! Multiple stages, world-class DJs, and stunning light installations under the autumn sky.',
+      description:
+          'The biggest electronic and synth-wave festival of the year! Multiple stages, world-class DJs, and stunning light installations under the autumn sky.',
       ticketPrice: 1800.0,
       isFeatured: false,
       isBookmarked: true,
@@ -55,7 +74,8 @@ class EventProvider extends ChangeNotifier {
       venue: 'Purple Haze • Thamel',
       location: 'Kathmandu',
       category: 'Live music',
-      description: 'Join The Wild Hours for an intimate acoustic and soul session celebrating their latest chart-topping singles. Limited seating available.',
+      description:
+          'Join The Wild Hours for an intimate acoustic and soul session celebrating their latest chart-topping singles. Limited seating available.',
       ticketPrice: 1200.0,
       isFeatured: false,
       isBookmarked: false,
@@ -64,17 +84,65 @@ class EventProvider extends ChangeNotifier {
     ),
   ];
 
+  final List<EventModel> _events;
+
   String get searchQuery => _searchQuery;
   String get selectedCategory => _selectedCategory;
   String get selectedLocationFilter => _selectedLocationFilter;
   String get selectedDateFilter => _selectedDateFilter;
   String get selectedTypeFilter => _selectedTypeFilter;
   String get sortBy => _sortBy;
-  List<EventModel> get events => _events;
+  bool get isLoading => _isLoading;
+  bool get hasLoaded => _hasLoaded;
+  String? get errorMessage => _errorMessage;
+  List<EventModel> get events => List.unmodifiable(_events);
 
   EventModel? get featuredEvent {
     if (_events.isEmpty) return null;
     return _events.firstWhere((e) => e.isFeatured, orElse: () => _events.first);
+  }
+
+  /// Loads published events from Firestore when a repository is configured.
+  Future<void> loadEvents({bool forceRefresh = false}) async {
+    if (_repository == null) return;
+    if (_isLoading || (_hasLoaded && !forceRefresh)) return;
+
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final fetched = await _repository.getPublishedEvents();
+      _events
+        ..clear()
+        ..addAll(fetched.where((e) => !e.isDraft));
+      _hasLoaded = true;
+    } on Failure catch (f) {
+      _errorMessage = f.message;
+    } catch (e) {
+      _errorMessage = 'Failed to load events: $e';
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Inserts or updates a published event in memory after artist publishing.
+  void upsertPublishedEvent(EventModel event) {
+    if (event.isDraft) return;
+    final idx = _events.indexWhere((e) => e.eventId == event.eventId);
+    if (idx == -1) {
+      _events.insert(0, event);
+    } else {
+      _events[idx] = event;
+    }
+    notifyListeners();
+  }
+
+  void clearError() {
+    if (_errorMessage == null) return;
+    _errorMessage = null;
+    notifyListeners();
   }
 
   void setSearchQuery(String query) {
@@ -128,11 +196,30 @@ class EventProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void toggleBookmark(String eventId) {
+  Future<void> toggleBookmark(String eventId) async {
     final idx = _events.indexWhere((e) => e.eventId == eventId);
     if (idx == -1) return;
-    _events[idx].isBookmarked = !_events[idx].isBookmarked;
+
+    final previousState = _events[idx].isBookmarked;
+    _events[idx].isBookmarked = !previousState;
+    _errorMessage = null;
     notifyListeners();
+
+    if (_repository == null) return;
+
+    try {
+      final persistedState = await _repository.toggleBookmark(eventId);
+      _events[idx].isBookmarked = persistedState;
+      notifyListeners();
+    } on Failure catch (f) {
+      _events[idx].isBookmarked = previousState;
+      _errorMessage = f.message;
+      notifyListeners();
+    } catch (e) {
+      _events[idx].isBookmarked = previousState;
+      _errorMessage = 'Failed to update bookmark: $e';
+      notifyListeners();
+    }
   }
 
   bool _matchesSearch(EventModel e) {
@@ -145,45 +232,78 @@ class EventProvider extends ChangeNotifier {
         e.category.toLowerCase().contains(q);
   }
 
+  bool _matchesCategory(EventModel e, String selected) {
+    final normalizedSelected = selected.toLowerCase();
+    final normalizedEvent = e.category.toLowerCase();
+    if (normalizedSelected == normalizedEvent) return true;
+    if (normalizedSelected == 'concerts' && normalizedEvent == 'concert') {
+      return true;
+    }
+    if (normalizedSelected == 'festivals' && normalizedEvent == 'festival') {
+      return true;
+    }
+    return false;
+  }
+
   /// Events matching the Discover screen's search query and category chip.
   List<EventModel> get discoverEvents {
     return _events.where((e) {
+      if (e.isDraft) return false;
       if (!_matchesSearch(e)) return false;
       if (_selectedCategory == 'This week') return e.isThisWeek;
       if (_selectedCategory == 'Concerts' || _selectedCategory == 'Festivals') {
-        return e.category.toLowerCase() == _selectedCategory.toLowerCase();
+        return _matchesCategory(e, _selectedCategory);
       }
       return true;
     }).toList();
   }
 
   EventModel? get discoverFeaturedEvent {
-    final matches = discoverEvents.where((e) => e.isFeatured);
-    return matches.isNotEmpty ? matches.first : null;
+    final featuredMatches = discoverEvents.where((e) => e.isFeatured);
+    if (featuredMatches.isNotEmpty) return featuredMatches.first;
+    return discoverEvents.isNotEmpty ? discoverEvents.first : null;
   }
 
   List<EventModel> get discoverUpcomingEvents {
-    return discoverEvents.where((e) => !e.isFeatured).toList();
+    final featured = discoverFeaturedEvent;
+    return discoverEvents
+        .where((e) => featured == null || e.eventId != featured.eventId)
+        .toList();
   }
 
   /// Events matching the Upcoming screen's dropdowns, search query, and sort order.
   List<EventModel> get filteredEvents {
+    final now = DateTime.now();
     var list = _events.where((e) {
+      if (e.isDraft) return false;
+
       if (_selectedLocationFilter != 'All' &&
           e.location.toLowerCase() != _selectedLocationFilter.toLowerCase()) {
         return false;
       }
 
       if (_selectedDateFilter == 'Today') {
-        if (e.eventId != 'evt_1') return false;
+        if (_repository == null) {
+          if (e.eventId != 'evt_1') return false;
+        } else {
+          final d = e.sortableDate.toLocal();
+          if (d.year != now.year || d.month != now.month || d.day != now.day) {
+            return false;
+          }
+        }
       } else if (_selectedDateFilter == 'This week') {
         if (!e.isThisWeek) return false;
       } else if (_selectedDateFilter == 'This month') {
-        if (e.monthGroup.toLowerCase() != 'october') return false;
+        if (_repository == null) {
+          if (e.monthGroup.toLowerCase() != 'october') return false;
+        } else {
+          final d = e.sortableDate.toLocal();
+          if (d.year != now.year || d.month != now.month) return false;
+        }
       }
 
       if (_selectedTypeFilter != 'All types' &&
-          e.category.toLowerCase() != _selectedTypeFilter.toLowerCase()) {
+          !_matchesCategory(e, _selectedTypeFilter)) {
         return false;
       }
 

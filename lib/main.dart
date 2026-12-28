@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:viva/features/community/presentation/pages/community_feed_screen.dart';
 import 'package:viva/features/community_notifications/presentation/providers/community_notification_provider.dart';
+import 'package:viva/features/events/domain/repositories/event_repository.dart';
 import 'package:viva/features/events/presentation/providers/event_provider.dart';
 import 'package:viva/features/events/presentation/providers/artist_event_provider.dart';
 
@@ -55,11 +56,23 @@ void main() async {
         Provider<MusicPreferenceRepository>.value(
           value: DependencyInjection.musicPreferenceRepository,
         ),
-        ChangeNotifierProvider<EventProvider>(
-          create: (_) => EventProvider(),
+        Provider<EventRepository>.value(
+          value: DependencyInjection.eventRepository,
         ),
-        ChangeNotifierProvider(
-          create: (_) => ArtistEventProvider(),
+        ChangeNotifierProvider<EventProvider>(
+          create: (_) => DependencyInjection.createEventProvider(),
+        ),
+        ChangeNotifierProxyProvider<AuthProvider, ArtistEventProvider>(
+          create: (_) => DependencyInjection.createArtistEventProvider(),
+          update: (_, authProvider, provider) {
+            final target =
+                provider ?? DependencyInjection.createArtistEventProvider();
+            target.syncAuthenticatedArtist(
+              artistId: authProvider.currentUser?.uid,
+              artistName: authProvider.currentUser?.displayName,
+            );
+            return target;
+          },
         ),
         ChangeNotifierProvider(
           create: (_) => CommunityProvider(),
