@@ -48,6 +48,9 @@ import '../../features/artist_dashboard/data/datasources/artist_post_remote_data
 import '../../features/artist_dashboard/data/repositories/artist_post_repository_impl.dart';
 import '../../features/artist_dashboard/domain/repositories/artist_post_repository.dart';
 import '../../features/artist_dashboard/presentation/artist_post_provider.dart';
+import '../../features/mood/data/datasources/mood_firestore_datasource.dart';
+import '../../features/mood/data/repositories/mood_repository.dart';
+import '../../features/mood/presentation/viewmodels/mood_viewmodel.dart';
 
 /// Centralized Dependency Injection container for VIVA.
 ///
@@ -64,7 +67,8 @@ class DependencyInjection {
   static AuthRepository? _authRepository;
   static ListenerProfileRemoteDataSource? _listenerProfileRemoteDataSource;
   static ListenerProfileRepository? _listenerProfileRepository;
-  static MusicPreferenceFirestoreDataSource? _musicPreferenceFirestoreDataSource;
+  static MusicPreferenceFirestoreDataSource?
+  _musicPreferenceFirestoreDataSource;
   static MusicPreferenceRepository? _musicPreferenceRepository;
   static ArtistViewProfileRemoteDataSource? _artistViewProfileRemoteDataSource;
   static ArtistViewProfileRepository? _artistViewProfileRepository;
@@ -72,6 +76,8 @@ class DependencyInjection {
   static ArtistDiscoveryRepository? _artistDiscoveryRepository;
   static ArtistRelationsRemoteDataSource? _artistRelationsRemoteDataSource;
   static ArtistRelationsRepository? _artistRelationsRepository;
+  static MoodFirestoreDataSource? _moodFirestoreDataSource;
+  static MoodRepository? _moodRepository;
 
   // Use Cases
   static LoginUseCase? _loginUseCase;
@@ -174,8 +180,9 @@ class DependencyInjection {
 
   // Getters for Artist Discovery (Firestore-backed)
   static ArtistDiscoveryRemoteDataSource get artistDiscoveryRemoteDataSource =>
-      _artistDiscoveryRemoteDataSource ??=
-          ArtistDiscoveryRemoteDataSourceImpl(firestore: firestore);
+      _artistDiscoveryRemoteDataSource ??= ArtistDiscoveryRemoteDataSourceImpl(
+        firestore: firestore,
+      );
 
   static ArtistDiscoveryRepository get artistDiscoveryRepository =>
       _artistDiscoveryRepository ??= ArtistDiscoveryRepositoryImpl(
@@ -191,13 +198,11 @@ class DependencyInjection {
   }
 
   // Getters for US11 Following & Favourite Artists (Firestore-backed)
-  static ArtistRelationsRemoteDataSource
-      get artistRelationsRemoteDataSource =>
-          _artistRelationsRemoteDataSource ??=
-              ArtistRelationsRemoteDataSourceImpl(
-            firestore: firestore,
-            firebaseAuth: firebaseAuth,
-          );
+  static ArtistRelationsRemoteDataSource get artistRelationsRemoteDataSource =>
+      _artistRelationsRemoteDataSource ??= ArtistRelationsRemoteDataSourceImpl(
+        firestore: firestore,
+        firebaseAuth: firebaseAuth,
+      );
 
   static ArtistRelationsRepository get artistRelationsRepository =>
       _artistRelationsRepository ??= ArtistRelationsRepositoryImpl(
@@ -210,6 +215,19 @@ class DependencyInjection {
     return ArtistRelationsViewModel(
       repository: repository ?? artistRelationsRepository,
     );
+  }
+
+  // Getters for Mood Recommendations (Firestore-backed)
+  static MoodFirestoreDataSource get moodFirestoreDataSource =>
+      _moodFirestoreDataSource ??= MoodFirestoreDataSourceImpl(
+        firestore: firestore,
+      );
+
+  static MoodRepository get moodRepository => _moodRepository ??=
+      MoodRepository(firestoreDataSource: moodFirestoreDataSource);
+
+  static MoodViewModel createMoodViewModel({MoodRepository? repository}) {
+    return MoodViewModel(repository: repository ?? moodRepository);
   }
 
   // Getters for US04 Listener Profile Management & Avatar Setup
@@ -343,9 +361,7 @@ class DependencyInjection {
   static ArtistPostProvider createArtistPostProvider({
     ArtistPostRepository? repository,
   }) {
-    return ArtistPostProvider(
-      repository: repository ?? artistPostRepository,
-    );
+    return ArtistPostProvider(repository: repository ?? artistPostRepository);
   }
 
   /// Returns a centralized, lazy-initialized instance of [AuthProvider]
@@ -392,6 +408,8 @@ class DependencyInjection {
     _artistDiscoveryRepository = null;
     _artistRelationsRemoteDataSource = null;
     _artistRelationsRepository = null;
+    _moodFirestoreDataSource = null;
+    _moodRepository = null;
     _getArtistViewProfileUseCase = null;
     _loginUseCase = null;
     _registerUseCase = null;
