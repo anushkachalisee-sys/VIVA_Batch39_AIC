@@ -48,6 +48,10 @@ import '../../features/artist_dashboard/data/datasources/artist_post_remote_data
 import '../../features/artist_dashboard/data/repositories/artist_post_repository_impl.dart';
 import '../../features/artist_dashboard/domain/repositories/artist_post_repository.dart';
 import '../../features/artist_dashboard/presentation/artist_post_provider.dart';
+import '../../features/artist_profile/data/datasources/artist_profile_remote_datasource.dart';
+import '../../features/artist_profile/data/repositories/artist_profile_repository_impl.dart';
+import '../../features/artist_profile/domain/repositories/artist_profile_repository.dart';
+import '../../features/artist_profile/presentation/providers/artist_profile_provider.dart';
 
 /// Centralized Dependency Injection container for VIVA.
 ///
@@ -72,6 +76,9 @@ class DependencyInjection {
   static ArtistDiscoveryRepository? _artistDiscoveryRepository;
   static ArtistRelationsRemoteDataSource? _artistRelationsRemoteDataSource;
   static ArtistRelationsRepository? _artistRelationsRepository;
+  static ArtistProfileRemoteDataSource? _artistProfileRemoteDataSource;
+  static ArtistProfileRepository? _artistProfileRepository;
+  static ArtistProfileProvider? _artistProfileProvider;
 
   // Use Cases
   static LoginUseCase? _loginUseCase;
@@ -348,6 +355,30 @@ class DependencyInjection {
     );
   }
 
+  // Getters for US30 Artist Profile Editing & Management
+  static ArtistProfileRemoteDataSource get artistProfileRemoteDataSource =>
+      _artistProfileRemoteDataSource ??= ArtistProfileRemoteDataSourceImpl(
+        firestore: firestore,
+        firebaseAuth: firebaseAuth,
+        storage: firebaseStorage,
+      );
+
+  static ArtistProfileRepository get artistProfileRepository =>
+      _artistProfileRepository ??= ArtistProfileRepositoryImpl(
+        remoteDataSource: artistProfileRemoteDataSource,
+      );
+
+  static ArtistProfileProvider get artistProfileProvider =>
+      _artistProfileProvider ??= createArtistProfileProvider();
+
+  static ArtistProfileProvider createArtistProfileProvider({
+    ArtistProfileRepository? repository,
+  }) {
+    return ArtistProfileProvider(
+      repository: repository ?? artistProfileRepository,
+    );
+  }
+
   /// Returns a centralized, lazy-initialized instance of [AuthProvider]
   /// with all nine required domain use cases injected.
   static AuthProvider get authProvider =>
@@ -371,6 +402,10 @@ class DependencyInjection {
   /// Resets DI container singletons (useful for testing or session isolation).
   @visibleForTesting
   static void reset() {
+    _artistProfileProvider?.dispose();
+    _artistProfileProvider = null;
+    _artistProfileRemoteDataSource = null;
+    _artistProfileRepository = null;
     _artistPostProvider?.dispose();
     _artistPostProvider = null;
     _artistPostRemoteDataSource = null;
@@ -392,6 +427,10 @@ class DependencyInjection {
     _artistDiscoveryRepository = null;
     _artistRelationsRemoteDataSource = null;
     _artistRelationsRepository = null;
+    _getArtistViewProfileUseCase = null;
+    _loginUseCase = null;
+    _registerUseCase = null;
+    _sendPasswordResetUseCase = null;
     _getArtistViewProfileUseCase = null;
     _loginUseCase = null;
     _registerUseCase = null;
