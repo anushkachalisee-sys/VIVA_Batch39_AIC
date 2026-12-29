@@ -10,10 +10,13 @@ import 'package:viva/features/account_settings/presentation/screens/report_detai
 import 'package:viva/features/account_settings/presentation/screens/report_model.dart';
 import 'package:viva/features/account_settings/presentation/screens/report_success_screen.dart';
 import 'package:viva/features/account_settings/presentation/screens/settings_screen.dart';
+import 'package:viva/features/artist_dashboard/data/models/poll_model.dart';
 import 'package:viva/features/artist_dashboard/presentation/artist_fan_interactions_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/comment_reply_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/create_post_screen.dart';
+import 'package:viva/features/artist_dashboard/presentation/pages/artist_poll_results_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/pages/new_release_screen.dart';
+import 'package:viva/features/artist_dashboard/presentation/pages/poll_response_summary_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/pages/project_update_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/question_answer_screen.dart';
 import 'package:viva/features/artist_profile/presentation/artist_profile_screen.dart';
@@ -104,6 +107,8 @@ class AppRoutes {
   static const String projectUpdate = '/artist-project-update';
   static const String artistVerification = '/artist-verification';
   static const String artistFanInteractions = '/artist-fan-interactions';
+  static const String artistPollResults = '/artist-poll-results';
+  static const String pollResponseSummary = '/poll-response-summary';
   static const String commentReply = '/comment-reply';
   static const String questionAnswer = '/question-answer';
   static const String userCommunity = '/user-community';
@@ -239,6 +244,16 @@ class AppRoutes {
         projectUpdate: (context) => const ProjectUpdateScreen(),
         artistVerification: (context) => const ArtistVerificationScreen(),
         artistFanInteractions: (context) => const ArtistFanInteractionsScreen(),
+        artistPollResults: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final initialPollId = args is String ? args : null;
+          return ArtistPollResultsScreen(initialPollId: initialPollId);
+        },
+        pollResponseSummary: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final poll = args is PollModel ? args : PollModel.samplePolls.first;
+          return PollResponseSummaryScreen(poll: poll);
+        },
         commentReply: (context) {
           final args = ModalRoute.of(context)?.settings.arguments;
           final interaction = args is FanInteractionModel ? args : FanInteractionModel.defaultSample;

@@ -18,6 +18,8 @@ import 'features/account_settings/presentation/screens/report_content_screen.dar
 import 'features/account_settings/presentation/screens/report_details_screen.dart';
 import 'features/account_settings/presentation/screens/report_model.dart';
 import 'features/account_settings/presentation/screens/report_success_screen.dart';
+import 'features/artist_dashboard/presentation/pages/artist_poll_results_screen.dart';
+import 'features/artist_dashboard/presentation/pages/poll_response_summary_screen.dart';
 import 'features/artist_view_profile/domain/repositories/artist_view_profile_repository.dart';
 import 'features/artist_view_profile/presentation/viewmodels/artist_view_profile_viewmodel.dart';
 import 'features/authentication/presentation/listener/user_login_page.dart';
@@ -122,9 +124,7 @@ class VivaApp extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.dark,
       routes: AppRoutes.routes,
-      home: Firebase.apps.isEmpty
-          ? const UserLoginPage()
-          : const StartupAuthGate(),
+      home: const ArtistPollResultsScreen(),
     );
   }
 }

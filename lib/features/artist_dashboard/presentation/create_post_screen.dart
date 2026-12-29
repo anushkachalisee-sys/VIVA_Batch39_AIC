@@ -352,6 +352,14 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   Row(
                     children: [
                       IconButton(
+                        onPressed: () => Navigator.pushNamed(context, AppRoutes.artistPollResults),
+                        icon: const Icon(Icons.poll_outlined, color: AppColors.primaryPink, size: 22),
+                        tooltip: 'Poll Results',
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                      ),
+                      const SizedBox(width: 12),
+                      IconButton(
                         onPressed: () => Navigator.pushNamed(context, AppRoutes.artistFanInteractions),
                         icon: const Icon(Icons.forum_outlined, color: AppColors.accentCyan, size: 22),
                         tooltip: 'Fan Interactions',
