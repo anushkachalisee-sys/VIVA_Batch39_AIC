@@ -13,6 +13,9 @@ abstract class MoodFirestoreDataSource {
 
   /// Retrieves a single mood document by [moodId] from the Firestore `moods` collection.
   Future<Mood?> getMoodById(String moodId);
+
+  /// Seeds default mood documents into Firestore if they do not already exist.
+  Future<void> seedMoods(List<Mood> moods);
 }
 
 /// Cloud Firestore implementation of [MoodFirestoreDataSource].
@@ -50,6 +53,19 @@ class MoodFirestoreDataSourceImpl implements MoodFirestoreDataSource {
         return null;
       }
       return Mood.fromFirestore(doc);
+    });
+  }
+
+  @override
+  Future<void> seedMoods(List<Mood> moods) async {
+    return _runOperation(() async {
+      for (final mood in moods) {
+        final docRef = _firestore.collection(moodsCollection).doc(mood.id);
+        final docSnap = await docRef.get();
+        if (!docSnap.exists) {
+          await docRef.set(mood.toMap());
+        }
+      }
     });
   }
 

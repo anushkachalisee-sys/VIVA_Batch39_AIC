@@ -18,6 +18,13 @@ class MoodRepository {
     return await _firestoreDataSource.getAllMoods();
   }
 
+  /// Seeds default moods into Cloud Firestore if they do not already exist,
+  /// using [MoodRepository.getAllMoods()] mock data.
+  Future<void> seedDefaultMoodsToFirestore() async {
+    final defaultMoods = getAllMoods();
+    await _firestoreDataSource.seedMoods(defaultMoods);
+  }
+
   /// Preserved static synchronous method returning existing mock mood data
   /// for backward compatibility.
   static List<Mood> getAllMoods() {
