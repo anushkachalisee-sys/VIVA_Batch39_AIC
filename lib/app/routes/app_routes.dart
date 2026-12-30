@@ -14,6 +14,7 @@ import 'package:viva/features/artist_dashboard/presentation/artist_fan_interacti
 import 'package:viva/features/artist_dashboard/presentation/comment_reply_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/create_post_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/pages/create_poll_screen.dart';
+import 'package:viva/features/artist_dashboard/presentation/pages/fan_questions_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/pages/new_release_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/pages/project_update_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/question_answer_screen.dart';
@@ -105,6 +106,7 @@ class AppRoutes {
   static const String editProfile = '/edit-profile';
   static const String createPost = '/create-post';
   static const String createPoll = '/create-poll';
+  static const String fanQuestions = '/fan-questions';
   static const String newRelease = '/artist-new-release';
   static const String projectUpdate = '/artist-project-update';
   static const String artistVerification = '/artist-verification';
@@ -249,6 +251,7 @@ class AppRoutes {
         },
         createPost: (context) => const CreatePostScreen(),
         createPoll: (context) => const CreatePollScreen(),
+        fanQuestions: (context) => const FanQuestionsScreen(),
         newRelease: (context) => const NewReleaseScreen(),
         projectUpdate: (context) => const ProjectUpdateScreen(),
         artistVerification: (context) => const ArtistVerificationScreen(),

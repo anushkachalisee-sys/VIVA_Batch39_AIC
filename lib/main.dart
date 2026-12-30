@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:viva/features/artist_dashboard/presentation/pages/create_poll_screen.dart';
+import 'package:viva/features/artist_dashboard/presentation/pages/fan_questions_screen.dart';
 import 'package:viva/features/community/presentation/pages/community_feed_screen.dart';
 import 'package:viva/features/community_notifications/presentation/providers/community_notification_provider.dart';
 import 'package:viva/features/events/presentation/providers/event_provider.dart';
@@ -123,7 +124,7 @@ class VivaApp extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.dark,
       routes: AppRoutes.routes,
-      home: const CreatePollScreen()
+      home: const FanQuestionsScreen()
     );
   }
 }
