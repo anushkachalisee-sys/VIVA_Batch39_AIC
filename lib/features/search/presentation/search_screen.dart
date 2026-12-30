@@ -320,6 +320,7 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<SearchViewModel>();
+    final canPop = Navigator.canPop(context);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -332,16 +333,44 @@ class _SearchScreenState extends State<SearchScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // 1. CustomSearchBar
-              CustomSearchBar(
-                controller: _searchController,
-                hintText: 'Search songs, artists or lyrics...',
-                showFilterIcon: true,
-                hasActiveFilter: vm.hasActiveFilters,
-                onFilterTap: _openFilterSheet,
-                onChanged: vm.onQueryChanged,
-                onSubmitted: (value) => vm.submitQuery(value),
-                onClear: vm.clearQuery,
+              // 1. Optional Back Button + CustomSearchBar
+              Row(
+                children: [
+                  if (canPop) ...[
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: AppColors.cardBackground,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.cardBorder),
+                      ),
+                      child: IconButton(
+                        padding: EdgeInsets.zero,
+                        tooltip: 'Back',
+                        icon: const Icon(
+                          Icons.arrow_back_ios_new,
+                          size: 16,
+                          color: AppColors.primaryText,
+                        ),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ),
+                    const SizedBox(width: AppDimensions.space12),
+                  ],
+                  Expanded(
+                    child: CustomSearchBar(
+                      controller: _searchController,
+                      hintText: 'Search songs, artists or lyrics...',
+                      showFilterIcon: true,
+                      hasActiveFilter: vm.hasActiveFilters,
+                      onFilterTap: _openFilterSheet,
+                      onChanged: vm.onQueryChanged,
+                      onSubmitted: (value) => vm.submitQuery(value),
+                      onClear: vm.clearQuery,
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: AppDimensions.space16),
 

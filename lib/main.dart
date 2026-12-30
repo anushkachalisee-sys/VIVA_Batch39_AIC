@@ -10,6 +10,7 @@ import 'package:viva/features/events/presentation/providers/event_provider.dart'
 import 'package:viva/features/events/presentation/providers/artist_event_provider.dart';
 
 import 'package:viva/features/account_settings/presentation/screens/settings_screen.dart';
+import 'package:viva/features/search/presentation/search_screen.dart';
 import 'app/routes/app_routes.dart';
 import 'app/startup/startup_auth_gate.dart';
 import 'app/theme/app_theme.dart';
