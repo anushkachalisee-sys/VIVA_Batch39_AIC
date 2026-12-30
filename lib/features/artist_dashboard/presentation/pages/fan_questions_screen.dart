@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:viva/app/routes/app_routes.dart';
 import 'package:viva/core/constants/app_assets.dart';
 import 'package:viva/core/constants/colors.dart';
-import 'package:viva/core/utils/app_notifications.dart';
 import 'package:viva/core/widgets/gradient_button.dart';
 
 /// Data model representing a community fan question.
@@ -37,7 +37,7 @@ class FanQuestionItem {
 /// - Filter tabs: All, Answered, My questions
 /// - Sorting control: Top / Newest
 /// - Community questions list with reusable question cards and voting interaction
-/// - "Ask a question" bottom action button with bottom sheet composer
+/// - "Ask a question" bottom action button navigating to the Ask a Question screen
 class FanQuestionsScreen extends StatefulWidget {
   const FanQuestionsScreen({super.key});
 
@@ -95,112 +95,28 @@ class _FanQuestionsScreenState extends State<FanQuestionsScreen> {
     });
   }
 
-  void _openAskQuestionSheet() {
-    final TextEditingController questionController = TextEditingController();
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.cardBackground,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) {
-        return Padding(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            20,
-            20,
-            MediaQuery.of(context).viewInsets.bottom + 20,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Ask Luna Rae a question',
-                style: TextStyle(
-                  color: AppColors.primaryText,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'Ask about the music or the upcoming Kathmandu show.',
-                style: TextStyle(
-                  color: AppColors.secondaryText,
-                  fontSize: 13,
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: questionController,
-                maxLines: 3,
-                maxLength: 150,
-                style: const TextStyle(
-                  color: AppColors.primaryText,
-                  fontSize: 14,
-                ),
-                cursorColor: AppColors.primaryPurple,
-                decoration: InputDecoration(
-                  hintText: 'Type your question here...',
-                  hintStyle: const TextStyle(
-                    color: AppColors.searchHint,
-                    fontSize: 14,
-                  ),
-                  filled: true,
-                  fillColor: AppColors.background,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppColors.cardBorder),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppColors.cardBorder),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(
-                      color: AppColors.primaryPurple,
-                      width: 1.4,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              GradientButton(
-                text: 'Submit question',
-                onPressed: () {
-                  final text = questionController.text.trim();
-                  if (text.isEmpty) {
-                    AppNotifications.showError('Please enter a question.');
-                    return;
-                  }
-                  setState(() {
-                    _questions.insert(
-                      0,
-                      FanQuestionItem(
-                        id: DateTime.now().millisecondsSinceEpoch.toString(),
-                        questionText: text,
-                        authorName: 'You',
-                        timeAgo: 'Just now',
-                        votes: 1,
-                        isAnswered: false,
-                        isMyQuestion: true,
-                        isUpvoted: true,
-                      ),
-                    );
-                    _selectedFilter = 'My questions';
-                  });
-                  Navigator.pop(context);
-                  AppNotifications.showSuccess('Your question has been posted!');
-                },
-              ),
-            ],
+  Future<void> _navigateToAskQuestion() async {
+    final result = await Navigator.pushNamed(context, AppRoutes.askQuestion);
+    if (result == true) {
+      // If a question was successfully posted, add a sample item to "My questions" and notify
+      setState(() {
+        _questions.insert(
+          0,
+          FanQuestionItem(
+            id: DateTime.now().millisecondsSinceEpoch.toString(),
+            questionText:
+                'What was the first song you wrote for the new EP, and did it change much before release?',
+            authorName: 'You',
+            timeAgo: 'Just now',
+            votes: 1,
+            isAnswered: false,
+            isMyQuestion: true,
+            isUpvoted: true,
           ),
         );
-      },
-    );
+        _selectedFilter = 'My questions';
+      });
+    }
   }
 
   List<FanQuestionItem> get _filteredAndSortedQuestions {
@@ -535,7 +451,7 @@ class _FanQuestionsScreenState extends State<FanQuestionsScreen> {
                   ),
                 ),
 
-                // F. Bottom Action Button
+                // F. Bottom Action Button (Navigates to Ask a Question screen)
                 Container(
                   padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
                   decoration: BoxDecoration(
@@ -548,7 +464,7 @@ class _FanQuestionsScreenState extends State<FanQuestionsScreen> {
                   ),
                   child: GradientButton(
                     text: 'Ask a question',
-                    onPressed: _openAskQuestionSheet,
+                    onPressed: _navigateToAskQuestion,
                     icon: const Icon(
                       Icons.add_rounded,
                       color: AppColors.primaryText,
