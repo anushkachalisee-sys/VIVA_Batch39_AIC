@@ -214,6 +214,7 @@ class EventRemoteDataSourceImpl implements EventRemoteDataSource {
               isBookmarked: bookmarkedIds.contains(doc.id),
             ),
           )
+          .where((e) => !e.isDraft && !e.isCancelled)
           .toList();
 
       events.sort((a, b) => a.sortableDate.compareTo(b.sortableDate));

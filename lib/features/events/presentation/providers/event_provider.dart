@@ -3,12 +3,22 @@ import 'package:viva/core/constants/app_assets.dart';
 import 'package:viva/core/errors/failures.dart';
 import 'package:viva/features/events/data/models/event_model.dart';
 import 'package:viva/features/events/domain/repositories/event_repository.dart';
+import 'package:viva/features/music_discovery/domain/repositories/artist_relations_repository.dart';
+import 'package:viva/features/music_preferences/domain/repositories/music_preference_repository.dart';
 
 class EventProvider extends ChangeNotifier {
   final EventRepository? _repository;
+  final ArtistRelationsRepository? _artistRelationsRepository;
+  final MusicPreferenceRepository? _musicPreferenceRepository;
+  final DateTime Function() _now;
 
-  EventProvider({EventRepository? repository})
-      : _repository = repository,
+  EventProvider({
+    EventRepository? repository,
+    this._artistRelationsRepository,
+    this._musicPreferenceRepository,
+    DateTime Function()? nowProvider,
+  })  : _repository = repository,
+        _now = nowProvider ?? DateTime.now,
         _events = repository == null ? List<EventModel>.from(_sampleEvents) : [];
 
   String _searchQuery = '';
@@ -85,6 +95,8 @@ class EventProvider extends ChangeNotifier {
   ];
 
   final List<EventModel> _events;
+  Set<String> _followedArtistIds = <String>{};
+  List<String> _preferredGenres = <String>[];
 
   String get searchQuery => _searchQuery;
   String get selectedCategory => _selectedCategory;
@@ -96,13 +108,64 @@ class EventProvider extends ChangeNotifier {
   bool get hasLoaded => _hasLoaded;
   String? get errorMessage => _errorMessage;
   List<EventModel> get events => List.unmodifiable(_events);
+  Set<String> get followedArtistIds => Set.unmodifiable(_followedArtistIds);
+  List<String> get preferredGenres => List.unmodifiable(_preferredGenres);
 
   EventModel? get featuredEvent {
-    if (_events.isEmpty) return null;
-    return _events.firstWhere((e) => e.isFeatured, orElse: () => _events.first);
+    final discoverable = upcomingEvents;
+    if (discoverable.isEmpty) return null;
+    return discoverable.firstWhere(
+      (e) => e.isFeatured,
+      orElse: () => discoverable.first,
+    );
   }
 
-  /// Loads published events from Firestore when a repository is configured.
+  /// All active, upcoming published events sorted soonest-first.
+  List<EventModel> get upcomingEvents {
+    final now = _now();
+    final list = _events.where((e) => _isDiscoverable(e, now)).toList();
+    list.sort((a, b) => a.sortableDate.compareTo(b.sortableDate));
+    return list;
+  }
+
+  /// Upcoming published events from artists followed by the current listener (US11).
+  List<EventModel> get followedArtistEvents {
+    if (_followedArtistIds.isEmpty) return const <EventModel>[];
+    return upcomingEvents.where(isFollowedArtistEvent).toList();
+  }
+
+  /// Upcoming published events matching the listener's followed artists (US11)
+  /// or preferred music genres (US05), ordered by relevance then date.
+  List<EventModel> get recommendedEvents {
+    if (_followedArtistIds.isEmpty && _preferredGenres.isEmpty) {
+      return const <EventModel>[];
+    }
+    final matched = upcomingEvents
+        .where((e) => isFollowedArtistEvent(e) || matchesPreferredGenre(e))
+        .toList();
+
+    matched.sort((a, b) {
+      final scoreDiff = _recommendationScore(b).compareTo(_recommendationScore(a));
+      if (scoreDiff != 0) return scoreDiff;
+      return a.sortableDate.compareTo(b.sortableDate);
+    });
+    return matched;
+  }
+
+  /// Whether [event] belongs to an artist followed by the current listener.
+  bool isFollowedArtistEvent(EventModel event) {
+    final artistId = event.artistId.trim();
+    return artistId.isNotEmpty && _followedArtistIds.contains(artistId);
+  }
+
+  /// Whether [event] has at least one music genre matching the listener's
+  /// preferred genres (US05). Event [category] is not treated as a music genre.
+  bool matchesPreferredGenre(EventModel event) {
+    return _matchingGenreCount(event) > 0;
+  }
+
+  /// Loads published events from Firestore when a repository is configured,
+  /// along with optional US11 followed artists and US05 music preferences.
   Future<void> loadEvents({bool forceRefresh = false}) async {
     if (_repository == null) return;
     if (_isLoading || (_hasLoaded && !forceRefresh)) return;
@@ -112,10 +175,14 @@ class EventProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final fetched = await _repository.getPublishedEvents();
+      final results = await Future.wait([
+        _repository.getPublishedEvents(),
+        _loadPersonalizationSafely(),
+      ]);
+      final fetched = results[0] as List<EventModel>;
       _events
         ..clear()
-        ..addAll(fetched.where((e) => !e.isDraft));
+        ..addAll(fetched.where((e) => !e.isDraft && !e.isCancelled));
       _hasLoaded = true;
     } on Failure catch (f) {
       _errorMessage = f.message;
@@ -127,9 +194,52 @@ class EventProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> _loadPersonalizationSafely() async {
+    await Future.wait([
+      _loadFollowedArtistIdsSafely(),
+      _loadPreferredGenresSafely(),
+    ]);
+  }
+
+  Future<void> _loadFollowedArtistIdsSafely() async {
+    final repo = _artistRelationsRepository;
+    if (repo == null) {
+      _followedArtistIds = <String>{};
+      return;
+    }
+    try {
+      _followedArtistIds = await repo.getFollowedArtistIds();
+    } catch (_) {
+      _followedArtistIds = <String>{};
+    }
+  }
+
+  Future<void> _loadPreferredGenresSafely() async {
+    final repo = _musicPreferenceRepository;
+    if (repo == null) {
+      _preferredGenres = <String>[];
+      return;
+    }
+    try {
+      final uid = repo.getCurrentUserId();
+      if (uid == null || uid.trim().isEmpty) {
+        _preferredGenres = <String>[];
+        return;
+      }
+      final prefs = await repo.getMusicPreferencesByUserId(uid);
+      _preferredGenres = prefs?.genres ?? const <String>[];
+    } catch (_) {
+      _preferredGenres = <String>[];
+    }
+  }
+
   /// Inserts or updates a published event in memory after artist publishing.
   void upsertPublishedEvent(EventModel event) {
-    if (event.isDraft) return;
+    if (event.isDraft || event.isCancelled) {
+      _events.removeWhere((e) => e.eventId == event.eventId);
+      notifyListeners();
+      return;
+    }
     final idx = _events.indexWhere((e) => e.eventId == event.eventId);
     if (idx == -1) {
       _events.insert(0, event);
@@ -245,12 +355,52 @@ class EventProvider extends ChangeNotifier {
     return false;
   }
 
+  bool _isDiscoverable(EventModel e, DateTime now) {
+    if (e.isDraft || e.isCancelled) return false;
+    if (_repository != null && !e.isUpcoming(now)) return false;
+    return true;
+  }
+
+  bool _isEventThisWeek(EventModel e, DateTime now) {
+    if (_repository == null) {
+      return e.isThisWeek;
+    }
+    final today = DateTime(now.year, now.month, now.day);
+    final weekEnd = today.add(const Duration(days: 7));
+    final d = e.sortableDate.toLocal();
+    final eventDay = DateTime(d.year, d.month, d.day);
+    return !eventDay.isBefore(today) && eventDay.isBefore(weekEnd);
+  }
+
+  int _matchingGenreCount(EventModel event) {
+    if (_preferredGenres.isEmpty || event.genres.isEmpty) return 0;
+    final normalizedPrefs = _preferredGenres
+        .map((g) => g.trim().toLowerCase())
+        .where((g) => g.isNotEmpty)
+        .toSet();
+    if (normalizedPrefs.isEmpty) return 0;
+
+    var count = 0;
+    for (final genre in event.genres) {
+      if (normalizedPrefs.contains(genre.trim().toLowerCase())) {
+        count += 1;
+      }
+    }
+    return count;
+  }
+
+  int _recommendationScore(EventModel event) {
+    final followWeight = isFollowedArtistEvent(event) ? 10 : 0;
+    return followWeight + _matchingGenreCount(event);
+  }
+
   /// Events matching the Discover screen's search query and category chip.
   List<EventModel> get discoverEvents {
+    final now = _now();
     return _events.where((e) {
-      if (e.isDraft) return false;
+      if (!_isDiscoverable(e, now)) return false;
       if (!_matchesSearch(e)) return false;
-      if (_selectedCategory == 'This week') return e.isThisWeek;
+      if (_selectedCategory == 'This week') return _isEventThisWeek(e, now);
       if (_selectedCategory == 'Concerts' || _selectedCategory == 'Festivals') {
         return _matchesCategory(e, _selectedCategory);
       }
@@ -273,9 +423,9 @@ class EventProvider extends ChangeNotifier {
 
   /// Events matching the Upcoming screen's dropdowns, search query, and sort order.
   List<EventModel> get filteredEvents {
-    final now = DateTime.now();
+    final now = _now();
     var list = _events.where((e) {
-      if (e.isDraft) return false;
+      if (!_isDiscoverable(e, now)) return false;
 
       if (_selectedLocationFilter != 'All' &&
           e.location.toLowerCase() != _selectedLocationFilter.toLowerCase()) {
@@ -292,7 +442,7 @@ class EventProvider extends ChangeNotifier {
           }
         }
       } else if (_selectedDateFilter == 'This week') {
-        if (!e.isThisWeek) return false;
+        if (!_isEventThisWeek(e, now)) return false;
       } else if (_selectedDateFilter == 'This month') {
         if (_repository == null) {
           if (e.monthGroup.toLowerCase() != 'october') return false;

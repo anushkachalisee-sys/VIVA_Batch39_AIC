@@ -1,6 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class EventModel {
+  static const String statusPublished = 'published';
+  static const String statusCancelled = 'cancelled';
+  static const String statusDraft = 'draft';
+
   final String eventId;
   final String artistId;
   final String eventName;
@@ -13,6 +17,7 @@ class EventModel {
   final String address;
   final String location;
   final String category; // 'Concerts', 'Festivals', 'Live music'
+  final List<String> genres;
   final String description;
   final double ticketPrice;
   final int capacity;
@@ -22,6 +27,7 @@ class EventModel {
   final bool isThisWeek;
   final String ticketUrl;
   final String availabilityStatus;
+  final String status;
   final bool isDraft;
   final DateTime? eventDateTime;
   final DateTime? createdAt;
@@ -40,6 +46,7 @@ class EventModel {
     this.address = 'Tripureshwor, Kathmandu, Nepal',
     required this.location,
     required this.category,
+    this.genres = const <String>[],
     required this.description,
     required this.ticketPrice,
     this.capacity = 0,
@@ -49,11 +56,16 @@ class EventModel {
     this.isThisWeek = false,
     this.ticketUrl = 'https://viva.music/tickets/checkout',
     this.availabilityStatus = 'Tickets Available',
+    String? status,
     this.isDraft = false,
     this.eventDateTime,
     this.createdAt,
     this.updatedAt,
-  });
+  }) : status = _resolveStatus(
+          rawStatus: status,
+          isDraft: isDraft,
+          availabilityStatus: availabilityStatus,
+        );
 
   /// Returns the day part of [eventDate] (e.g. '18' from '18 Oct').
   String get shortDay {
@@ -81,31 +93,37 @@ class EventModel {
     }
   }
 
+  /// Whether this event has been cancelled.
+  ///
+  /// Distinct from ticket availability such as `'Sold Out'`.
+  bool get isCancelled =>
+      _isCancelledString(status) || _isCancelledString(availabilityStatus);
+
+  /// Whether this event is upcoming relative to [now].
+  ///
+  /// Uses [eventDateTime] when available, or falls back to parsing [eventDate]
+  /// against [now.year] when no explicit year is present.
+  bool isUpcoming(DateTime now) {
+    if (eventDateTime != null) {
+      return !eventDateTime!.isBefore(now);
+    }
+    final parsedDate = _parseEventDateLabel(
+      eventDate,
+      fallbackYear: now.year,
+    );
+    if (parsedDate == null) return false;
+    final today = DateTime(now.year, now.month, now.day);
+    return !parsedDate.isBefore(today);
+  }
+
   /// Parses [eventDate] into a sortable [DateTime] for chronological ordering.
   DateTime get sortableDate {
     if (eventDateTime != null) {
       return eventDateTime!;
     }
-    const months = {
-      'jan': 1,
-      'feb': 2,
-      'mar': 3,
-      'apr': 4,
-      'may': 5,
-      'jun': 6,
-      'jul': 7,
-      'aug': 8,
-      'sep': 9,
-      'oct': 10,
-      'nov': 11,
-      'dec': 12,
-    };
-    final parts = eventDate.trim().split(RegExp(r'\s+'));
-    final day = parts.isNotEmpty ? int.tryParse(parts[0]) ?? 1 : 1;
-    final monthKey = parts.length > 1 ? parts[1].toLowerCase() : 'oct';
-    final month =
-        months[monthKey.length >= 3 ? monthKey.substring(0, 3) : monthKey] ?? 10;
-    return DateTime(2026, month, day);
+    final currentYear = DateTime.now().year;
+    return _parseEventDateLabel(eventDate, fallbackYear: currentYear) ??
+        DateTime(currentYear, 1, 1);
   }
 
   static String formatPrice(double price) {
@@ -132,6 +150,7 @@ class EventModel {
     String? address,
     String? location,
     String? category,
+    List<String>? genres,
     String? description,
     double? ticketPrice,
     int? capacity,
@@ -141,11 +160,23 @@ class EventModel {
     bool? isThisWeek,
     String? ticketUrl,
     String? availabilityStatus,
+    String? status,
     bool? isDraft,
     Object? eventDateTime = _unset,
     Object? createdAt = _unset,
     Object? updatedAt = _unset,
   }) {
+    final nextIsDraft = isDraft ?? this.isDraft;
+    final String nextStatus;
+    if (status != null) {
+      nextStatus = status;
+    } else if (isDraft != null &&
+        (this.status == statusDraft || this.status == statusPublished)) {
+      nextStatus = nextIsDraft ? statusDraft : statusPublished;
+    } else {
+      nextStatus = this.status;
+    }
+
     return EventModel(
       eventId: eventId ?? this.eventId,
       artistId: artistId ?? this.artistId,
@@ -159,6 +190,7 @@ class EventModel {
       address: address ?? this.address,
       location: location ?? this.location,
       category: category ?? this.category,
+      genres: genres ?? this.genres,
       description: description ?? this.description,
       ticketPrice: ticketPrice ?? this.ticketPrice,
       capacity: capacity ?? this.capacity,
@@ -168,7 +200,8 @@ class EventModel {
       isThisWeek: isThisWeek ?? this.isThisWeek,
       ticketUrl: ticketUrl ?? this.ticketUrl,
       availabilityStatus: availabilityStatus ?? this.availabilityStatus,
-      isDraft: isDraft ?? this.isDraft,
+      status: nextStatus,
+      isDraft: nextIsDraft,
       eventDateTime: identical(eventDateTime, _unset)
           ? this.eventDateTime
           : eventDateTime as DateTime?,
@@ -194,6 +227,7 @@ class EventModel {
         'address': address,
         'location': location,
         'category': category,
+        'genres': List<String>.from(genres),
         'description': description,
         'ticketPrice': ticketPrice,
         'capacity': capacity,
@@ -203,6 +237,7 @@ class EventModel {
         'isThisWeek': isThisWeek,
         'ticketUrl': ticketUrl,
         'availabilityStatus': availabilityStatus,
+        'status': status,
         'isDraft': isDraft,
         if (eventDateTime != null)
           'eventDateTime': eventDateTime!.toIso8601String(),
@@ -224,6 +259,7 @@ class EventModel {
       'title': eventName,
       'description': description,
       'category': category,
+      'genres': List<String>.from(genres),
       'eventImage': eventImage,
       'eventDate': eventDate,
       'date': Timestamp.fromDate(canonicalDate),
@@ -239,6 +275,7 @@ class EventModel {
       'ticketUrl': ticketUrl,
       'availabilityStatus': availabilityStatus,
       'ticketStatus': availabilityStatus,
+      'status': status,
       'isFeatured': isFeatured,
       'isThisWeek': isThisWeek,
       'isDraft': isDraft,
@@ -287,6 +324,19 @@ class EventModel {
             ? _monthFull(parsedDateTime.month)
             : 'October');
 
+    final isDraftValue = map['isDraft'] == true;
+    final resolvedAvailability = _firstNonEmpty([
+          map['availabilityStatus'],
+          map['ticketStatus'],
+        ]) ??
+        'Tickets Available';
+    final resolvedStatus = _resolveStatus(
+      rawStatus: map['status']?.toString(),
+      isDraft: isDraftValue,
+      availabilityStatus: resolvedAvailability,
+      isCancelledFlag: map['isCancelled'] == true || map['cancelled'] == true,
+    );
+
     return EventModel(
       eventId: (documentId != null && documentId.isNotEmpty)
           ? documentId
@@ -312,6 +362,7 @@ class EventModel {
       address: map['address']?.toString() ?? 'Tripureshwor, Kathmandu, Nepal',
       location: map['location']?.toString() ?? 'Kathmandu',
       category: map['category']?.toString() ?? 'Live music',
+      genres: _parseGenres(map['genres'] ?? map['genre']),
       description: map['description']?.toString() ?? '',
       ticketPrice: _parseDouble(map['ticketPrice'], fallback: 15.0),
       capacity: _parseInt(map['capacity']),
@@ -321,17 +372,97 @@ class EventModel {
       isThisWeek: map['isThisWeek'] == true,
       ticketUrl:
           map['ticketUrl']?.toString() ?? 'https://viva.music/tickets/checkout',
-      availabilityStatus: _firstNonEmpty([
-            map['availabilityStatus'],
-            map['ticketStatus'],
-            map['status'],
-          ]) ??
-          'Tickets Available',
-      isDraft: map['isDraft'] == true,
+      availabilityStatus: resolvedAvailability,
+      status: resolvedStatus,
+      isDraft: isDraftValue,
       eventDateTime: parsedDateTime,
       createdAt: _parseDateTime(map['createdAt']),
       updatedAt: _parseDateTime(map['updatedAt']),
     );
+  }
+
+  static List<String> _parseGenres(dynamic value) {
+    if (value == null) return const <String>[];
+    if (value is Iterable) {
+      return value
+          .where((item) => item != null)
+          .map((item) => item.toString().trim())
+          .where((item) => item.isNotEmpty)
+          .toList();
+    }
+    if (value is String) {
+      final trimmed = value.trim();
+      if (trimmed.isEmpty) return const <String>[];
+      return trimmed
+          .split(',')
+          .map((part) => part.trim())
+          .where((part) => part.isNotEmpty)
+          .toList();
+    }
+    return const <String>[];
+  }
+
+  static bool _isCancelledString(String? value) {
+    if (value == null) return false;
+    final normalized = value.trim().toLowerCase();
+    return normalized == statusCancelled || normalized == 'canceled';
+  }
+
+  static String _resolveStatus({
+    String? rawStatus,
+    required bool isDraft,
+    String? availabilityStatus,
+    bool isCancelledFlag = false,
+  }) {
+    if (isCancelledFlag || _isCancelledString(rawStatus)) {
+      return statusCancelled;
+    }
+    if (_isCancelledString(availabilityStatus)) {
+      return statusCancelled;
+    }
+    final normalized = rawStatus?.trim().toLowerCase() ?? '';
+    if (normalized == statusPublished || normalized == statusDraft) {
+      return normalized;
+    }
+    return isDraft ? statusDraft : statusPublished;
+  }
+
+  static DateTime? _parseEventDateLabel(
+    String rawDate, {
+    required int fallbackYear,
+  }) {
+    final trimmed = rawDate.trim();
+    if (trimmed.isEmpty) return null;
+
+    const months = {
+      'jan': 1,
+      'feb': 2,
+      'mar': 3,
+      'apr': 4,
+      'may': 5,
+      'jun': 6,
+      'jul': 7,
+      'aug': 8,
+      'sep': 9,
+      'oct': 10,
+      'nov': 11,
+      'dec': 12,
+    };
+
+    final parts = trimmed.split(RegExp(r'\s+'));
+    if (parts.length < 2) return null;
+
+    final day = int.tryParse(parts[0]);
+    if (day == null || day < 1 || day > 31) return null;
+
+    final monthKey = parts[1].toLowerCase();
+    final month =
+        months[monthKey.length >= 3 ? monthKey.substring(0, 3) : monthKey];
+    if (month == null) return null;
+
+    final explicitYear = parts.length > 2 ? int.tryParse(parts[2]) : null;
+    final year = explicitYear ?? fallbackYear;
+    return DateTime(year, month, day);
   }
 
   static DateTime? _parseDateTime(dynamic value) {

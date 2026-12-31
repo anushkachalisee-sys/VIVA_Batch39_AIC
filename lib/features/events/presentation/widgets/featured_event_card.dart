@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:viva/core/constants/colors.dart';
 import 'package:viva/features/events/data/models/event_model.dart';
+import 'package:viva/features/events/presentation/widgets/events_top_bar.dart';
 
 class FeaturedEventCard extends StatelessWidget {
   final EventModel event;
@@ -31,21 +32,10 @@ class FeaturedEventCard extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               // Cover Image
-              Image.asset(
+              buildEventCoverImage(
                 event.eventImage,
                 fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => Container(
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [Color(0xFF2D1952), Color(0xFF141126)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                  ),
-                  child: const Center(
-                    child: Icon(Icons.music_note, color: Colors.white54, size: 48),
-                  ),
-                ),
+                fallbackIconSize: 48,
               ),
               // Dark scrim gradient for legibility
               DecoratedBox(

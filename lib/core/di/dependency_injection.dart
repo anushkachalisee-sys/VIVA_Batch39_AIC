@@ -437,8 +437,18 @@ class DependencyInjection {
   static EventRepository get eventRepository => _eventRepository ??=
       EventRepositoryImpl(remoteDataSource: eventRemoteDataSource);
 
-  static EventProvider createEventProvider({EventRepository? repository}) {
-    return EventProvider(repository: repository ?? eventRepository);
+  static EventProvider createEventProvider({
+    EventRepository? repository,
+    ArtistRelationsRepository? artistRelationsRepository,
+    MusicPreferenceRepository? musicPreferenceRepository,
+  }) {
+    return EventProvider(
+      repository: repository ?? eventRepository,
+      artistRelationsRepository:
+          artistRelationsRepository ?? DependencyInjection.artistRelationsRepository,
+      musicPreferenceRepository:
+          musicPreferenceRepository ?? DependencyInjection.musicPreferenceRepository,
+    );
   }
 
   static ArtistEventProvider createArtistEventProvider({

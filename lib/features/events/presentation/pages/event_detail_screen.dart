@@ -5,6 +5,7 @@ import 'package:viva/core/constants/colors.dart';
 import 'package:viva/core/constants/app_assets.dart';
 import 'package:viva/features/events/data/models/event_model.dart';
 import 'package:viva/features/events/presentation/providers/event_provider.dart';
+import 'package:viva/features/events/presentation/widgets/events_top_bar.dart';
 
 class EventDetailScreen extends StatelessWidget {
   final EventModel? event;
@@ -553,25 +554,12 @@ class EventDetailScreen extends StatelessWidget {
                   children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(20),
-                      child: Image.asset(
+                      child: buildEventCoverImage(
                         currentEvent.eventImage,
                         height: 260,
                         width: double.infinity,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => Container(
-                          height: 260,
-                          width: double.infinity,
-                          decoration: const BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [Color(0xFF2D1952), Color(0xFF141126)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                          ),
-                          child: const Center(
-                            child: Icon(Icons.music_note, color: Colors.white54, size: 56),
-                          ),
-                        ),
+                        fallbackIconSize: 56,
                       ),
                     ),
                     Positioned(
