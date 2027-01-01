@@ -2,6 +2,8 @@
 
 import 'package:flutter/foundation.dart';
 import '../../../../core/constants/app_assets.dart';
+import '../../../../core/di/dependency_injection.dart';
+import '../../../../core/errors/failures.dart';
 import '../../data/models/community_model.dart';
 import '../../data/models/discussion_model.dart';
 import '../../data/models/reply_model.dart';
@@ -16,13 +18,18 @@ class CommunityProvider extends ChangeNotifier {
   final CommunityRepository? _repository;
 
   CommunityProvider({CommunityRepository? repository}) : _repository = repository {
-    if (_repository != null) {
-      fetchDiscussions();
-      fetchCommunities();
-    }
+    fetchDiscussions();
+    fetchCommunities();
   }
 
-  CommunityRepository? get _effectiveRepository => _repository;
+  CommunityRepository? get _effectiveRepository {
+    if (_repository != null) return _repository;
+    try {
+      return DependencyInjection.communityRepository;
+    } catch (_) {
+      return null;
+    }
+  }
 
   int _selectedTab = 0; // 0: For You, 1: Discussions, 2: Music Matches
   String _searchQuery = '';
@@ -39,6 +46,9 @@ class CommunityProvider extends ChangeNotifier {
 
   List<CommunityModel> _communities = [];
   List<CommunityModel> get communities => _communities;
+  final Set<String> _joinedCommunityIds = {};
+  Set<String> get joinedCommunityIds => _joinedCommunityIds;
+  bool isUserMember(String communityId) => _joinedCommunityIds.contains(communityId);
 
   List<DiscussionModel> _discussions = [
     DiscussionModel(
@@ -214,9 +224,7 @@ class CommunityProvider extends ChangeNotifier {
         communityId: communityId,
         category: category ?? (_selectedCategory != 'All' ? _selectedCategory : null),
       );
-      if (fetched.isNotEmpty) {
-        _discussions = fetched;
-      }
+      _discussions = fetched;
     } catch (e) {
       _errorMessage = e.toString();
     } finally {
@@ -232,6 +240,16 @@ class CommunityProvider extends ChangeNotifier {
 
     try {
       _communities = await repo.getPublicCommunities();
+      for (final comm in _communities) {
+        try {
+          final joined = await repo.hasUserJoinedCommunity(comm.communityId);
+          if (joined) {
+            _joinedCommunityIds.add(comm.communityId);
+          } else {
+            _joinedCommunityIds.remove(comm.communityId);
+          }
+        } catch (_) {}
+      }
       notifyListeners();
     } catch (e) {
       _errorMessage = e.toString();
@@ -332,6 +350,25 @@ class CommunityProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> loadRepliesForDiscussion(String discussionId) async {
+    final repo = _effectiveRepository;
+    if (repo == null) return;
+    try {
+      final replies = await repo.getRepliesForDiscussion(discussionId);
+      final disc = _discussions.firstWhere(
+        (d) => d.discussionId == discussionId,
+        orElse: () => _discussions.first,
+      );
+      disc.replies.clear();
+      disc.replies.addAll(replies);
+      disc.repliesCount = replies.length;
+      notifyListeners();
+    } catch (e) {
+      _errorMessage = e.toString();
+      notifyListeners();
+    }
+  }
+
   /// Deletes a reply from a discussion.
   Future<bool> deleteReply(String discussionId, String replyId) async {
     final repo = _effectiveRepository;
@@ -371,6 +408,14 @@ class CommunityProvider extends ChangeNotifier {
     _errorMessage = null;
     try {
       await repo.joinCommunity(communityId);
+      _joinedCommunityIds.add(communityId);
+      final updatedComm = await repo.getCommunityById(communityId);
+      if (updatedComm != null) {
+        final index = _communities.indexWhere((c) => c.communityId == communityId);
+        if (index != -1) {
+          _communities[index] = updatedComm;
+        }
+      }
       notifyListeners();
     } catch (e) {
       _errorMessage = 'Community updates require backend service: ${e.toString()}';
@@ -384,6 +429,14 @@ class CommunityProvider extends ChangeNotifier {
     _errorMessage = null;
     try {
       await repo.leaveCommunity(communityId);
+      _joinedCommunityIds.remove(communityId);
+      final updatedComm = await repo.getCommunityById(communityId);
+      if (updatedComm != null) {
+        final index = _communities.indexWhere((c) => c.communityId == communityId);
+        if (index != -1) {
+          _communities[index] = updatedComm;
+        }
+      }
       notifyListeners();
     } catch (e) {
       _errorMessage = 'Community updates require backend service: ${e.toString()}';
@@ -495,16 +548,16 @@ class CommunityProvider extends ChangeNotifier {
     }
   }
 
-  void addReply(String discussionId, String content, {String? parentReplyId, String? replyId}) {
+  Future<bool> addReply(String discussionId, String content, {String? parentReplyId, String? replyId}) async {
     DiscussionModel? disc;
     try {
       disc = _discussions.firstWhere((d) => d.discussionId == discussionId);
     } catch (_) {}
 
-    if (disc == null) return;
+    if (disc == null) return false;
 
-    final finalReplyId = replyId ?? 'reply_${DateTime.now().millisecondsSinceEpoch}';
-    final newReply = ReplyModel(
+    final finalReplyId = replyId ?? 'reply_${DateTime.now().millisecondsSinceEpoch}_${DateTime.now().microsecond}';
+    final tempReply = ReplyModel(
       replyId: finalReplyId,
       discussionId: discussionId,
       userId: 'user_current',
@@ -520,41 +573,62 @@ class CommunityProvider extends ChangeNotifier {
     if (parentReplyId != null) {
       for (var reply in disc.replies) {
         if (reply.replyId == parentReplyId) {
-          reply.nestedReplies.add(newReply);
+          reply.nestedReplies.add(tempReply);
           break;
         }
       }
     } else {
-      disc.replies.add(newReply);
+      disc.replies.add(tempReply);
     }
     disc.repliesCount += 1;
     notifyListeners();
 
     final repo = _effectiveRepository;
     if (repo != null) {
-      repo.addReply(
-        discussionId: discussionId,
-        content: content,
-        parentReplyId: parentReplyId,
-        replyId: finalReplyId,
-      ).then((savedReply) {
-        // successfully added
-      }).catchError((e) {
-        // Rollback optimistic reply add on error
+      _errorMessage = null;
+      try {
+        final savedReply = await repo.addReply(
+          discussionId: discussionId,
+          content: content,
+          parentReplyId: parentReplyId,
+          replyId: finalReplyId,
+        );
         if (parentReplyId != null) {
-          for (var reply in disc!.replies) {
+          for (var reply in disc.replies) {
+            if (reply.replyId == parentReplyId) {
+              final idx = reply.nestedReplies.indexWhere((r) => r.replyId == finalReplyId);
+              if (idx != -1) {
+                reply.nestedReplies[idx] = savedReply;
+              }
+              break;
+            }
+          }
+        } else {
+          final idx = disc.replies.indexWhere((r) => r.replyId == finalReplyId);
+          if (idx != -1) {
+            disc.replies[idx] = savedReply;
+          }
+        }
+        notifyListeners();
+        return true;
+      } catch (e) {
+        if (parentReplyId != null) {
+          for (var reply in disc.replies) {
             if (reply.replyId == parentReplyId) {
               reply.nestedReplies.removeWhere((r) => r.replyId == finalReplyId);
               break;
             }
           }
         } else {
-          disc!.replies.removeWhere((r) => r.replyId == finalReplyId);
+          disc.replies.removeWhere((r) => r.replyId == finalReplyId);
         }
         disc.repliesCount = disc.repliesCount > 0 ? disc.repliesCount - 1 : 0;
-        _errorMessage = 'Failed to add reply: ${e.toString()}';
+        _errorMessage = e is Failure ? e.message : 'Failed to add reply: ${e.toString()}';
         notifyListeners();
-      });
+        return false;
+      }
+    } else {
+      return true;
     }
   }
 
@@ -596,13 +670,13 @@ class CommunityProvider extends ChangeNotifier {
     }
   }
 
-  void publishDiscussion({
+  Future<bool> publishDiscussion({
     required String title,
     required String openingMessage,
     required String category,
     String? communityId,
     SongAttachmentModel? attachedSong,
-  }) {
+  }) async {
     final tempId = 'disc_${DateTime.now().millisecondsSinceEpoch}';
     final newDisc = DiscussionModel(
       discussionId: tempId,
@@ -616,37 +690,42 @@ class CommunityProvider extends ChangeNotifier {
       category: category,
       attachedSong: attachedSong,
       createdAt: DateTime.now(),
-      likesCount: 1,
+      likesCount: 0,
       repliesCount: 0,
       participantsCount: 1,
       isPublic: true,
       isDraft: false,
-      isLiked: true,
+      isLiked: false,
     );
-    _discussions.insert(0, newDisc);
-    notifyListeners();
 
     final repo = _effectiveRepository;
     if (repo != null) {
       _isSaving = true;
       _errorMessage = null;
       notifyListeners();
-      repo.publishDiscussion(
-        title: title,
-        openingMessage: openingMessage,
-        category: category,
-        communityId: communityId,
-        attachedSong: attachedSong,
-      ).then((saved) {
-        // successfully published
-      }).catchError((e) {
-        _discussions.removeWhere((d) => d.discussionId == tempId);
-        _errorMessage = 'Failed to publish discussion: ${e.toString()}';
+      try {
+        final saved = await repo.publishDiscussion(
+          title: title,
+          openingMessage: openingMessage,
+          category: category,
+          communityId: communityId,
+          attachedSong: attachedSong,
+        );
+        _discussions.insert(0, saved);
         notifyListeners();
-      }).whenComplete(() {
+        return true;
+      } catch (e) {
+        _errorMessage = e is Failure ? e.message : 'Failed to publish discussion: ${e.toString()}';
+        notifyListeners();
+        return false;
+      } finally {
         _isSaving = false;
         notifyListeners();
-      });
+      }
+    } else {
+      _discussions.insert(0, newDisc);
+      notifyListeners();
+      return true;
     }
   }
 

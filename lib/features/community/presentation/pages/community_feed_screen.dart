@@ -16,6 +16,8 @@ import 'package:viva/features/community_notifications/presentation/providers/com
 import 'package:viva/features/community_notifications/presentation/pages/community_notifications_page.dart';
 import 'package:viva/features/community_notifications/presentation/pages/community_alert_detail_page.dart';
 import 'package:viva/features/community_notifications/presentation/widgets/in_app_community_alert.dart';
+import 'package:viva/features/authentication/presentation/providers/auth_provider.dart';
+import 'package:viva/shared/enums/auth_role.dart';
 
 class CommunityFeedScreen extends StatefulWidget {
   const CommunityFeedScreen({super.key});
@@ -58,6 +60,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = Provider.of<CommunityProvider>(context);
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final isArtist = authProvider.currentUser?.role == AuthRole.artist;
     final filteredDiscussions = provider.filteredDiscussions;
 
     return Scaffold(
@@ -146,25 +150,27 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            // Artist View Switch
-                            GestureDetector(
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(builder: (context) => const ArtistCommunityPage()),
-                                );
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                                decoration: BoxDecoration(
-                                  color: AppColors.searchBackground,
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(color: AppColors.searchBorder),
+                            if (isArtist) ...[
+                              const SizedBox(width: 8),
+                              // Artist View Switch
+                              GestureDetector(
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(builder: (context) => const ArtistCommunityPage()),
+                                  );
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.searchBackground,
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(color: AppColors.searchBorder),
+                                  ),
+                                  child: const Icon(Icons.star, color: AppColors.primaryPurple, size: 16),
                                 ),
-                                child: const Icon(Icons.star, color: AppColors.primaryPurple, size: 16),
                               ),
-                            ),
+                            ],
                             const SizedBox(width: 8),
                             // Notification Bell
                             Consumer<CommunityNotificationProvider>(

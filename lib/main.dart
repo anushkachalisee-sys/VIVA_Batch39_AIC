@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:viva/features/community/presentation/pages/community_feed_screen.dart';
+import 'package:viva/features/community/presentation/pages/user_community_page.dart';
 import 'package:viva/features/community_notifications/presentation/providers/community_notification_provider.dart';
 import 'package:viva/features/events/presentation/providers/event_provider.dart';
 import 'package:viva/features/events/presentation/providers/artist_event_provider.dart';
@@ -18,6 +19,7 @@ import 'features/account_settings/presentation/screens/report_content_screen.dar
 import 'features/account_settings/presentation/screens/report_details_screen.dart';
 import 'features/account_settings/presentation/screens/report_model.dart';
 import 'features/account_settings/presentation/screens/report_success_screen.dart';
+import 'features/artist_dashboard/presentation/create_post_screen.dart';
 import 'features/artist_view_profile/domain/repositories/artist_view_profile_repository.dart';
 import 'features/artist_view_profile/presentation/viewmodels/artist_view_profile_viewmodel.dart';
 import 'features/authentication/presentation/listener/user_login_page.dart';
@@ -40,6 +42,14 @@ import 'features/music_discovery/data/models/artist_item.dart';
 import 'features/listener_profile/presentation/widgets/badge_details_bottom_sheet.dart';
 import 'features/music_preferences/domain/repositories/music_preference_repository.dart';
 import 'firebase_options.dart';
+import 'dart:io';
+import 'package:flutter/foundation.dart';
+import 'package:firebase_auth/firebase_auth.dart' hide AuthProvider;
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+
+// Toggle to enable local Firebase Emulators during development (false by default for production safety)
+const bool kUseFirebaseEmulators = true;
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -47,6 +57,18 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+
+  if (kDebugMode && kUseFirebaseEmulators) {
+    final host = Platform.isAndroid ? '10.0.2.2' : 'localhost';
+    try {
+      await FirebaseAuth.instance.useAuthEmulator(host, 9099);
+      FirebaseFirestore.instance.useFirestoreEmulator(host, 8080);
+      FirebaseFunctions.instance.useFunctionsEmulator(host, 5001);
+      debugPrint('Connected to Firebase Local Emulators at $host');
+    } catch (e) {
+      debugPrint('Failed to connect to Firebase Emulators: $e');
+    }
+  }
 
   runApp(
     MultiProvider(
@@ -66,8 +88,8 @@ void main() async {
         ChangeNotifierProvider(
           create: (_) => ArtistEventProvider(),
         ),
-        ChangeNotifierProvider(
-          create: (_) => CommunityProvider(),
+        ChangeNotifierProvider<CommunityProvider>(
+          create: (_) => DependencyInjection.createCommunityProvider(),
         ),
         ChangeNotifierProvider(
           create: (_) => CommunityNotificationProvider(),
@@ -98,7 +120,7 @@ void main() async {
             vm.syncWithAuthenticatedUser(authProvider.currentUser?.uid);
             return vm;
           },
-         ),
+        ),
         ChangeNotifierProvider(
           create: (_) => AchievementsViewModel(),
         ),
@@ -129,7 +151,7 @@ class VivaApp extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.dark,
       routes: AppRoutes.routes,
-      home: ArtistProfileScreen(artist: ArtistRepository.artists.first),
+      home: const StartupAuthGate(),
     );
   }
 }
