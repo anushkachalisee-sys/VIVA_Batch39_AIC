@@ -57,9 +57,12 @@ import 'package:viva/features/listener_profile/presentation/pages/edit_profile_s
 import 'package:viva/features/lyrics/presentation/lyrics_search_screen.dart';
 import 'package:viva/features/mood/presentation/pages/mood_selection_page.dart';
 import 'package:viva/features/music_discovery/data/models/artist_item.dart';
+import 'package:viva/features/music_discovery/data/models/followed_artist_notification_model.dart';
 import 'package:viva/features/music_discovery/presentation/pages/discover_artists_screen.dart';
 import 'package:viva/features/music_discovery/presentation/pages/discover_screen.dart';
 import 'package:viva/features/music_discovery/presentation/pages/favourite_artists_screen.dart';
+import 'package:viva/features/music_discovery/presentation/pages/followed_artist_notification_detail_screen.dart';
+import 'package:viva/features/music_discovery/presentation/pages/followed_artist_notifications_screen.dart';
 import 'package:viva/features/music_discovery/presentation/pages/following_artists_screen.dart';
 import 'package:viva/features/music_matching/domain/entities/music_match_user.dart';
 import 'package:viva/features/music_matching/presentation/match_details_screen.dart';
@@ -143,6 +146,8 @@ class AppRoutes {
   static const String notifications = '/notifications';
   static const String communityNotifications = '/community-notifications';
   static const String communityAlertDetail = '/community-alert-detail';
+  static const String followedArtistNotifications = '/followed-artist-notifications';
+  static const String followedArtistNotificationDetail = '/followed-artist-notification-detail';
   static const String reportContent = '/report-content';
   static const String reportSuccess = '/report-success';
   static const String myReports = '/my-reports';
@@ -168,6 +173,14 @@ class AppRoutes {
         addEvent: (context) => const AddEventScreen(),
         eventPreview: (context) => const EventPreviewScreen(),
         communityNotifications: (context) => const CommunityNotificationsPage(),
+        followedArtistNotifications: (context) => const FollowedArtistNotificationsScreen(),
+        followedArtistNotificationDetail: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final notification = args is FollowedArtistNotificationModel
+              ? args
+              : FollowedArtistNotificationModel.sampleNotifications.first;
+          return FollowedArtistNotificationDetailScreen(notification: notification);
+        },
         communityAlertDetail: (context) {
           final args = ModalRoute.of(context)?.settings.arguments;
           final notification = args is CommunityNotificationModel

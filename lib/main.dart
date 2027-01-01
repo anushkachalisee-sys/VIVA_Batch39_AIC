@@ -7,7 +7,10 @@ import 'package:viva/features/community/presentation/pages/community_feed_screen
 import 'package:viva/features/community_notifications/presentation/providers/community_notification_provider.dart';
 import 'package:viva/features/events/presentation/providers/event_provider.dart';
 import 'package:viva/features/events/presentation/providers/artist_event_provider.dart';
-
+import 'package:viva/features/music_discovery/data/models/followed_artist_notification_model.dart';
+import 'package:viva/features/music_discovery/presentation/pages/followed_artist_notification_detail_screen.dart';
+import 'package:viva/features/music_discovery/presentation/pages/followed_artist_notifications_screen.dart';
+import 'package:viva/features/music_discovery/presentation/viewmodels/followed_artist_notification_provider.dart';
 import 'package:viva/features/account_settings/presentation/screens/settings_screen.dart';
 import 'app/routes/app_routes.dart';
 import 'app/startup/startup_auth_gate.dart';
@@ -67,6 +70,9 @@ void main() async {
         ChangeNotifierProvider(
           create: (_) => CommunityNotificationProvider(),
         ),
+        ChangeNotifierProvider(
+          create: (_) => FollowedArtistNotificationProvider(),
+        ),
         Provider<ListenerProfileRepository>.value(
           value: DependencyInjection.listenerProfileRepository,
         ),
@@ -124,7 +130,7 @@ class VivaApp extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.dark,
       routes: AppRoutes.routes,
-      home: const ArtistPollResultsScreen(),
+      home: const FollowedArtistNotificationsScreen(),
     );
   }
 }
