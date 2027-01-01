@@ -5,6 +5,7 @@ import 'package:viva/app/routes/app_routes.dart';
 import '../../data/models/artist_item.dart';
 import '../viewmodels/artist_discovery_viewmodel.dart';
 import '../viewmodels/artist_relations_viewmodel.dart';
+import '../viewmodels/followed_artist_notification_provider.dart';
 
 class FollowingArtistsScreen extends StatefulWidget {
   const FollowingArtistsScreen({super.key});
@@ -347,19 +348,68 @@ class _FollowingArtistsScreenState extends State<FollowingArtistsScreen> {
                         ),
                       ],
                     ),
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: IconButton(
-                        padding: EdgeInsets.zero,
-                        icon: const Icon(Icons.search, size: 18, color: Colors.white),
-                        onPressed: () {},
-                      ),
+                    Row(
+                      children: [
+                        Builder(
+                          builder: (context) {
+                            int unread = 0;
+                            try {
+                              final notifProvider =
+                                  Provider.of<FollowedArtistNotificationProvider>(
+                                      context);
+                              unread = notifProvider.unreadCount;
+                            } catch (_) {}
+                            return Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Container(
+                                  width: 38,
+                                  height: 38,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.surface,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: AppColors.border),
+                                  ),
+                                  child: IconButton(
+                                    padding: EdgeInsets.zero,
+                                    icon: const Icon(Icons.notifications_outlined,
+                                        size: 18, color: Colors.white),
+                                    onPressed: () {
+                                      Navigator.pushNamed(
+                                        context,
+                                        AppRoutes.followedArtistNotifications,
+                                      );
+                                    },
+                                  ),
+                                ),
+                                if (unread > 0)
+                                  Positioned(
+                                    top: -2,
+                                    right: -2,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(4),
+                                      decoration: const BoxDecoration(
+                                        color: AppColors.primaryPink,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      constraints: const BoxConstraints(
+                                          minWidth: 16, minHeight: 16),
+                                      child: Text(
+                                        '$unread',
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            );
+                          },
+                        ),
+                      ],
                     ),
                   ],
                 ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:viva/app/routes/app_routes.dart';
 import 'package:viva/core/constants/colors.dart';
 import 'package:viva/core/constants/app_assets.dart';
 import 'comment_reply_screen.dart';
@@ -267,6 +268,66 @@ class _ArtistFanInteractionsScreenState extends State<ArtistFanInteractionsScree
                     ),
                   ),
                 ],
+              ),
+            ),
+
+            // Poll Results Navigation Banner
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
+              child: GestureDetector(
+                onTap: () => Navigator.pushNamed(context, AppRoutes.artistPollResults),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        AppColors.primaryPurple.withValues(alpha: 0.25),
+                        AppColors.cardBackground,
+                      ],
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.primaryPurple.withValues(alpha: 0.5)),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryPurple.withValues(alpha: 0.3),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.poll_rounded, color: AppColors.accentCyan, size: 20),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: const [
+                            Text(
+                              'Poll Results & Fan Summary',
+                              style: TextStyle(
+                                color: AppColors.primaryText,
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              'View vote breakdown, percentages & response summaries',
+                              style: TextStyle(
+                                color: AppColors.secondaryText,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right, color: AppColors.primaryPurple, size: 20),
+                    ],
+                  ),
+                ),
               ),
             ),
 

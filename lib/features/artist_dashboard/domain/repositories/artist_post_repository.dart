@@ -26,4 +26,7 @@ abstract class ArtistPostRepository {
 
   /// Retrieves all posts (both published and drafts) created by the logged-in artist.
   Future<List<ArtistPostModel>> getPostsByCurrentArtist();
+
+  /// Deletes an existing post or draft owned by the authenticated artist.
+  Future<void> deletePost(String postId);
 }
