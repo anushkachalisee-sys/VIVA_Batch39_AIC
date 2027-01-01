@@ -571,3 +571,4 @@ class EventModel {
     ];
     return names[(month - 1).clamp(0, 11)];
   }
+}

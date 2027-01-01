@@ -93,6 +93,7 @@ void main() async {
         ),
         ChangeNotifierProvider<ArtistProfileProvider>.value(
           value: DependencyInjection.artistProfileProvider,
+        ),
         ChangeNotifierProvider<ArtistPostProvider>.value(
           value: DependencyInjection.artistPostProvider,
         ),
@@ -189,9 +190,7 @@ class VivaApp extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.dark,
       routes: AppRoutes.routes,
-      home: const SavedEventsScreen(),
       home: const StartupAuthGate(),
-      home: const ArtistContentManagementScreen(),
     );
   }
 }

@@ -456,6 +456,8 @@ class DependencyInjection {
   }) {
     return CommunityProvider(
       repository: repository ?? communityRepository,
+    );
+  }
   // Getters for US25 Search & Filters
   static SearchRemoteDataSource get searchRemoteDataSource =>
       _searchRemoteDataSource ??= SearchRemoteDataSourceImpl(
