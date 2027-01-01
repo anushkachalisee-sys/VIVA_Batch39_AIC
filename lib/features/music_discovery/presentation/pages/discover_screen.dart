@@ -5,6 +5,7 @@ import 'package:viva/features/community/presentation/pages/user_community_page.d
 import 'package:viva/features/events/presentation/pages/events_discover_screen.dart';
 import 'package:viva/app/routes/app_routes.dart';
 import 'package:viva/features/listener_profile/presentation/widgets/profile_bottom_navigation.dart';
+import 'package:viva/features/search/presentation/widgets/custom_search_bar.dart';
 import 'package:viva/features/sharing/data/models/shared_song_model.dart';
 import 'package:viva/features/sharing/presentation/widgets/share_playlist_bottom_sheet.dart';
 import 'package:viva/features/sharing/presentation/widgets/share_song_bottom_sheet.dart';
@@ -51,6 +52,16 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
         MaterialPageRoute(builder: (context) => const ListenerProfilePage()),
       );
     }
+  }
+
+  void _openSearch() {
+    final initialCategory =
+        _categories[_selectedCategoryIndex] == 'Artists' ? 'Artists' : 'All';
+    Navigator.pushNamed(
+      context,
+      AppRoutes.search,
+      arguments: initialCategory,
+    );
   }
 
   void _showSnackBar(String message) {
@@ -164,6 +175,14 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                         color: Color(0xFFAAA8C4),
                         fontSize: 14,
                       ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Tappable Search Entry Point
+                    CustomSearchBar(
+                      readOnly: true,
+                      hintText: 'Search artists, communities or events...',
+                      onTap: _openSearch,
                     ),
                     const SizedBox(height: 20),
 

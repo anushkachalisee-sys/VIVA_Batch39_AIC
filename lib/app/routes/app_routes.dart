@@ -73,6 +73,8 @@ import 'package:viva/features/posts/presentation/screens/photo_post_display_scre
 import 'package:viva/features/posts/presentation/screens/photo_upload_screen.dart';
 import 'package:viva/features/posts/presentation/screens/video_post_display_screen.dart';
 import 'package:viva/features/posts/presentation/screens/video_upload_screen.dart';
+import 'package:viva/features/search/domain/entities/search_query_params.dart';
+import 'package:viva/features/search/presentation/search_screen.dart';
 import 'package:viva/features/sharing/data/models/shared_playlist_model.dart';
 import 'package:viva/features/sharing/data/models/shared_song_model.dart';
 import 'package:viva/features/sharing/presentation/pages/shared_playlist_screen.dart';
@@ -88,6 +90,7 @@ class AppRoutes {
   static const String lyricsSearch = '/lyrics-search';
   static const String moodSelection = '/mood-selection';
   static const String discover = '/discover';
+  static const String search = '/search';
   static const String musicPreferences = '/music-preferences';
   static const String discoverArtists = '/discover-artists';
   static const String artistProfile = '/artist-profile';
@@ -157,8 +160,24 @@ class AppRoutes {
         notifications: (context) => const EventNotificationsScreen(),
         eventDetail: (context) {
           final args = ModalRoute.of(context)?.settings.arguments;
-          final event = args is EventModel ? args : EventProvider().featuredEvent!;
-          return EventDetailScreen(event: event);
+          if (args is EventModel) {
+            return EventDetailScreen(event: args);
+          }
+          if (args is String && args.trim().isNotEmpty) {
+            return EventDetailScreen(eventId: args.trim());
+          }
+          if (args is Map) {
+            if (args['event'] is EventModel) {
+              return EventDetailScreen(event: args['event'] as EventModel);
+            }
+            if (args['eventId'] is String &&
+                (args['eventId'] as String).trim().isNotEmpty) {
+              return EventDetailScreen(
+                eventId: (args['eventId'] as String).trim(),
+              );
+            }
+          }
+          return const EventDetailScreen();
         },
         addEvent: (context) => const AddEventScreen(),
         eventPreview: (context) => const EventPreviewScreen(),
@@ -177,6 +196,20 @@ class AppRoutes {
         },
         moodSelection: (context) => const MoodSelectionScreen(),
         discover: (context) => const DiscoverScreen(),
+        search: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          String rawCategory = 'All';
+          if (args is String && args.trim().isNotEmpty) {
+            rawCategory = args.trim();
+          } else if (args is Map && args['initialCategory'] is String) {
+            final mapCategory = (args['initialCategory'] as String).trim();
+            if (mapCategory.isNotEmpty) {
+              rawCategory = mapCategory;
+            }
+          }
+          final categoryFilter = SearchCategoryFilter.fromLabel(rawCategory);
+          return SearchScreen(initialCategory: categoryFilter.label);
+        },
         musicPreferences: (context) => const MusicPreferencesScreen(),
         discoverArtists: (context) => const DiscoverArtistsScreen(),
         followingArtists: (context) => const FollowingArtistsScreen(),

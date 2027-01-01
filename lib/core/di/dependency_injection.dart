@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart' hide AuthProvider;
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 
+import '../services/external_url_service.dart';
 import '../../features/artist_view_profile/data/datasources/artist_view_profile_remote_datasource.dart';
 import '../../features/artist_view_profile/data/repositories/artist_view_profile_repository_impl.dart';
 import '../../features/artist_view_profile/domain/repositories/artist_view_profile_repository.dart';
@@ -57,6 +58,22 @@ import '../../features/community/data/datasources/community_remote_datasource.da
 import '../../features/community/data/repositories/community_repository_impl.dart';
 import '../../features/community/domain/repositories/community_repository.dart';
 import '../../features/community/presentation/providers/community_provider.dart';
+import '../../features/events/data/datasources/event_remote_datasource.dart';
+import '../../features/events/data/repositories/event_repository_impl.dart';
+import '../../features/events/domain/repositories/event_repository.dart';
+import '../../features/events/presentation/providers/artist_event_provider.dart';
+import '../../features/events/presentation/providers/event_provider.dart';
+import '../../features/events/presentation/viewmodels/event_details_viewmodel.dart';
+import '../../features/search/data/datasources/search_remote_datasource.dart';
+import '../../features/search/data/repositories/search_repository_impl.dart';
+import '../../features/search/domain/entities/search_query_params.dart';
+import '../../features/search/domain/repositories/search_repository.dart';
+import '../../features/search/domain/usecases/clear_search_history_usecase.dart';
+import '../../features/search/domain/usecases/get_search_history_usecase.dart';
+import '../../features/search/domain/usecases/remove_search_history_item_usecase.dart';
+import '../../features/search/domain/usecases/save_search_query_usecase.dart';
+import '../../features/search/domain/usecases/search_items_usecase.dart';
+import '../../features/search/presentation/viewmodels/search_viewmodel.dart';
 
 /// Centralized Dependency Injection container for VIVA.
 ///
@@ -91,6 +108,11 @@ class DependencyInjection {
   static ArtistPostRemoteDataSource? _artistPostRemoteDataSource;
   static ArtistPostRepository? _artistPostRepository;
   static ArtistPostProvider? _artistPostProvider;
+  static SearchRemoteDataSource? _searchRemoteDataSource;
+  static SearchRepository? _searchRepository;
+  static EventRemoteDataSource? _eventRemoteDataSource;
+  static EventRepository? _eventRepository;
+  static ExternalUrlService? _externalUrlService;
 
   // Use Cases
   static LoginUseCase? _loginUseCase;
@@ -114,6 +136,13 @@ class DependencyInjection {
 
   // US12 Artist View Profile Use Cases
   static GetArtistViewProfileUseCase? _getArtistViewProfileUseCase;
+
+  // US25 Search & Filters Use Cases
+  static SearchItemsUseCase? _searchItemsUseCase;
+  static GetSearchHistoryUseCase? _getSearchHistoryUseCase;
+  static SaveSearchQueryUseCase? _saveSearchQueryUseCase;
+  static RemoveSearchHistoryItemUseCase? _removeSearchHistoryItemUseCase;
+  static ClearSearchHistoryUseCase? _clearSearchHistoryUseCase;
 
   // Presentation Provider
   static AuthProvider? _authProvider;
@@ -411,6 +440,101 @@ class DependencyInjection {
   }) {
     return CommunityProvider(
       repository: repository ?? communityRepository,
+  // Getters for US25 Search & Filters
+  static SearchRemoteDataSource get searchRemoteDataSource =>
+      _searchRemoteDataSource ??= SearchRemoteDataSourceImpl(
+        firestore: firestore,
+        firebaseAuth: firebaseAuth,
+      );
+
+  static SearchRepository get searchRepository =>
+      _searchRepository ??= SearchRepositoryImpl(
+        remoteDataSource: searchRemoteDataSource,
+      );
+
+  static SearchItemsUseCase get searchItemsUseCase =>
+      _searchItemsUseCase ??= SearchItemsUseCase(searchRepository);
+
+  static GetSearchHistoryUseCase get getSearchHistoryUseCase =>
+      _getSearchHistoryUseCase ??= GetSearchHistoryUseCase(searchRepository);
+
+  static SaveSearchQueryUseCase get saveSearchQueryUseCase =>
+      _saveSearchQueryUseCase ??= SaveSearchQueryUseCase(searchRepository);
+
+  static RemoveSearchHistoryItemUseCase get removeSearchHistoryItemUseCase =>
+      _removeSearchHistoryItemUseCase ??=
+          RemoveSearchHistoryItemUseCase(searchRepository);
+
+  static ClearSearchHistoryUseCase get clearSearchHistoryUseCase =>
+      _clearSearchHistoryUseCase ??=
+          ClearSearchHistoryUseCase(searchRepository);
+
+  static SearchViewModel createSearchViewModel({
+    SearchRepository? repository,
+    SearchCategoryFilter initialCategory = SearchCategoryFilter.all,
+  }) {
+    return SearchViewModel(
+      searchItemsUseCase: repository != null
+          ? SearchItemsUseCase(repository)
+          : searchItemsUseCase,
+      getSearchHistoryUseCase: repository != null
+          ? GetSearchHistoryUseCase(repository)
+          : getSearchHistoryUseCase,
+      saveSearchQueryUseCase: repository != null
+          ? SaveSearchQueryUseCase(repository)
+          : saveSearchQueryUseCase,
+      removeSearchHistoryItemUseCase: repository != null
+          ? RemoveSearchHistoryItemUseCase(repository)
+          : removeSearchHistoryItemUseCase,
+      clearSearchHistoryUseCase: repository != null
+          ? ClearSearchHistoryUseCase(repository)
+          : clearSearchHistoryUseCase,
+      initialCategory: initialCategory,
+    );
+  }
+
+  static ExternalUrlService get externalUrlService =>
+      _externalUrlService ??= UrlLauncherExternalUrlService();
+
+  // Getters for US38 Events Backend
+  static EventRemoteDataSource get eventRemoteDataSource =>
+      _eventRemoteDataSource ??= EventRemoteDataSourceImpl(
+        firestore: firestore,
+        firebaseAuth: firebaseAuth,
+      );
+
+  static EventRepository get eventRepository => _eventRepository ??=
+      EventRepositoryImpl(remoteDataSource: eventRemoteDataSource);
+
+  static EventProvider createEventProvider({
+    EventRepository? repository,
+    ArtistRelationsRepository? artistRelationsRepository,
+    MusicPreferenceRepository? musicPreferenceRepository,
+  }) {
+    return EventProvider(
+      repository: repository ?? eventRepository,
+      artistRelationsRepository:
+          artistRelationsRepository ?? DependencyInjection.artistRelationsRepository,
+      musicPreferenceRepository:
+          musicPreferenceRepository ?? DependencyInjection.musicPreferenceRepository,
+    );
+  }
+
+  static ArtistEventProvider createArtistEventProvider({
+    EventRepository? repository,
+  }) {
+    return ArtistEventProvider(repository: repository ?? eventRepository);
+  }
+
+  static EventDetailsViewModel createEventDetailsViewModel({
+    EventRepository? repository,
+    ExternalUrlService? urlService,
+    EventProvider? eventProvider,
+  }) {
+    return EventDetailsViewModel(
+      eventRepository: repository ?? eventRepository,
+      externalUrlService: urlService ?? externalUrlService,
+      eventProvider: eventProvider,
     );
   }
 
@@ -467,7 +591,17 @@ class DependencyInjection {
     _artistDiscoveryRepository = null;
     _artistRelationsRemoteDataSource = null;
     _artistRelationsRepository = null;
+    _searchRemoteDataSource = null;
+    _searchRepository = null;
+    _eventRemoteDataSource = null;
+    _eventRepository = null;
+    _externalUrlService = null;
     _getArtistViewProfileUseCase = null;
+    _searchItemsUseCase = null;
+    _getSearchHistoryUseCase = null;
+    _saveSearchQueryUseCase = null;
+    _removeSearchHistoryItemUseCase = null;
+    _clearSearchHistoryUseCase = null;
     _loginUseCase = null;
     _registerUseCase = null;
     _sendPasswordResetUseCase = null;

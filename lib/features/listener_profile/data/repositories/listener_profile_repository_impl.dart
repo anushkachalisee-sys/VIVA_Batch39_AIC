@@ -5,7 +5,9 @@ import '../../domain/repositories/listener_profile_repository.dart';
 import '../datasources/listener_profile_remote_datasource.dart';
 
 /// Data-layer implementation of [ListenerProfileRepository] backed by
-/// Cloud Firestore (`users/{uid}`) and Firebase Storage (`user_avatars/{uid}`).
+/// Cloud Firestore (`users/{uid}` for shared account identity and
+/// `listenerProfiles/{uid}` for listener-specific profile data) and
+/// Firebase Storage (`user_avatars/{uid}`).
 class ListenerProfileRepositoryImpl implements ListenerProfileRepository {
   final ListenerProfileRemoteDataSource remoteDataSource;
 

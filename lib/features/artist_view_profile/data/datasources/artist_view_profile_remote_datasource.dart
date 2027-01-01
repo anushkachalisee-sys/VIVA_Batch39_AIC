@@ -224,6 +224,7 @@ class ArtistViewProfileRemoteDataSourceImpl
   }) async {
     final docs = await _safeQueryByArtist(eventsCollection, artistId);
     return docs
+        .where((doc) => doc.data()['isDraft'] != true)
         .map(
           (doc) => ArtistViewProfileModel.eventFromMap(
             doc.data(),

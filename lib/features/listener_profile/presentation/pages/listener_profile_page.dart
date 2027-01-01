@@ -8,6 +8,7 @@ import 'package:viva/core/di/dependency_injection.dart';
 import 'package:viva/features/community/presentation/pages/user_community_page.dart';
 import 'package:viva/features/events/presentation/pages/events_discover_screen.dart';
 import 'package:viva/features/music_discovery/presentation/pages/discover_screen.dart';
+import 'package:viva/features/music_discovery/presentation/viewmodels/artist_relations_viewmodel.dart';
 import 'package:viva/shared/domain/entities/user_entity.dart';
 import 'package:viva/shared/enums/auth_role.dart';
 
@@ -47,6 +48,7 @@ class _ListenerProfilePageState extends State<ListenerProfilePage> {
   ListenerProfileViewModel? _viewModel;
   bool _ownsViewModel = false;
   bool _hasTriggeredInitialLoad = false;
+  bool _hasTriggeredRelationsLoad = false;
   String _activeMood = ListenerProfileSummary.defaultSummary.defaultActiveMood;
   int _currentNavIndex = 4; // 4 = Profile tab selected
 
@@ -73,6 +75,20 @@ class _ListenerProfilePageState extends State<ListenerProfilePage> {
         }
       });
     }
+
+    final relationsVm = _readOptionalRelationsViewModel(context, listen: false);
+    if (!_hasTriggeredRelationsLoad &&
+        relationsVm != null &&
+        relationsVm.activeUid != null &&
+        relationsVm.status == ArtistRelationsStatus.initial &&
+        !relationsVm.isLoading) {
+      _hasTriggeredRelationsLoad = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          relationsVm.loadRelationships();
+        }
+      });
+    }
   }
 
   @override
@@ -86,6 +102,17 @@ class _ListenerProfilePageState extends State<ListenerProfilePage> {
   ListenerProfileViewModel? _readOptionalViewModel(BuildContext context) {
     try {
       return Provider.of<ListenerProfileViewModel>(context, listen: false);
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
+  ArtistRelationsViewModel? _readOptionalRelationsViewModel(
+    BuildContext context, {
+    bool listen = false,
+  }) {
+    try {
+      return Provider.of<ArtistRelationsViewModel>(context, listen: listen);
     } on ProviderNotFoundException {
       return null;
     }
@@ -153,6 +180,19 @@ class _ListenerProfilePageState extends State<ListenerProfilePage> {
 
     final userProfile = viewModel?.profile ?? _fallbackPreviewUser;
     const summary = ListenerProfileSummary.defaultSummary;
+    final relationsVm = _readOptionalRelationsViewModel(context, listen: true);
+    final isRelationsLoading = relationsVm != null &&
+        relationsVm.isLoading &&
+        relationsVm.followedArtistIds.isEmpty &&
+        relationsVm.favouriteArtistIds.isEmpty;
+    final followingCountText = relationsVm != null
+        ? (isRelationsLoading ? '...' : '${relationsVm.followedArtistIds.length}')
+        : summary.followingCount;
+    final favouritesCountText = relationsVm != null
+        ? (isRelationsLoading
+            ? '...'
+            : '${relationsVm.favouriteArtistIds.length}')
+        : '0';
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
@@ -191,21 +231,16 @@ class _ListenerProfilePageState extends State<ListenerProfilePage> {
           // C. Profile Statistics
           ProfileStatsCard(
             profile: summary,
-            onFollowersTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Followers tapped'),
-                  duration: Duration(seconds: 1),
-                ),
-              );
-            },
+            followingCount: followingCountText,
+            favouritesCount: favouritesCountText,
             onFollowingTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Following tapped'),
-                  duration: Duration(seconds: 1),
-                ),
-              );
+              Navigator.pushNamed(context, AppRoutes.followingArtists);
+            },
+            onFavouritesTap: () {
+              Navigator.pushNamed(context, AppRoutes.favouriteArtists);
+            },
+            onMatchesTap: () {
+              Navigator.pushNamed(context, AppRoutes.listenerDiscovery);
             },
           ),
           const SizedBox(height: 12),

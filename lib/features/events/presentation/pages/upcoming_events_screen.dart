@@ -21,8 +21,13 @@ class _UpcomingEventsScreenState extends State<UpcomingEventsScreen> {
   @override
   void initState() {
     super.initState();
-    final initialQuery = context.read<EventProvider>().searchQuery;
-    _searchController = TextEditingController(text: initialQuery);
+    final eventProvider = context.read<EventProvider>();
+    _searchController = TextEditingController(text: eventProvider.searchQuery);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<EventProvider>().loadEvents();
+      }
+    });
   }
 
   @override
@@ -34,6 +39,11 @@ class _UpcomingEventsScreenState extends State<UpcomingEventsScreen> {
   @override
   Widget build(BuildContext context) {
     final eventProvider = Provider.of<EventProvider>(context);
+    final isLoading = eventProvider.isLoading && eventProvider.events.isEmpty;
+    final errorMessage = eventProvider.errorMessage;
+    final hasError = !isLoading &&
+        errorMessage != null &&
+        eventProvider.events.isEmpty;
     final groupedEvents = eventProvider.groupedEventsByMonth;
     final totalCount = eventProvider.filteredEvents.length;
     final locationHeader = eventProvider.selectedLocationFilter == 'All'
@@ -203,7 +213,74 @@ class _UpcomingEventsScreenState extends State<UpcomingEventsScreen> {
               const SizedBox(height: 16),
 
               // Grouped Event List by Month
-              if (groupedEvents.isEmpty)
+              if (isLoading)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 44, horizontal: 20),
+                  decoration: BoxDecoration(
+                    color: AppColors.cardBackground,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: AppColors.cardBorder),
+                  ),
+                  child: const Column(
+                    children: [
+                      CircularProgressIndicator(color: AppColors.accentCyan),
+                      SizedBox(height: 14),
+                      Text(
+                        'Loading upcoming events...',
+                        style: TextStyle(
+                          color: AppColors.secondaryText,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else if (hasError)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
+                  decoration: BoxDecoration(
+                    color: AppColors.cardBackground,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: AppColors.cardBorder),
+                  ),
+                  child: Column(
+                    children: [
+                      const Icon(
+                        Icons.error_outline,
+                        color: AppColors.primaryPink,
+                        size: 36,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        errorMessage,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: AppColors.secondaryText,
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primaryPurple,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: () =>
+                            eventProvider.loadEvents(forceRefresh: true),
+                        child: const Text(
+                          'Retry',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else if (groupedEvents.isEmpty)
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),

@@ -31,8 +31,13 @@ class _EventsDiscoverScreenState extends State<EventsDiscoverScreen> {
   @override
   void initState() {
     super.initState();
-    final initialQuery = context.read<EventProvider>().searchQuery;
-    _searchController = TextEditingController(text: initialQuery);
+    final eventProvider = context.read<EventProvider>();
+    _searchController = TextEditingController(text: eventProvider.searchQuery);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<EventProvider>().loadEvents();
+      }
+    });
   }
 
   @override
@@ -58,9 +63,20 @@ class _EventsDiscoverScreenState extends State<EventsDiscoverScreen> {
   @override
   Widget build(BuildContext context) {
     final eventProvider = Provider.of<EventProvider>(context);
+    final isLoading = eventProvider.isLoading && eventProvider.events.isEmpty;
+    final errorMessage = eventProvider.errorMessage;
+    final hasError = !isLoading &&
+        errorMessage != null &&
+        eventProvider.events.isEmpty;
+
     final featured = eventProvider.discoverFeaturedEvent;
     final upcomingList = eventProvider.discoverUpcomingEvents;
-    final hasNoResults = featured == null && upcomingList.isEmpty;
+    final recommendedList = eventProvider.recommendedEvents;
+    final followedList = eventProvider.followedArtistEvents;
+    final hasNoResults = featured == null &&
+        upcomingList.isEmpty &&
+        recommendedList.isEmpty &&
+        followedList.isEmpty;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -131,7 +147,74 @@ class _EventsDiscoverScreenState extends State<EventsDiscoverScreen> {
               ),
               const SizedBox(height: 20),
 
-              if (hasNoResults)
+              if (isLoading)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 44, horizontal: 20),
+                  decoration: BoxDecoration(
+                    color: AppColors.cardBackground,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: AppColors.cardBorder),
+                  ),
+                  child: const Column(
+                    children: [
+                      CircularProgressIndicator(color: AppColors.accentCyan),
+                      SizedBox(height: 14),
+                      Text(
+                        'Loading events...',
+                        style: TextStyle(
+                          color: AppColors.secondaryText,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else if (hasError)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
+                  decoration: BoxDecoration(
+                    color: AppColors.cardBackground,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: AppColors.cardBorder),
+                  ),
+                  child: Column(
+                    children: [
+                      const Icon(
+                        Icons.error_outline,
+                        color: AppColors.primaryPink,
+                        size: 36,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        errorMessage,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: AppColors.secondaryText,
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primaryPurple,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: () =>
+                            eventProvider.loadEvents(forceRefresh: true),
+                        child: const Text(
+                          'Retry',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else if (hasNoResults)
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
@@ -182,6 +265,66 @@ class _EventsDiscoverScreenState extends State<EventsDiscoverScreen> {
                     onBookmarkTap: () => eventProvider.toggleBookmark(featured.eventId),
                   ),
                   const SizedBox(height: 24),
+                ],
+
+                // For You Section (personalized by followed artists & preferred genres)
+                if (recommendedList.isNotEmpty) ...[
+                  const Text(
+                    'For You',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  ...recommendedList.map(
+                    (evt) => UpcomingEventCardWidget(
+                      event: evt,
+                      compactDiscoverStyle: true,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => EventDetailScreen(event: evt),
+                          ),
+                        );
+                      },
+                      onBookmarkTap: () =>
+                          eventProvider.toggleBookmark(evt.eventId),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+
+                // Following Artists Section (US11)
+                if (followedList.isNotEmpty) ...[
+                  const Text(
+                    'Following Artists',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  ...followedList.map(
+                    (evt) => UpcomingEventCardWidget(
+                      event: evt,
+                      compactDiscoverStyle: true,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => EventDetailScreen(event: evt),
+                          ),
+                        );
+                      },
+                      onBookmarkTap: () =>
+                          eventProvider.toggleBookmark(evt.eventId),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
                 ],
 
                 // Upcoming Events Section
