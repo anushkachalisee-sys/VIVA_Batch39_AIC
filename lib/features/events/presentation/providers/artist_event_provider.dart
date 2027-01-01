@@ -356,9 +356,7 @@ class ArtistEventProvider extends ChangeNotifier {
       isFeatured: true,
       monthGroup: _monthName(_eventDate.month),
       isThisWeek: _isDateThisWeek(_eventDate),
-      ticketUrl: _bookingUrl.trim().isEmpty
-          ? 'https://viva.music/tickets/checkout'
-          : _bookingUrl.trim(),
+      ticketUrl: _bookingUrl.trim(),
       availabilityStatus: status,
       isDraft: isDraft,
       eventDateTime: canonicalDateTime,

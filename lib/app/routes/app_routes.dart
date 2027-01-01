@@ -154,8 +154,24 @@ class AppRoutes {
         upcomingEvents: (context) => const UpcomingEventsScreen(),
         eventDetail: (context) {
           final args = ModalRoute.of(context)?.settings.arguments;
-          final event = args is EventModel ? args : EventProvider().featuredEvent!;
-          return EventDetailScreen(event: event);
+          if (args is EventModel) {
+            return EventDetailScreen(event: args);
+          }
+          if (args is String && args.trim().isNotEmpty) {
+            return EventDetailScreen(eventId: args.trim());
+          }
+          if (args is Map) {
+            if (args['event'] is EventModel) {
+              return EventDetailScreen(event: args['event'] as EventModel);
+            }
+            if (args['eventId'] is String &&
+                (args['eventId'] as String).trim().isNotEmpty) {
+              return EventDetailScreen(
+                eventId: (args['eventId'] as String).trim(),
+              );
+            }
+          }
+          return const EventDetailScreen();
         },
         addEvent: (context) => const AddEventScreen(),
         eventPreview: (context) => const EventPreviewScreen(),

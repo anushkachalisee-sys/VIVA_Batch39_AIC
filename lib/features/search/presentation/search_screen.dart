@@ -101,6 +101,16 @@ class _SearchScreenState extends State<SearchScreen> {
       return;
     }
 
+    if (item.category == SearchResultCategory.event &&
+        item.id.trim().isNotEmpty) {
+      Navigator.pushNamed(
+        context,
+        AppRoutes.eventDetail,
+        arguments: item.id.trim(),
+      );
+      return;
+    }
+
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(

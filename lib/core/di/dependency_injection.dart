@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart' hide AuthProvider;
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 
+import '../services/external_url_service.dart';
 import '../../features/artist_view_profile/data/datasources/artist_view_profile_remote_datasource.dart';
 import '../../features/artist_view_profile/data/repositories/artist_view_profile_repository_impl.dart';
 import '../../features/artist_view_profile/domain/repositories/artist_view_profile_repository.dart';
@@ -53,6 +54,7 @@ import '../../features/events/data/repositories/event_repository_impl.dart';
 import '../../features/events/domain/repositories/event_repository.dart';
 import '../../features/events/presentation/providers/artist_event_provider.dart';
 import '../../features/events/presentation/providers/event_provider.dart';
+import '../../features/events/presentation/viewmodels/event_details_viewmodel.dart';
 import '../../features/search/data/datasources/search_remote_datasource.dart';
 import '../../features/search/data/repositories/search_repository_impl.dart';
 import '../../features/search/domain/entities/search_query_params.dart';
@@ -91,6 +93,7 @@ class DependencyInjection {
   static SearchRepository? _searchRepository;
   static EventRemoteDataSource? _eventRemoteDataSource;
   static EventRepository? _eventRepository;
+  static ExternalUrlService? _externalUrlService;
 
   // Use Cases
   static LoginUseCase? _loginUseCase;
@@ -427,6 +430,9 @@ class DependencyInjection {
     );
   }
 
+  static ExternalUrlService get externalUrlService =>
+      _externalUrlService ??= UrlLauncherExternalUrlService();
+
   // Getters for US38 Events Backend
   static EventRemoteDataSource get eventRemoteDataSource =>
       _eventRemoteDataSource ??= EventRemoteDataSourceImpl(
@@ -455,6 +461,18 @@ class DependencyInjection {
     EventRepository? repository,
   }) {
     return ArtistEventProvider(repository: repository ?? eventRepository);
+  }
+
+  static EventDetailsViewModel createEventDetailsViewModel({
+    EventRepository? repository,
+    ExternalUrlService? urlService,
+    EventProvider? eventProvider,
+  }) {
+    return EventDetailsViewModel(
+      eventRepository: repository ?? eventRepository,
+      externalUrlService: urlService ?? externalUrlService,
+      eventProvider: eventProvider,
+    );
   }
 
   /// Returns a centralized, lazy-initialized instance of [AuthProvider]
@@ -505,6 +523,7 @@ class DependencyInjection {
     _searchRepository = null;
     _eventRemoteDataSource = null;
     _eventRepository = null;
+    _externalUrlService = null;
     _getArtistViewProfileUseCase = null;
     _searchItemsUseCase = null;
     _getSearchHistoryUseCase = null;

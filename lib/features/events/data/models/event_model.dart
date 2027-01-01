@@ -4,6 +4,8 @@ class EventModel {
   static const String statusPublished = 'published';
   static const String statusCancelled = 'cancelled';
   static const String statusDraft = 'draft';
+  static const String legacyPlaceholderTicketUrl =
+      'https://viva.music/tickets/checkout';
 
   final String eventId;
   final String artistId;
@@ -54,7 +56,7 @@ class EventModel {
     this.isBookmarked = false,
     required this.monthGroup,
     this.isThisWeek = false,
-    this.ticketUrl = 'https://viva.music/tickets/checkout',
+    this.ticketUrl = '',
     this.availabilityStatus = 'Tickets Available',
     String? status,
     this.isDraft = false,
@@ -98,6 +100,19 @@ class EventModel {
   /// Distinct from ticket availability such as `'Sold Out'`.
   bool get isCancelled =>
       _isCancelledString(status) || _isCancelledString(availabilityStatus);
+
+  /// Whether [url] matches the legacy placeholder ticket checkout URL.
+  static bool isPlaceholderTicketUrl(String? url) {
+    if (url == null) return false;
+    final normalized = url.trim().toLowerCase();
+    if (normalized.isEmpty) return false;
+    return normalized == legacyPlaceholderTicketUrl ||
+        normalized == '$legacyPlaceholderTicketUrl/';
+  }
+
+  /// Whether this event has a non-empty, non-placeholder ticket URL.
+  bool get hasTicketUrl =>
+      ticketUrl.trim().isNotEmpty && !isPlaceholderTicketUrl(ticketUrl);
 
   /// Whether this event is upcoming relative to [now].
   ///
@@ -370,8 +385,7 @@ class EventModel {
       isBookmarked: isBookmarked ?? (map['isBookmarked'] == true),
       monthGroup: resolvedMonthGroup,
       isThisWeek: map['isThisWeek'] == true,
-      ticketUrl:
-          map['ticketUrl']?.toString() ?? 'https://viva.music/tickets/checkout',
+      ticketUrl: _normalizeTicketUrl(map['ticketUrl']),
       availabilityStatus: resolvedAvailability,
       status: resolvedStatus,
       isDraft: isDraftValue,
@@ -379,6 +393,14 @@ class EventModel {
       createdAt: _parseDateTime(map['createdAt']),
       updatedAt: _parseDateTime(map['updatedAt']),
     );
+  }
+
+  static String _normalizeTicketUrl(dynamic value) {
+    final raw = value?.toString().trim() ?? '';
+    if (raw.isEmpty || isPlaceholderTicketUrl(raw)) {
+      return '';
+    }
+    return raw;
   }
 
   static List<String> _parseGenres(dynamic value) {
