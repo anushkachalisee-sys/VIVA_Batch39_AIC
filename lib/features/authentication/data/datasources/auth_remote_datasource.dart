@@ -351,6 +351,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         'bio': bio?.trim() ?? '',
         'genre': genre?.trim() ?? '',
         'artistType': artistType?.trim() ?? '',
+        'followersCount': 0,
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
       });

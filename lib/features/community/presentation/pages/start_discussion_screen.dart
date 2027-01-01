@@ -43,7 +43,9 @@ class _StartDiscussionScreenState extends State<StartDiscussionScreen> {
     super.dispose();
   }
 
-  void _publish() {
+  Future<void> _publish() async {
+    if (_isLoading) return;
+
     final title = _titleController.text.trim();
     final message = _messageController.text.trim();
 
@@ -58,27 +60,37 @@ class _StartDiscussionScreenState extends State<StartDiscussionScreen> {
 
     setState(() => _isLoading = true);
 
-    Future.delayed(const Duration(milliseconds: 600), () {
-      if (!mounted) return;
+    try {
       final provider = Provider.of<CommunityProvider>(context, listen: false);
-      provider.publishDiscussion(
+      final success = await provider.publishDiscussion(
         title: title,
         openingMessage: message,
         category: _selectedCategory,
         attachedSong: _attachedSong,
       );
 
-      setState(() => _isLoading = false);
+      if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Discussion published successfully!'),
-          backgroundColor: AppColors.cardBackground,
-        ),
-      );
-
-      Navigator.pop(context);
-    });
+      if (success) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Discussion published successfully!'),
+            backgroundColor: AppColors.cardBackground,
+          ),
+        );
+        Navigator.pop(context);
+      } else {
+        final errorMsg = provider.errorMessage ?? 'Failed to publish discussion.';
+        _showError(errorMsg);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      _showError(e.toString());
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
   }
 
   void _saveDraft() {

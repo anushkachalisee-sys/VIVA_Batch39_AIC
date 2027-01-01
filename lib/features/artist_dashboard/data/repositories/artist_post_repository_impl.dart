@@ -85,4 +85,15 @@ class ArtistPostRepositoryImpl implements ArtistPostRepository {
       throw ServerFailure('Failed to fetch artist posts: ${e.toString()}');
     }
   }
+
+  @override
+  Future<void> deletePost(String postId) async {
+    try {
+      await remoteDataSource.deletePost(postId);
+    } on Failure {
+      rethrow;
+    } catch (e) {
+      throw ServerFailure('Failed to delete post: ${e.toString()}');
+    }
+  }
 }

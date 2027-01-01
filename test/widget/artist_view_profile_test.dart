@@ -313,5 +313,165 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets(
+        'toggles Favourite independently from Follow and preserves hydrated state',
+        (tester) async {
+      final profileDataSource = _FakeArtistViewProfileRemoteDataSource()
+        ..resultToReturn = ArtistViewProfileModel.fromFirestore(
+          artistId: 'firebase_artist_uid_fav',
+          userData: {'displayName': 'Sajjan Raj Vaidya', 'role': 'artist'},
+          artistProfileData: {'genre': 'Indie Folk'},
+        );
+      final relationsDataSource = _FakeArtistRelationsRemoteDataSource();
+
+      final profileVm = ArtistViewProfileViewModel(
+        getArtistViewProfileUseCase: GetArtistViewProfileUseCase(
+          ArtistViewProfileRepositoryImpl(remoteDataSource: profileDataSource),
+        ),
+      );
+      final relationsVm = ArtistRelationsViewModel(
+        repository: ArtistRelationsRepositoryImpl(
+          remoteDataSource: relationsDataSource,
+        ),
+      );
+      addTearDown(() {
+        profileVm.dispose();
+        relationsVm.dispose();
+      });
+
+      await relationsVm.loadRelationships();
+
+      Widget buildApp() => MultiProvider(
+            providers: [
+              ChangeNotifierProvider<ArtistViewProfileViewModel>.value(
+                value: profileVm,
+              ),
+              ChangeNotifierProvider<ArtistRelationsViewModel>.value(
+                value: relationsVm,
+              ),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.darkTheme,
+              home: const ArtistViewProfileScreen(
+                artistId: 'firebase_artist_uid_fav',
+              ),
+            ),
+          );
+
+      await tester.pumpWidget(buildApp());
+      await tester.pumpAndSettle();
+
+      // Initially neither followed nor favourited.
+      expect(find.text('Follow'), findsOneWidget);
+      expect(find.byIcon(Icons.favorite_border_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.favorite_rounded), findsNothing);
+
+      // Tap Favourite without following.
+      await tester.tap(find.byIcon(Icons.favorite_border_rounded));
+      await tester.pumpAndSettle();
+
+      expect(relationsVm.isFavourite('firebase_artist_uid_fav'), isTrue);
+      expect(relationsDataSource.favourites, contains('firebase_artist_uid_fav'));
+      expect(relationsVm.isFollowing('firebase_artist_uid_fav'), isFalse);
+      expect(relationsDataSource.followed, isEmpty);
+      expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
+      expect(find.text('Follow'), findsOneWidget);
+
+      // Reopen the profile and confirm favourite state persists.
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(buildApp());
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
+      expect(find.text('Follow'), findsOneWidget);
+
+      // Unfavourite without affecting Follow.
+      await tester.tap(find.byIcon(Icons.favorite_rounded));
+      await tester.pumpAndSettle();
+
+      expect(relationsVm.isFavourite('firebase_artist_uid_fav'), isFalse);
+      expect(relationsDataSource.favourites, isEmpty);
+      expect(find.byIcon(Icons.favorite_border_rounded), findsOneWidget);
+      expect(find.text('Follow'), findsOneWidget);
+    });
+
+    testWidgets(
+        'refreshes ArtistViewProfileViewModel follower count after follow/unfollow',
+        (tester) async {
+      var followerCount = 0;
+      final profileDataSource = _FakeArtistViewProfileRemoteDataSource();
+      ArtistViewProfileModel buildModel() => ArtistViewProfileModel.fromFirestore(
+            artistId: 'firebase_artist_uid_count',
+            userData: {'displayName': 'Luna Rae', 'role': 'artist'},
+            artistProfileData: {
+              'genre': 'Indie Pop',
+              'followersCount': followerCount,
+            },
+          );
+      profileDataSource.resultToReturn = buildModel();
+
+      final relationsDataSource = _FakeArtistRelationsRemoteDataSource();
+      final profileVm = ArtistViewProfileViewModel(
+        getArtistViewProfileUseCase: GetArtistViewProfileUseCase(
+          ArtistViewProfileRepositoryImpl(remoteDataSource: profileDataSource),
+        ),
+      );
+      final relationsVm = ArtistRelationsViewModel(
+        repository: ArtistRelationsRepositoryImpl(
+          remoteDataSource: relationsDataSource,
+        ),
+      );
+      addTearDown(() {
+        profileVm.dispose();
+        relationsVm.dispose();
+      });
+
+      await relationsVm.loadRelationships();
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<ArtistViewProfileViewModel>.value(
+              value: profileVm,
+            ),
+            ChangeNotifierProvider<ArtistRelationsViewModel>.value(
+              value: relationsVm,
+            ),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.darkTheme,
+            home: const ArtistViewProfileScreen(
+              artistId: 'firebase_artist_uid_count',
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+      expect(find.text('Indie Pop • 0 followers'), findsOneWidget);
+
+      // Simulate backend increment on follow.
+      followerCount = 1;
+      profileDataSource.resultToReturn = buildModel();
+
+      await tester.tap(find.text('Follow'));
+      await tester.pumpAndSettle();
+
+      expect(relationsVm.isFollowing('firebase_artist_uid_count'), isTrue);
+      expect(find.text('Following'), findsOneWidget);
+      expect(find.text('Indie Pop • 1 followers'), findsOneWidget);
+
+      // Simulate backend decrement on unfollow.
+      followerCount = 0;
+      profileDataSource.resultToReturn = buildModel();
+
+      await tester.tap(find.text('Following'));
+      await tester.pumpAndSettle();
+
+      expect(relationsVm.isFollowing('firebase_artist_uid_count'), isFalse);
+      expect(find.text('Follow'), findsOneWidget);
+      expect(find.text('Indie Pop • 0 followers'), findsOneWidget);
+    });
   });
 }

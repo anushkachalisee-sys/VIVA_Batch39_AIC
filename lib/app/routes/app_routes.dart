@@ -10,13 +10,20 @@ import 'package:viva/features/account_settings/presentation/screens/report_detai
 import 'package:viva/features/account_settings/presentation/screens/report_model.dart';
 import 'package:viva/features/account_settings/presentation/screens/report_success_screen.dart';
 import 'package:viva/features/account_settings/presentation/screens/settings_screen.dart';
+import 'package:viva/features/artist_dashboard/data/models/poll_model.dart';
+import 'package:viva/features/artist_dashboard/data/artist_post_model.dart';
 import 'package:viva/features/artist_dashboard/presentation/artist_fan_interactions_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/comment_reply_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/create_post_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/pages/ask_question_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/pages/create_poll_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/pages/fan_questions_screen.dart';
+import 'package:viva/features/artist_dashboard/presentation/pages/artist_content_management_screen.dart';
+import 'package:viva/features/artist_dashboard/presentation/pages/edit_post_screen.dart';
+import 'package:viva/features/artist_dashboard/presentation/pages/edit_announcement_screen.dart';
+import 'package:viva/features/artist_dashboard/presentation/pages/artist_poll_results_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/pages/new_release_screen.dart';
+import 'package:viva/features/artist_dashboard/presentation/pages/poll_response_summary_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/pages/project_update_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/question_answer_screen.dart';
 import 'package:viva/features/artist_profile/presentation/artist_profile_screen.dart';
@@ -61,9 +68,12 @@ import 'package:viva/features/listener_profile/presentation/pages/edit_profile_s
 import 'package:viva/features/lyrics/presentation/lyrics_search_screen.dart';
 import 'package:viva/features/mood/presentation/pages/mood_selection_page.dart';
 import 'package:viva/features/music_discovery/data/models/artist_item.dart';
+import 'package:viva/features/music_discovery/data/models/followed_artist_notification_model.dart';
 import 'package:viva/features/music_discovery/presentation/pages/discover_artists_screen.dart';
 import 'package:viva/features/music_discovery/presentation/pages/discover_screen.dart';
 import 'package:viva/features/music_discovery/presentation/pages/favourite_artists_screen.dart';
+import 'package:viva/features/music_discovery/presentation/pages/followed_artist_notification_detail_screen.dart';
+import 'package:viva/features/music_discovery/presentation/pages/followed_artist_notifications_screen.dart';
 import 'package:viva/features/music_discovery/presentation/pages/following_artists_screen.dart';
 import 'package:viva/features/music_matching/domain/entities/music_match_user.dart';
 import 'package:viva/features/music_matching/presentation/match_details_screen.dart';
@@ -80,6 +90,8 @@ import 'package:viva/features/posts/presentation/screens/photo_post_display_scre
 import 'package:viva/features/posts/presentation/screens/photo_upload_screen.dart';
 import 'package:viva/features/posts/presentation/screens/video_post_display_screen.dart';
 import 'package:viva/features/posts/presentation/screens/video_upload_screen.dart';
+import 'package:viva/features/search/domain/entities/search_query_params.dart';
+import 'package:viva/features/search/presentation/search_screen.dart';
 import 'package:viva/features/sharing/data/models/shared_playlist_model.dart';
 import 'package:viva/features/sharing/data/models/shared_song_model.dart';
 import 'package:viva/features/sharing/presentation/pages/shared_playlist_screen.dart';
@@ -95,6 +107,7 @@ class AppRoutes {
   static const String lyricsSearch = '/lyrics-search';
   static const String moodSelection = '/mood-selection';
   static const String discover = '/discover';
+  static const String search = '/search';
   static const String musicPreferences = '/music-preferences';
   static const String discoverArtists = '/discover-artists';
   static const String artistProfile = '/artist-profile';
@@ -110,10 +123,15 @@ class AppRoutes {
   static const String createPoll = '/create-poll';
   static const String fanQuestions = '/fan-questions';
   static const String askQuestion = '/ask-question';
+  static const String artistContentManagement = '/artist-content-management';
+  static const String editPost = '/artist-edit-post';
+  static const String editAnnouncement = '/artist-edit-announcement';
   static const String newRelease = '/artist-new-release';
   static const String projectUpdate = '/artist-project-update';
   static const String artistVerification = '/artist-verification';
   static const String artistFanInteractions = '/artist-fan-interactions';
+  static const String artistPollResults = '/artist-poll-results';
+  static const String pollResponseSummary = '/poll-response-summary';
   static const String commentReply = '/comment-reply';
   static const String questionAnswer = '/question-answer';
   static const String userCommunity = '/user-community';
@@ -151,6 +169,8 @@ class AppRoutes {
   static const String notifications = '/notifications';
   static const String communityNotifications = '/community-notifications';
   static const String communityAlertDetail = '/community-alert-detail';
+  static const String followedArtistNotifications = '/followed-artist-notifications';
+  static const String followedArtistNotificationDetail = '/followed-artist-notification-detail';
   static const String reportContent = '/report-content';
   static const String reportSuccess = '/report-success';
   static const String myReports = '/my-reports';
@@ -171,12 +191,36 @@ class AppRoutes {
         notifications: (context) => const EventNotificationsScreen(),
         eventDetail: (context) {
           final args = ModalRoute.of(context)?.settings.arguments;
-          final event = args is EventModel ? args : EventProvider().featuredEvent!;
-          return EventDetailScreen(event: event);
+          if (args is EventModel) {
+            return EventDetailScreen(event: args);
+          }
+          if (args is String && args.trim().isNotEmpty) {
+            return EventDetailScreen(eventId: args.trim());
+          }
+          if (args is Map) {
+            if (args['event'] is EventModel) {
+              return EventDetailScreen(event: args['event'] as EventModel);
+            }
+            if (args['eventId'] is String &&
+                (args['eventId'] as String).trim().isNotEmpty) {
+              return EventDetailScreen(
+                eventId: (args['eventId'] as String).trim(),
+              );
+            }
+          }
+          return const EventDetailScreen();
         },
         addEvent: (context) => const AddEventScreen(),
         eventPreview: (context) => const EventPreviewScreen(),
         communityNotifications: (context) => const CommunityNotificationsPage(),
+        followedArtistNotifications: (context) => const FollowedArtistNotificationsScreen(),
+        followedArtistNotificationDetail: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final notification = args is FollowedArtistNotificationModel
+              ? args
+              : FollowedArtistNotificationModel.sampleNotifications.first;
+          return FollowedArtistNotificationDetailScreen(notification: notification);
+        },
         communityAlertDetail: (context) {
           final args = ModalRoute.of(context)?.settings.arguments;
           final notification = args is CommunityNotificationModel
@@ -197,6 +241,20 @@ class AppRoutes {
         },
         moodSelection: (context) => const MoodSelectionScreen(),
         discover: (context) => const DiscoverScreen(),
+        search: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          String rawCategory = 'All';
+          if (args is String && args.trim().isNotEmpty) {
+            rawCategory = args.trim();
+          } else if (args is Map && args['initialCategory'] is String) {
+            final mapCategory = (args['initialCategory'] as String).trim();
+            if (mapCategory.isNotEmpty) {
+              rawCategory = mapCategory;
+            }
+          }
+          final categoryFilter = SearchCategoryFilter.fromLabel(rawCategory);
+          return SearchScreen(initialCategory: categoryFilter.label);
+        },
         musicPreferences: (context) => const MusicPreferencesScreen(),
         discoverArtists: (context) => const DiscoverArtistsScreen(),
         followingArtists: (context) => const FollowingArtistsScreen(),
@@ -258,10 +316,37 @@ class AppRoutes {
         createPoll: (context) => const CreatePollScreen(),
         fanQuestions: (context) => const FanQuestionsScreen(),
         askQuestion: (context) => const AskQuestionScreen(),
+        artistContentManagement: (context) => const ArtistContentManagementScreen(),
+        editPost: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final post = args is ArtistPostModel ? args : null;
+          if (post == null) {
+            return const Scaffold(body: Center(child: Text('Invalid post data')));
+          }
+          return EditPostScreen(post: post);
+        },
+        editAnnouncement: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final post = args is ArtistPostModel ? args : null;
+          if (post == null) {
+            return const Scaffold(body: Center(child: Text('Invalid announcement data')));
+          }
+          return EditAnnouncementScreen(announcement: post);
+        },
         newRelease: (context) => const NewReleaseScreen(),
         projectUpdate: (context) => const ProjectUpdateScreen(),
         artistVerification: (context) => const ArtistVerificationScreen(),
         artistFanInteractions: (context) => const ArtistFanInteractionsScreen(),
+        artistPollResults: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final initialPollId = args is String ? args : null;
+          return ArtistPollResultsScreen(initialPollId: initialPollId);
+        },
+        pollResponseSummary: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final poll = args is PollModel ? args : PollModel.samplePolls.first;
+          return PollResponseSummaryScreen(poll: poll);
+        },
         commentReply: (context) {
           final args = ModalRoute.of(context)?.settings.arguments;
           final interaction = args is FanInteractionModel ? args : FanInteractionModel.defaultSample;

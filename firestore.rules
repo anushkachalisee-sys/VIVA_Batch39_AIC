@@ -1,0 +1,108 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function incomingDoc() {
+      return request.resource.data;
+    }
+
+    // Communities collection & members subcollection
+    match /communities/{communityId} {
+      allow read: if true;
+      // Community metadata and fansCount changes require trusted backend execution
+      allow create, update: if false;
+      allow delete: if false;
+
+      match /members/{userId} {
+        allow read: if isAuthenticated();
+        allow create, update, delete: if isOwner(userId);
+      }
+    }
+
+    // Discussions collection & subcollections
+    match /discussions/{discussionId} {
+      allow read: if resource.data.isDraft == false || (isAuthenticated() && resource.data.userId == request.auth.uid);
+
+      allow create: if isAuthenticated()
+        && incomingDoc().userId == request.auth.uid
+        && incomingDoc().isDraft in [true, false]
+        && (incomingDoc().isLocked == false || incomingDoc().isLocked == null)
+        && incomingDoc().likesCount == 0
+        && incomingDoc().repliesCount == 0
+        && incomingDoc().participantsCount == 1;
+
+      // Discussion updates restricted strictly to owner content editing.
+      // Shared counters (likesCount, repliesCount, participantsCount, isLocked) require trusted backend execution.
+      allow update: if isAuthenticated()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'openingMessage', 'category', 'attachedSong', 'isDraft', 'isPublic']);
+
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+
+      match /likes/{userId} {
+        allow read: if isAuthenticated();
+        allow create, delete: if isOwner(userId);
+        allow update: if false;
+      }
+
+      match /bookmarks/{userId} {
+        allow read: if isAuthenticated();
+        allow create, delete: if isOwner(userId);
+        allow update: if false;
+      }
+
+      match /participants/{userId} {
+        allow read: if isAuthenticated();
+        // Participant records must be owned by the user
+        allow create, update, delete: if isOwner(userId);
+      }
+
+      match /replies/{replyId} {
+        allow read: if isAuthenticated();
+
+        allow create: if isAuthenticated()
+          && incomingDoc().userId == request.auth.uid
+          && incomingDoc().likesCount == 0
+          && get(/databases/$(database)/documents/discussions/$(discussionId)).data.isLocked != true;
+
+        // Reply owner can only edit content. Counter increments require backend execution.
+        allow update: if isAuthenticated()
+          && resource.data.userId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['content']);
+
+        allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+
+        match /likes/{userId} {
+          allow read: if isAuthenticated();
+          allow create, delete: if isOwner(userId);
+          allow update: if false;
+        }
+      }
+    }
+
+    // Top-level Deletion Operations collection
+    // Deny normal client writes; trusted backend Cloud Functions required for orchestration & fencing.
+    match /deletion_operations/{opId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+
+      match /manifest_items/{replyId} {
+        allow read: if isAuthenticated();
+        allow write: if false;
+      }
+
+      match /affected_users/{userId} {
+        allow read: if isAuthenticated();
+        allow write: if false;
+      }
+    }
+  }
+}

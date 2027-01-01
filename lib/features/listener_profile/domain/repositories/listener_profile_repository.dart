@@ -7,12 +7,14 @@ abstract class ListenerProfileRepository {
   /// Returns the currently authenticated user's UID, or `null` if signed out.
   String? getCurrentUserId();
 
-  /// Retrieves the currently authenticated listener's profile.
+  /// Retrieves the currently authenticated listener's composed profile
+  /// (`users/{uid}` + `listenerProfiles/{uid}`).
   ///
   /// Returns `null` if no Firestore profile document exists yet for the user.
   Future<UserEntity?> getListenerProfile();
 
-  /// Creates a new listener profile document in Firestore when none exists.
+  /// Creates a new listener profile (`users/{uid}` + `listenerProfiles/{uid}`)
+  /// in Firestore when none exists.
   Future<UserEntity> createListenerProfile({
     required String displayName,
     required String username,
@@ -20,7 +22,8 @@ abstract class ListenerProfileRepository {
     String? location,
   });
 
-  /// Completes an existing incomplete listener profile in Firestore.
+  /// Completes an existing incomplete listener profile across `users/{uid}`
+  /// and `listenerProfiles/{uid}` in Firestore.
   Future<UserEntity> completeListenerProfile({
     required String displayName,
     required String username,
@@ -28,8 +31,9 @@ abstract class ListenerProfileRepository {
     String? location,
   });
 
-  /// Partially updates allowed listener profile fields while preserving
-  /// unrelated user, authentication, and US05 music preference data.
+  /// Partially updates allowed listener profile fields across `users/{uid}`
+  /// and `listenerProfiles/{uid}` while preserving unrelated user,
+  /// authentication, and US05 music preference data.
   Future<UserEntity> updateListenerProfile({
     String? displayName,
     String? username,
