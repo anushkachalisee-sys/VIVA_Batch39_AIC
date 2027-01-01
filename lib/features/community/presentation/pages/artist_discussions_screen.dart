@@ -259,6 +259,27 @@ class _ArtistDiscussionsScreenState extends State<ArtistDiscussionsScreen> {
                 ),
               ),
             ),
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 4.0),
+              child: SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.pushNamed(context, AppRoutes.artistContentManagement);
+                  },
+                  icon: const Icon(Icons.dashboard_outlined, color: AppColors.primaryPink),
+                  label: const Text('Manage Published Content', style: TextStyle(color: AppColors.primaryText)),
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: AppColors.primaryPink),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                ),
+              ),
+            ),
             const SizedBox(height: 12),
 
             // Search Bar & Create Discussion Row
