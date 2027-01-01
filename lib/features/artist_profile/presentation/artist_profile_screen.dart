@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:viva/core/constants/colors.dart';
 import 'package:viva/app/routes/app_routes.dart';
 import 'package:viva/features/music_discovery/data/models/artist_item.dart';
+import '../data/models/artist_profile_model.dart';
 
 class ArtistProfileScreen extends StatefulWidget {
   final ArtistItem artist;
@@ -138,24 +139,43 @@ class _ArtistProfileScreenState extends State<ArtistProfileScreen> {
             // A. Artist Cover Section with Banner & Gradient Overlay
             Stack(
               children: [
-                Image.asset(
-                  _artist.imagePath,
-                  height: 320,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    return Container(
-                      height: 320,
-                      width: double.infinity,
-                      decoration: const BoxDecoration(
-                        gradient: AppColors.primaryGradient,
+                _artist.imagePath.startsWith('assets/')
+                    ? Image.asset(
+                        _artist.imagePath,
+                        height: 320,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Container(
+                            height: 320,
+                            width: double.infinity,
+                            decoration: const BoxDecoration(
+                              gradient: AppColors.primaryGradient,
+                            ),
+                            child: const Center(
+                              child: Icon(Icons.person, size: 80, color: Colors.white),
+                            ),
+                          );
+                        },
+                      )
+                    : Image.network(
+                        _artist.imagePath,
+                        height: 320,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Container(
+                            height: 320,
+                            width: double.infinity,
+                            decoration: const BoxDecoration(
+                              gradient: AppColors.primaryGradient,
+                            ),
+                            child: const Center(
+                              child: Icon(Icons.person, size: 80, color: Colors.white),
+                            ),
+                          );
+                        },
                       ),
-                      child: const Center(
-                        child: Icon(Icons.person, size: 80, color: Colors.white),
-                      ),
-                    );
-                  },
-                ),
                 // Gradient Overlay for smooth transition to background
                 Positioned.fill(
                   child: DecoratedBox(
@@ -228,12 +248,41 @@ class _ArtistProfileScreenState extends State<ArtistProfileScreen> {
                                 padding: EdgeInsets.zero,
                                 icon: const Icon(Icons.edit_outlined, size: 18, color: Colors.white),
                                 onPressed: () async {
-                                  await Navigator.pushNamed(
+                                  final updatedProfile = await Navigator.pushNamed(
                                     context,
                                     AppRoutes.editArtistProfile,
                                     arguments: _artist,
                                   );
-                                  setState(() {});
+                                  if (updatedProfile is ArtistProfileModel && mounted) {
+                                    setState(() {
+                                      if (updatedProfile.stageName != null && updatedProfile.stageName!.isNotEmpty) {
+                                        _artist.name = updatedProfile.stageName!;
+                                      } else if (updatedProfile.displayName.isNotEmpty) {
+                                        _artist.name = updatedProfile.displayName;
+                                      }
+                                      if (updatedProfile.bio != null) {
+                                        _artist.biography = updatedProfile.bio!;
+                                        _artist.description = updatedProfile.bio!;
+                                      } else {
+                                        _artist.biography = '';
+                                        _artist.description = '';
+                                      }
+                                      if (updatedProfile.location != null) {
+                                        _artist.location = updatedProfile.location!;
+                                      } else {
+                                        _artist.location = '';
+                                      }
+                                      if (updatedProfile.photoUrl != null && updatedProfile.photoUrl!.isNotEmpty) {
+                                        _artist.imagePath = updatedProfile.photoUrl!;
+                                      }
+                                      if (updatedProfile.genre != null && updatedProfile.genre!.isNotEmpty) {
+                                        _artist.genre = updatedProfile.genre!;
+                                      }
+                                      if (updatedProfile.additionalGenres.isNotEmpty) {
+                                        _artist.additionalGenres = updatedProfile.additionalGenres;
+                                      }
+                                    });
+                                  }
                                 },
                               ),
                             ),
@@ -402,7 +451,7 @@ class _ArtistProfileScreenState extends State<ArtistProfileScreen> {
                   ),
                   const SizedBox(height: 24),
 
-                  // F. Artist Genres / Tags
+                  // F. Artist Genres / Styles
                   const Text(
                     'Genres & Styles',
                     style: TextStyle(
@@ -475,7 +524,7 @@ class _ArtistProfileScreenState extends State<ArtistProfileScreen> {
                           },
                           child: Text(
                             _isExpandedBio ? 'Show Less' : 'Read More',
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.accentCyan,
                               fontSize: 13,
                               fontWeight: FontWeight.bold,

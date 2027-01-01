@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart' hide AuthProvider;
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
@@ -49,6 +50,14 @@ import '../../features/artist_dashboard/data/datasources/artist_post_remote_data
 import '../../features/artist_dashboard/data/repositories/artist_post_repository_impl.dart';
 import '../../features/artist_dashboard/domain/repositories/artist_post_repository.dart';
 import '../../features/artist_dashboard/presentation/artist_post_provider.dart';
+import '../../features/artist_profile/data/datasources/artist_profile_remote_datasource.dart';
+import '../../features/artist_profile/data/repositories/artist_profile_repository_impl.dart';
+import '../../features/artist_profile/domain/repositories/artist_profile_repository.dart';
+import '../../features/artist_profile/presentation/providers/artist_profile_provider.dart';
+import '../../features/community/data/datasources/community_remote_datasource.dart';
+import '../../features/community/data/repositories/community_repository_impl.dart';
+import '../../features/community/domain/repositories/community_repository.dart';
+import '../../features/community/presentation/providers/community_provider.dart';
 import '../../features/events/data/datasources/event_remote_datasource.dart';
 import '../../features/events/data/repositories/event_repository_impl.dart';
 import '../../features/events/domain/repositories/event_repository.dart';
@@ -77,6 +86,7 @@ class DependencyInjection {
   static FirebaseAuth? _firebaseAuth;
   static FirebaseFirestore? _firestore;
   static FirebaseStorage? _firebaseStorage;
+  static FirebaseFunctions? _firebaseFunctions;
   static AuthRemoteDataSource? _authRemoteDataSource;
   static AuthRepository? _authRepository;
   static ListenerProfileRemoteDataSource? _listenerProfileRemoteDataSource;
@@ -89,6 +99,15 @@ class DependencyInjection {
   static ArtistDiscoveryRepository? _artistDiscoveryRepository;
   static ArtistRelationsRemoteDataSource? _artistRelationsRemoteDataSource;
   static ArtistRelationsRepository? _artistRelationsRepository;
+  static ArtistProfileRemoteDataSource? _artistProfileRemoteDataSource;
+  static ArtistProfileRepository? _artistProfileRepository;
+  static ArtistProfileProvider? _artistProfileProvider;
+  static CommunityRemoteDataSource? _communityRemoteDataSource;
+  static CommunityRepository? _communityRepository;
+  static CommunityProvider? _communityProvider;
+  static ArtistPostRemoteDataSource? _artistPostRemoteDataSource;
+  static ArtistPostRepository? _artistPostRepository;
+  static ArtistPostProvider? _artistPostProvider;
   static SearchRemoteDataSource? _searchRemoteDataSource;
   static SearchRepository? _searchRepository;
   static EventRemoteDataSource? _eventRemoteDataSource;
@@ -137,6 +156,9 @@ class DependencyInjection {
 
   static FirebaseStorage get firebaseStorage =>
       _firebaseStorage ??= FirebaseStorage.instance;
+
+  static FirebaseFunctions get firebaseFunctions =>
+      _firebaseFunctions ??= FirebaseFunctions.instance;
 
   // Getter for Remote Data Source
   static AuthRemoteDataSource get authRemoteDataSource =>
@@ -351,10 +373,6 @@ class DependencyInjection {
       _isEmailVerifiedUseCase ??= IsEmailVerifiedUseCase(authRepository);
 
   // Getters for US31 Artist Posts & Announcements
-  static ArtistPostRemoteDataSource? _artistPostRemoteDataSource;
-  static ArtistPostRepository? _artistPostRepository;
-  static ArtistPostProvider? _artistPostProvider;
-
   static ArtistPostRemoteDataSource get artistPostRemoteDataSource =>
       _artistPostRemoteDataSource ??= ArtistPostRemoteDataSourceImpl(
         firestore: firestore,
@@ -377,6 +395,51 @@ class DependencyInjection {
     );
   }
 
+  // Getters for US30 Artist Profile Editing & Management
+  static ArtistProfileRemoteDataSource get artistProfileRemoteDataSource =>
+      _artistProfileRemoteDataSource ??= ArtistProfileRemoteDataSourceImpl(
+        firestore: firestore,
+        firebaseAuth: firebaseAuth,
+        storage: firebaseStorage,
+      );
+
+  static ArtistProfileRepository get artistProfileRepository =>
+      _artistProfileRepository ??= ArtistProfileRepositoryImpl(
+        remoteDataSource: artistProfileRemoteDataSource,
+      );
+
+  static ArtistProfileProvider get artistProfileProvider =>
+      _artistProfileProvider ??= createArtistProfileProvider();
+
+  static ArtistProfileProvider createArtistProfileProvider({
+    ArtistProfileRepository? repository,
+  }) {
+    return ArtistProfileProvider(
+      repository: repository ?? artistProfileRepository,
+    );
+  }
+
+  // Getters for US13 Public Fan Communities
+  static CommunityRemoteDataSource get communityRemoteDataSource =>
+      _communityRemoteDataSource ??= CommunityRemoteDataSourceImpl(
+        firestore: firestore,
+        firebaseAuth: firebaseAuth,
+        functions: firebaseFunctions,
+      );
+
+  static CommunityRepository get communityRepository =>
+      _communityRepository ??= CommunityRepositoryImpl(
+        remoteDataSource: communityRemoteDataSource,
+      );
+
+  static CommunityProvider get communityProvider =>
+      _communityProvider ??= createCommunityProvider();
+
+  static CommunityProvider createCommunityProvider({
+    CommunityRepository? repository,
+  }) {
+    return CommunityProvider(
+      repository: repository ?? communityRepository,
   // Getters for US25 Search & Filters
   static SearchRemoteDataSource get searchRemoteDataSource =>
       _searchRemoteDataSource ??= SearchRemoteDataSourceImpl(
@@ -498,6 +561,14 @@ class DependencyInjection {
   /// Resets DI container singletons (useful for testing or session isolation).
   @visibleForTesting
   static void reset() {
+    _communityProvider?.dispose();
+    _communityProvider = null;
+    _communityRemoteDataSource = null;
+    _communityRepository = null;
+    _artistProfileProvider?.dispose();
+    _artistProfileProvider = null;
+    _artistProfileRemoteDataSource = null;
+    _artistProfileRepository = null;
     _artistPostProvider?.dispose();
     _artistPostProvider = null;
     _artistPostRemoteDataSource = null;
@@ -507,6 +578,7 @@ class DependencyInjection {
     _firebaseAuth = null;
     _firestore = null;
     _firebaseStorage = null;
+    _firebaseFunctions = null;
     _authRemoteDataSource = null;
     _authRepository = null;
     _listenerProfileRemoteDataSource = null;
