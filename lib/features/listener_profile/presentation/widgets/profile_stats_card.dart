@@ -4,15 +4,19 @@ import '../models/listener_profile_summary.dart';
 
 class ProfileStatsCard extends StatelessWidget {
   final ListenerProfileSummary profile;
-  final VoidCallback? onFollowersTap;
+  final String? followingCount;
+  final String? favouritesCount;
   final VoidCallback? onFollowingTap;
+  final VoidCallback? onFavouritesTap;
   final VoidCallback? onMatchesTap;
 
   const ProfileStatsCard({
     super.key,
     required this.profile,
-    this.onFollowersTap,
+    this.followingCount,
+    this.favouritesCount,
     this.onFollowingTap,
+    this.onFavouritesTap,
     this.onMatchesTap,
   });
 
@@ -29,102 +33,81 @@ class ProfileStatsCard extends StatelessWidget {
         ),
         child: Row(
           children: [
-            // Followers
-            Expanded(
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: onFollowersTap ?? () {},
-                  borderRadius: BorderRadius.circular(12),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        profile.followersCount,
-                        style: const TextStyle(
-                          color: AppColors.primaryText,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      const Text(
-                        'Followers',
-                        style: TextStyle(
-                          color: AppColors.mutedText,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+            // Following
+            _StatTile(
+              value: followingCount ?? profile.followingCount,
+              label: 'Following',
+              valueColor: AppColors.primaryText,
+              onTap: onFollowingTap,
             ),
 
-            // Following
-            Expanded(
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: onFollowingTap ?? () {},
-                  borderRadius: BorderRadius.circular(12),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        profile.followingCount,
-                        style: const TextStyle(
-                          color: AppColors.primaryText,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      const Text(
-                        'Following',
-                        style: TextStyle(
-                          color: AppColors.mutedText,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+            // Favourites
+            _StatTile(
+              value: favouritesCount ?? '0',
+              label: 'Favourites',
+              valueColor: AppColors.primaryText,
+              onTap: onFavouritesTap,
             ),
 
             // Matches
-            Expanded(
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: onMatchesTap ?? () {},
-                  borderRadius: BorderRadius.circular(12),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        profile.matchesPercentage,
-                        style: const TextStyle(
-                          color: AppColors.accentCyan,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      const Text(
-                        'Matches',
-                        style: TextStyle(
-                          color: AppColors.mutedText,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+            _StatTile(
+              value: profile.matchesPercentage,
+              label: 'Matches',
+              valueColor: AppColors.accentCyan,
+              onTap: onMatchesTap,
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatTile extends StatelessWidget {
+  final String value;
+  final String label;
+  final Color valueColor;
+  final VoidCallback? onTap;
+
+  const _StatTile({
+    required this.value,
+    required this.label,
+    required this.valueColor,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap ?? () {},
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4.0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  value,
+                  style: TextStyle(
+                    color: valueColor,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    color: AppColors.mutedText,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

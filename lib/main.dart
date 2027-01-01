@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:viva/features/community/presentation/pages/community_feed_screen.dart';
 import 'package:viva/features/community_notifications/presentation/providers/community_notification_provider.dart';
+import 'package:viva/features/events/domain/repositories/event_repository.dart';
 import 'package:viva/features/events/presentation/providers/event_provider.dart';
 import 'package:viva/features/events/presentation/providers/artist_event_provider.dart';
 
 import 'package:viva/features/account_settings/presentation/screens/settings_screen.dart';
+import 'package:viva/features/search/presentation/search_screen.dart';
 import 'app/routes/app_routes.dart';
 import 'app/startup/startup_auth_gate.dart';
 import 'app/theme/app_theme.dart';
@@ -35,6 +37,8 @@ import 'features/music_discovery/presentation/viewmodels/artist_discovery_viewmo
 import 'features/music_discovery/presentation/viewmodels/artist_relations_viewmodel.dart';
 import 'features/listener_profile/presentation/widgets/badge_details_bottom_sheet.dart';
 import 'features/music_preferences/domain/repositories/music_preference_repository.dart';
+import 'features/search/domain/repositories/search_repository.dart';
+import 'features/search/presentation/viewmodels/search_viewmodel.dart';
 import 'firebase_options.dart';
 
 void main() async {
@@ -53,11 +57,23 @@ void main() async {
         Provider<MusicPreferenceRepository>.value(
           value: DependencyInjection.musicPreferenceRepository,
         ),
-        ChangeNotifierProvider<EventProvider>(
-          create: (_) => EventProvider(),
+        Provider<EventRepository>.value(
+          value: DependencyInjection.eventRepository,
         ),
-        ChangeNotifierProvider(
-          create: (_) => ArtistEventProvider(),
+        ChangeNotifierProvider<EventProvider>(
+          create: (_) => DependencyInjection.createEventProvider(),
+        ),
+        ChangeNotifierProxyProvider<AuthProvider, ArtistEventProvider>(
+          create: (_) => DependencyInjection.createArtistEventProvider(),
+          update: (_, authProvider, provider) {
+            final target =
+                provider ?? DependencyInjection.createArtistEventProvider();
+            target.syncAuthenticatedArtist(
+              artistId: authProvider.currentUser?.uid,
+              artistName: authProvider.currentUser?.displayName,
+            );
+            return target;
+          },
         ),
         ChangeNotifierProvider(
           create: (_) => CommunityProvider(),
@@ -103,6 +119,12 @@ void main() async {
             vm.syncWithAuthenticatedUser(authProvider.currentUser?.uid);
             return vm;
           },
+        ),
+        Provider<SearchRepository>.value(
+          value: DependencyInjection.searchRepository,
+        ),
+        ChangeNotifierProvider<SearchViewModel>(
+          create: (_) => DependencyInjection.createSearchViewModel(),
         ),
       ],
       child: const VivaApp(),

@@ -1,25 +1,34 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../../../core/errors/failures.dart';
 import '../../../../shared/data/models/user_model.dart';
 import '../../../../shared/enums/auth_role.dart';
 import '../../domain/validators/listener_profile_validator.dart';
+import '../models/listener_profile_model.dart';
 
 /// Contract for Cloud Firestore and Firebase Storage operations for US04.
+///
+/// Shared account identity (`displayName`, `photoUrl`, `email`, `role`,
+/// `isProfileComplete`) is stored in `users/{uid}`, while listener-specific
+/// profile data (`username`, `bio`, `location`, `isListenerProfileComplete`)
+/// is stored in `listenerProfiles/{uid}` with backward-compatible reads from
+/// legacy `users/{uid}` fields.
 abstract class ListenerProfileRemoteDataSource {
   /// Returns the currently signed-in user's UID, or `null` if unauthenticated.
   String? getCurrentUserId();
 
-  /// Retrieves the authenticated listener's profile from `users/{uid}`.
+  /// Retrieves the authenticated listener's composed profile from
+  /// `users/{uid}` and `listenerProfiles/{uid}`.
   Future<UserModel?> getListenerProfile();
 
-  /// Creates a new listener profile document at `users/{uid}`.
+  /// Creates a new listener account (`users/{uid}`) and listener profile
+  /// (`listenerProfiles/{uid}`) atomically when neither exists.
   Future<UserModel> createListenerProfile({
     required String displayName,
     required String username,
@@ -27,7 +36,8 @@ abstract class ListenerProfileRemoteDataSource {
     String? location,
   });
 
-  /// Completes an existing incomplete listener profile document at `users/{uid}`.
+  /// Completes an existing incomplete listener profile by updating `users/{uid}`
+  /// (`displayName`) and creating/updating `listenerProfiles/{uid}`.
   Future<UserModel> completeListenerProfile({
     required String displayName,
     required String username,
@@ -35,7 +45,9 @@ abstract class ListenerProfileRemoteDataSource {
     String? location,
   });
 
-  /// Partially updates allowed listener profile fields in `users/{uid}`.
+  /// Partially updates allowed listener profile fields across `users/{uid}`
+  /// (`displayName`) and `listenerProfiles/{uid}` (`username`, `bio`,
+  /// `location`, `isListenerProfileComplete`).
   Future<UserModel> updateListenerProfile({
     String? displayName,
     String? username,
@@ -43,19 +55,22 @@ abstract class ListenerProfileRemoteDataSource {
     String? location,
   });
 
-  /// Uploads an avatar image to Firebase Storage and updates `users/{uid}`.
+  /// Uploads an avatar image to Firebase Storage (`user_avatars/{uid}`) and
+  /// updates `photoUrl` in `users/{uid}`.
   Future<UserModel> uploadAvatar({
     required Uint8List bytes,
     required String fileName,
   });
 
-  /// Replaces an existing avatar image safely in Firebase Storage and Firestore.
+  /// Replaces an existing avatar image safely in Firebase Storage and
+  /// synchronizes `photoUrl` in `users/{uid}`.
   Future<UserModel> replaceAvatar({
     required Uint8List bytes,
     required String fileName,
   });
 
-  /// Removes the listener's avatar from Firebase Storage and clears `photoUrl`.
+  /// Removes the listener's avatar from Firebase Storage and clears `photoUrl`
+  /// in `users/{uid}`.
   Future<UserModel> removeAvatar();
 }
 
@@ -64,6 +79,7 @@ abstract class ListenerProfileRemoteDataSource {
 class ListenerProfileRemoteDataSourceImpl
     implements ListenerProfileRemoteDataSource {
   static const String usersCollection = 'users';
+  static const String listenerProfilesCollection = 'listenerProfiles';
   static const String avatarsFolder = 'user_avatars';
 
   final FirebaseAuth _firebaseAuth;
@@ -85,13 +101,30 @@ class ListenerProfileRemoteDataSourceImpl
   Future<UserModel?> getListenerProfile() async {
     final currentUser = _requireCurrentUser();
     return _runOperation(() async {
-      final snapshot = await _userDocRef(currentUser.uid).get();
-      if (!snapshot.exists || snapshot.data() == null) {
+      final results = await Future.wait([
+        _userDocRef(currentUser.uid).get(),
+        _listenerProfileDocRef(currentUser.uid).get(),
+      ]);
+
+      final userSnapshot = results[0];
+      final listenerSnapshot = results[1];
+
+      if (!userSnapshot.exists || userSnapshot.data() == null) {
         return null;
       }
-      final model = UserModel.fromFirestore(snapshot);
-      _ensureListenerRole(model);
-      return model;
+
+      final userModel = UserModel.fromFirestore(userSnapshot);
+      _ensureListenerRole(userModel);
+
+      final listenerProfile =
+          (listenerSnapshot.exists && listenerSnapshot.data() != null)
+              ? ListenerProfileModel.fromFirestore(listenerSnapshot)
+              : null;
+
+      return composeProfile(
+        user: userModel,
+        listenerProfile: listenerProfile,
+      );
     });
   }
 
@@ -112,11 +145,14 @@ class ListenerProfileRemoteDataSourceImpl
         ListenerProfileValidator.validateLocation(location);
 
     return _runOperation(() async {
-      final docRef = _userDocRef(currentUser.uid);
-      final existingSnapshot = await docRef.get();
+      final userRef = _userDocRef(currentUser.uid);
+      final listenerRef = _listenerProfileDocRef(currentUser.uid);
+      final results = await Future.wait([userRef.get(), listenerRef.get()]);
+      final existingUserSnapshot = results[0];
+      final existingListenerSnapshot = results[1];
 
-      if (existingSnapshot.exists && existingSnapshot.data() != null) {
-        final existing = UserModel.fromFirestore(existingSnapshot);
+      if (existingUserSnapshot.exists && existingUserSnapshot.data() != null) {
+        final existing = UserModel.fromFirestore(existingUserSnapshot);
         _ensureListenerRole(existing);
         throw const ValidationFailure(
           'Listener profile already exists. Please update your profile instead.',
@@ -124,24 +160,36 @@ class ListenerProfileRemoteDataSourceImpl
         );
       }
 
-      await docRef.set({
-        'uid': currentUser.uid,
-        'email': currentUser.email ?? '',
-        'role': AuthRole.listener.name,
-        'displayName': validatedDisplayName,
-        'username': validatedUsername,
-        'bio': validatedBio,
-        'location': validatedLocation,
-        'photoUrl': currentUser.photoURL,
-        // Keep US05 music preferences onboarding completion flag separate.
-        'isProfileComplete': false,
-        'isListenerProfileComplete': true,
-        'createdAt': FieldValue.serverTimestamp(),
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
+      if (existingListenerSnapshot.exists &&
+          existingListenerSnapshot.data() != null) {
+        throw const ValidationFailure(
+          'Listener profile already exists. Please update your profile instead.',
+          code: 'already-exists',
+        );
+      }
 
-      final createdSnapshot = await docRef.get();
-      return UserModel.fromFirestore(createdSnapshot);
+      final batch = _firestore.batch();
+      batch.set(
+        userRef,
+        buildCreateUserPayload(
+          uid: currentUser.uid,
+          email: currentUser.email ?? '',
+          displayName: validatedDisplayName,
+          photoUrl: currentUser.photoURL,
+        ),
+      );
+      batch.set(
+        listenerRef,
+        buildCreateListenerProfilePayload(
+          uid: currentUser.uid,
+          username: validatedUsername,
+          bio: validatedBio,
+          location: validatedLocation,
+        ),
+      );
+      await batch.commit();
+
+      return _fetchComposedListener(currentUser.uid);
     });
   }
 
@@ -164,26 +212,49 @@ class ListenerProfileRemoteDataSourceImpl
         ListenerProfileValidator.validateLocation(location);
 
     return _runOperation(() async {
-      await _requireExistingListener(currentUser.uid);
+      final existing = await _requireExistingListener(currentUser.uid);
+      final userRef = _userDocRef(currentUser.uid);
+      final listenerRef = _listenerProfileDocRef(currentUser.uid);
+      final listenerSnapshot = await listenerRef.get();
+      final listenerExists =
+          listenerSnapshot.exists && listenerSnapshot.data() != null;
 
-      final updates = <String, dynamic>{
+      final batch = _firestore.batch();
+      batch.update(userRef, {
         'displayName': validatedDisplayName,
-        'username': validatedUsername,
-        'isListenerProfileComplete': true,
         'updatedAt': FieldValue.serverTimestamp(),
-      };
-      if (hasBio) {
-        updates['bio'] = validatedBio;
-      }
-      if (hasLocation) {
-        updates['location'] = validatedLocation;
+      });
+
+      if (listenerExists) {
+        batch.update(
+          listenerRef,
+          buildCompleteListenerProfilePayload(
+            uid: currentUser.uid,
+            username: validatedUsername,
+            bio: hasBio ? validatedBio : null,
+            location: hasLocation ? validatedLocation : null,
+            includeBio: hasBio,
+            includeLocation: hasLocation,
+            isNewDocument: false,
+          ),
+        );
+      } else {
+        batch.set(
+          listenerRef,
+          buildCompleteListenerProfilePayload(
+            uid: currentUser.uid,
+            username: validatedUsername,
+            bio: hasBio ? validatedBio : existing.user.bio,
+            location: hasLocation ? validatedLocation : existing.user.location,
+            includeBio: true,
+            includeLocation: true,
+            isNewDocument: true,
+          ),
+        );
       }
 
-      final docRef = _userDocRef(currentUser.uid);
-      await docRef.update(updates);
-
-      final updatedSnapshot = await docRef.get();
-      return UserModel.fromFirestore(updatedSnapshot);
+      await batch.commit();
+      return _fetchComposedListener(currentUser.uid);
     });
   }
 
@@ -220,38 +291,62 @@ class ListenerProfileRemoteDataSourceImpl
 
     return _runOperation(() async {
       final existing = await _requireExistingListener(currentUser.uid);
+      final userRef = _userDocRef(currentUser.uid);
+      final listenerRef = _listenerProfileDocRef(currentUser.uid);
 
-      final updates = <String, dynamic>{
-        'updatedAt': FieldValue.serverTimestamp(),
-      };
+      final batch = _firestore.batch();
 
       if (validatedDisplayName != null) {
-        updates['displayName'] = validatedDisplayName;
-      }
-      if (validatedUsername != null) {
-        updates['username'] = validatedUsername;
-      }
-      if (hasBio) {
-        updates['bio'] = validatedBio;
-      }
-      if (hasLocation) {
-        updates['location'] = validatedLocation;
+        batch.update(userRef, {
+          'displayName': validatedDisplayName,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
       }
 
-      final resultingDisplayName = validatedDisplayName ?? existing.displayName;
-      final resultingUsername = validatedUsername ?? existing.username;
-      if (!existing.isListenerProfileComplete &&
+      final listenerExists = existing.listenerProfile != null;
+      final resultingDisplayName =
+          validatedDisplayName ?? existing.composed.displayName;
+      final resultingUsername =
+          validatedUsername ?? existing.composed.username;
+      final shouldMarkComplete =
+          !existing.composed.isListenerProfileComplete &&
           resultingDisplayName.trim().isNotEmpty &&
           resultingUsername != null &&
-          resultingUsername.trim().isNotEmpty) {
-        updates['isListenerProfileComplete'] = true;
+          resultingUsername.trim().isNotEmpty;
+
+      if (listenerExists) {
+        final listenerUpdates = buildUpdateListenerProfilePayload(
+          uid: currentUser.uid,
+          username: validatedUsername,
+          bio: validatedBio,
+          location: validatedLocation,
+          includeBio: hasBio,
+          includeLocation: hasLocation,
+          markComplete: shouldMarkComplete,
+          isNewDocument: false,
+        );
+        if (listenerUpdates.isNotEmpty) {
+          batch.update(listenerRef, listenerUpdates);
+        }
+      } else {
+        // Legacy listener account without listenerProfiles/{uid} yet:
+        // materialize listenerProfiles/{uid} while preserving legacy fields.
+        final listenerPayload = buildUpdateListenerProfilePayload(
+          uid: currentUser.uid,
+          username: resultingUsername,
+          bio: hasBio ? validatedBio : existing.user.bio,
+          location: hasLocation ? validatedLocation : existing.user.location,
+          includeBio: true,
+          includeLocation: true,
+          markComplete:
+              existing.composed.isListenerProfileComplete || shouldMarkComplete,
+          isNewDocument: true,
+        );
+        batch.set(listenerRef, listenerPayload);
       }
 
-      final docRef = _userDocRef(currentUser.uid);
-      await docRef.update(updates);
-
-      final updatedSnapshot = await docRef.get();
-      return UserModel.fromFirestore(updatedSnapshot);
+      await batch.commit();
+      return _fetchComposedListener(currentUser.uid);
     });
   }
 
@@ -277,13 +372,13 @@ class ListenerProfileRemoteDataSourceImpl
 
     return _runOperation(() async {
       final existing = await _requireExistingListener(currentUser.uid);
-      final previousPhotoUrl = existing.photoUrl;
+      final previousPhotoUrl = existing.user.photoUrl;
 
-      // Clear photoUrl in Firestore first so a Firestore failure never leaves
-      // a dangling URL pointing to a deleted Storage object.
-      final docRef = _userDocRef(currentUser.uid);
-      if (existing.photoUrl != null) {
-        await docRef.update({
+      // Clear photoUrl in Firestore users/{uid} first so a Firestore failure
+      // never leaves a dangling URL pointing to a deleted Storage object.
+      final userRef = _userDocRef(currentUser.uid);
+      if (existing.user.photoUrl != null) {
+        await userRef.update({
           'photoUrl': null,
           'updatedAt': FieldValue.serverTimestamp(),
         });
@@ -304,8 +399,7 @@ class ListenerProfileRemoteDataSourceImpl
 
       await _cleanupAvatarFolderSafely(uid: currentUser.uid);
 
-      final updatedSnapshot = await docRef.get();
-      return UserModel.fromFirestore(updatedSnapshot);
+      return _fetchComposedListener(currentUser.uid);
     });
   }
 
@@ -321,7 +415,7 @@ class ListenerProfileRemoteDataSourceImpl
 
     return _runOperation(() async {
       final existing = await _requireExistingListener(currentUser.uid);
-      final previousPhotoUrl = existing.photoUrl;
+      final previousPhotoUrl = existing.user.photoUrl;
 
       final timestamp = DateTime.now().millisecondsSinceEpoch;
       final storageRef = _storage.ref().child(
@@ -346,9 +440,9 @@ class ListenerProfileRemoteDataSourceImpl
         throw _mapStorageException(e);
       }
 
-      final docRef = _userDocRef(currentUser.uid);
+      final userRef = _userDocRef(currentUser.uid);
       try {
-        await docRef.update({
+        await userRef.update({
           'photoUrl': downloadUrl,
           'updatedAt': FieldValue.serverTimestamp(),
         });
@@ -365,13 +459,16 @@ class ListenerProfileRemoteDataSourceImpl
         keepFullPath: storageRef.fullPath,
       );
 
-      final updatedSnapshot = await docRef.get();
-      return UserModel.fromFirestore(updatedSnapshot);
+      return _fetchComposedListener(currentUser.uid);
     });
   }
 
   DocumentReference<Map<String, dynamic>> _userDocRef(String uid) {
     return _firestore.collection(usersCollection).doc(uid);
+  }
+
+  DocumentReference<Map<String, dynamic>> _listenerProfileDocRef(String uid) {
+    return _firestore.collection(listenerProfilesCollection).doc(uid);
   }
 
   User _requireCurrentUser() {
@@ -385,17 +482,178 @@ class ListenerProfileRemoteDataSourceImpl
     return user;
   }
 
-  Future<UserModel> _requireExistingListener(String uid) async {
-    final snapshot = await _userDocRef(uid).get();
-    if (!snapshot.exists || snapshot.data() == null) {
+  Future<({UserModel user, ListenerProfileModel? listenerProfile, UserModel composed})>
+      _requireExistingListener(String uid) async {
+    final results = await Future.wait([
+      _userDocRef(uid).get(),
+      _listenerProfileDocRef(uid).get(),
+    ]);
+    final userSnapshot = results[0];
+    final listenerSnapshot = results[1];
+
+    if (!userSnapshot.exists || userSnapshot.data() == null) {
       throw const AuthFailure(
         'Listener profile not found. Please create your profile first.',
         code: 'user-profile-not-found',
       );
     }
-    final model = UserModel.fromFirestore(snapshot);
-    _ensureListenerRole(model);
-    return model;
+    final userModel = UserModel.fromFirestore(userSnapshot);
+    _ensureListenerRole(userModel);
+
+    final listenerProfile =
+        (listenerSnapshot.exists && listenerSnapshot.data() != null)
+            ? ListenerProfileModel.fromFirestore(listenerSnapshot)
+            : null;
+
+    return (
+      user: userModel,
+      listenerProfile: listenerProfile,
+      composed: composeProfile(
+        user: userModel,
+        listenerProfile: listenerProfile,
+      ),
+    );
+  }
+
+  Future<UserModel> _fetchComposedListener(String uid) async {
+    final results = await Future.wait([
+      _userDocRef(uid).get(),
+      _listenerProfileDocRef(uid).get(),
+    ]);
+    final userSnapshot = results[0];
+    final listenerSnapshot = results[1];
+
+    final userModel = UserModel.fromFirestore(userSnapshot);
+    final listenerProfile =
+        (listenerSnapshot.exists && listenerSnapshot.data() != null)
+            ? ListenerProfileModel.fromFirestore(listenerSnapshot)
+            : null;
+
+    return composeProfile(
+      user: userModel,
+      listenerProfile: listenerProfile,
+    );
+  }
+
+  /// Composes a [UserModel] from `users/{uid}` and optional
+  /// `listenerProfiles/{uid}`, falling back to legacy `users/{uid}` listener
+  /// fields when `listenerProfiles/{uid}` does not exist yet.
+  @visibleForTesting
+  static UserModel composeProfile({
+    required UserModel user,
+    ListenerProfileModel? listenerProfile,
+  }) {
+    if (listenerProfile == null) {
+      return user;
+    }
+    return listenerProfile.mergeWithUser(user);
+  }
+
+  /// Builds the `users/{uid}` payload for [createListenerProfile].
+  @visibleForTesting
+  static Map<String, dynamic> buildCreateUserPayload({
+    required String uid,
+    required String email,
+    required String displayName,
+    String? photoUrl,
+  }) {
+    return {
+      'uid': uid,
+      'email': email,
+      'role': AuthRole.listener.name,
+      'displayName': displayName,
+      'photoUrl': photoUrl,
+      // Keep US05 music preferences onboarding completion flag separate.
+      'isProfileComplete': false,
+      'createdAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
+  }
+
+  /// Builds the `listenerProfiles/{uid}` payload for [createListenerProfile].
+  @visibleForTesting
+  static Map<String, dynamic> buildCreateListenerProfilePayload({
+    required String uid,
+    required String username,
+    String? bio,
+    String? location,
+  }) {
+    return {
+      'uid': uid,
+      'username': username,
+      'bio': bio,
+      'location': location,
+      'isListenerProfileComplete': true,
+      'createdAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
+  }
+
+  /// Builds the `listenerProfiles/{uid}` payload for [completeListenerProfile].
+  @visibleForTesting
+  static Map<String, dynamic> buildCompleteListenerProfilePayload({
+    required String uid,
+    required String username,
+    String? bio,
+    String? location,
+    required bool includeBio,
+    required bool includeLocation,
+    required bool isNewDocument,
+  }) {
+    final payload = <String, dynamic>{
+      'username': username,
+      'isListenerProfileComplete': true,
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
+    if (isNewDocument) {
+      payload['uid'] = uid;
+      payload['createdAt'] = FieldValue.serverTimestamp();
+    }
+    if (includeBio) {
+      payload['bio'] = bio;
+    }
+    if (includeLocation) {
+      payload['location'] = location;
+    }
+    return payload;
+  }
+
+  /// Builds the `listenerProfiles/{uid}` payload for [updateListenerProfile].
+  @visibleForTesting
+  static Map<String, dynamic> buildUpdateListenerProfilePayload({
+    required String uid,
+    String? username,
+    String? bio,
+    String? location,
+    required bool includeBio,
+    required bool includeLocation,
+    required bool markComplete,
+    required bool isNewDocument,
+  }) {
+    final payload = <String, dynamic>{};
+
+    if (isNewDocument) {
+      payload['uid'] = uid;
+      payload['createdAt'] = FieldValue.serverTimestamp();
+      payload['isListenerProfileComplete'] = markComplete;
+    } else if (markComplete) {
+      payload['isListenerProfileComplete'] = true;
+    }
+
+    if (username != null) {
+      payload['username'] = username;
+    }
+    if (includeBio) {
+      payload['bio'] = bio;
+    }
+    if (includeLocation) {
+      payload['location'] = location;
+    }
+
+    if (payload.isNotEmpty) {
+      payload['updatedAt'] = FieldValue.serverTimestamp();
+    }
+    return payload;
   }
 
   void _ensureListenerRole(UserModel user) {

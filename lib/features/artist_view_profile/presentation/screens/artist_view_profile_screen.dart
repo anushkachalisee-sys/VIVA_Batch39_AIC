@@ -36,6 +36,7 @@ class ArtistViewProfileScreen extends StatefulWidget {
 
 class _ArtistViewProfileScreenState extends State<ArtistViewProfileScreen> {
   bool _isFollowing = false;
+  bool _isFavourite = false;
   bool _isCommunityJoined = false;
   final Set<String> _likedUpdateIds = <String>{};
   bool _hasRequestedLoad = false;
@@ -123,6 +124,11 @@ class _ArtistViewProfileScreenState extends State<ArtistViewProfileScreen> {
               ? 'Following ${artist.name}'
               : 'Unfollowed ${artist.name}',
         );
+        try {
+          await profileVm?.refreshProfile();
+        } catch (_) {
+          // Preserve successful follow/unfollow state even if profile refresh fails.
+        }
       } else {
         _showFeedbackSnackBar(
           relationsVm.errorMessage ??
@@ -140,6 +146,42 @@ class _ArtistViewProfileScreenState extends State<ArtistViewProfileScreen> {
       _isFollowing
           ? 'Following ${artist.name}'
           : 'Unfollowed ${artist.name}',
+    );
+  }
+
+  Future<void> _toggleFavourite(
+    ArtistViewProfileEntity artist,
+    ArtistViewProfileViewModel? profileVm,
+  ) async {
+    final relationsVm = _resolveRelationsViewModel(listen: false);
+    if (relationsVm != null && _isFirestoreBackedArtist(artist, profileVm)) {
+      if (relationsVm.isFavouritePending(artist.id)) return;
+      final wasFavourite = relationsVm.isFavourite(artist.id);
+      final success = await relationsVm.toggleFavourite(artist.id);
+      if (!mounted) return;
+      if (success) {
+        _showFeedbackSnackBar(
+          !wasFavourite
+              ? 'Added ${artist.name} to favourites'
+              : 'Removed ${artist.name} from favourites',
+        );
+      } else {
+        _showFeedbackSnackBar(
+          relationsVm.errorMessage ??
+              'Unable to update favourite status. Please try again.',
+        );
+      }
+      return;
+    }
+
+    // Fallback for non-Firestore artists.
+    setState(() {
+      _isFavourite = !_isFavourite;
+    });
+    _showFeedbackSnackBar(
+      _isFavourite
+          ? 'Added ${artist.name} to favourites'
+          : 'Removed ${artist.name} from favourites',
     );
   }
 
@@ -428,11 +470,17 @@ class _ArtistViewProfileScreenState extends State<ArtistViewProfileScreen> {
     }
 
     final resolvedArtist = artist!;
-    final isFollowing =
-        (_isFirestoreBackedArtist(resolvedArtist, viewModel) &&
-                relationsViewModel != null)
-            ? relationsViewModel.isFollowing(resolvedArtist.id)
-            : _isFollowing;
+    final isFirestoreArtist =
+        _isFirestoreBackedArtist(resolvedArtist, viewModel);
+    final isFollowing = (isFirestoreArtist && relationsViewModel != null)
+        ? relationsViewModel.isFollowing(resolvedArtist.id)
+        : _isFollowing;
+    final isFavourite = (isFirestoreArtist && relationsViewModel != null)
+        ? relationsViewModel.isFavourite(resolvedArtist.id)
+        : _isFavourite;
+    final isFavouritePending = isFirestoreArtist &&
+        relationsViewModel != null &&
+        relationsViewModel.isFavouritePending(resolvedArtist.id);
 
     final scrollContent = SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(
@@ -457,6 +505,9 @@ class _ArtistViewProfileScreenState extends State<ArtistViewProfileScreen> {
             followersLabel: resolvedArtist.followersLabel,
             isFollowing: isFollowing,
             onFollowTap: () => _toggleFollow(resolvedArtist, viewModel),
+            isFavourite: isFavourite,
+            isFavouritePending: isFavouritePending,
+            onFavouriteTap: () => _toggleFavourite(resolvedArtist, viewModel),
           ),
           const SizedBox(height: AppDimensions.space24),
           ArtistAboutSection(bio: resolvedArtist.bio),
