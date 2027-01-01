@@ -119,6 +119,23 @@ class EventsTopBar extends StatelessWidget {
               },
             ),
             const SizedBox(width: 8),
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: AppColors.searchBackground,
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.searchBorder),
+              ),
+              child: IconButton(
+                padding: EdgeInsets.zero,
+                icon: const Icon(Icons.bookmark_border_rounded, color: Colors.white, size: 18),
+                onPressed: () {
+                  Navigator.pushNamed(context, AppRoutes.savedEvents);
+                },
+              ),
+            ),
+            const SizedBox(width: 8),
             GestureDetector(
               onTap: () {
                 Navigator.pushReplacement(

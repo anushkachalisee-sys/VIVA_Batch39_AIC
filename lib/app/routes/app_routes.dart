@@ -15,6 +15,9 @@ import 'package:viva/features/artist_dashboard/data/artist_post_model.dart';
 import 'package:viva/features/artist_dashboard/presentation/artist_fan_interactions_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/comment_reply_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/create_post_screen.dart';
+import 'package:viva/features/artist_dashboard/presentation/pages/ask_question_screen.dart';
+import 'package:viva/features/artist_dashboard/presentation/pages/create_poll_screen.dart';
+import 'package:viva/features/artist_dashboard/presentation/pages/fan_questions_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/pages/artist_content_management_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/pages/edit_post_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/pages/edit_announcement_screen.dart';
@@ -52,8 +55,12 @@ import 'package:viva/features/events/presentation/pages/event_location_screen.da
 import 'package:viva/features/events/presentation/pages/event_preview_screen.dart';
 import 'package:viva/features/events/presentation/pages/events_discover_screen.dart';
 import 'package:viva/features/events/presentation/pages/upcoming_events_screen.dart';
+import 'package:viva/features/events/presentation/pages/saved_events_screen.dart';
 import 'package:viva/features/events/presentation/pages/event_reminder_settings_screen.dart';
 import 'package:viva/features/events/presentation/pages/event_notifications_screen.dart';
+import 'package:viva/features/events/presentation/pages/concert_buddies_screen.dart';
+import 'package:viva/features/events/presentation/pages/attendee_profile_screen.dart';
+import 'package:viva/features/events/data/models/concert_buddy_model.dart';
 import 'package:viva/features/events/presentation/providers/event_provider.dart';
 import 'package:viva/features/listener_profile/presentation/pages/achievements_screen.dart';
 import 'package:viva/features/listener_profile/presentation/pages/earned_badges_screen.dart';
@@ -113,6 +120,9 @@ class AppRoutes {
   static const String artistViewProfile = '/artist-view-profile';
   static const String editProfile = '/edit-profile';
   static const String createPost = '/create-post';
+  static const String createPoll = '/create-poll';
+  static const String fanQuestions = '/fan-questions';
+  static const String askQuestion = '/ask-question';
   static const String artistContentManagement = '/artist-content-management';
   static const String editPost = '/artist-edit-post';
   static const String editAnnouncement = '/artist-edit-announcement';
@@ -128,10 +138,13 @@ class AppRoutes {
   static const String artistCommunity = '/artist-community';
   static const String eventsDiscover = '/events-discover';
   static const String upcomingEvents = '/upcoming-events';
+  static const String savedEvents = '/saved-events';
   static const String eventDetail = '/event-detail';
   static const String addEvent = '/artist-add-event';
   static const String eventPreview = '/artist-event-preview';
   static const String eventLocation = '/event-location';
+  static const String concertBuddies = '/concert-buddies';
+  static const String attendeeProfile = '/attendee-profile';
   static const String artistDiscussions = '/artist-discussions';
   static const String discussionDetails = '/discussion-details';
   static const String communityPostDetail = '/community-post-detail';
@@ -173,6 +186,7 @@ class AppRoutes {
         lyricsSearch: (context) => const LyricsSearchScreen(),
         eventsDiscover: (context) => const EventsDiscoverScreen(),
         upcomingEvents: (context) => const UpcomingEventsScreen(),
+        savedEvents: (context) => const SavedEventsScreen(),
         eventReminderSettings: (context) => const EventReminderSettingsScreen(),
         notifications: (context) => const EventNotificationsScreen(),
         eventDetail: (context) {
@@ -218,6 +232,12 @@ class AppRoutes {
           final args = ModalRoute.of(context)?.settings.arguments;
           final event = args is EventModel ? args : EventProvider().featuredEvent!;
           return EventLocationScreen(event: event);
+        },
+        concertBuddies: (context) => const ConcertBuddiesScreen(),
+        attendeeProfile: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final attendee = args is AttendeeModel ? args : MockConcertBuddyData.getAttendeesForConcert('concert_1').first;
+          return AttendeeProfileScreen(attendee: attendee);
         },
         moodSelection: (context) => const MoodSelectionScreen(),
         discover: (context) => const DiscoverScreen(),
@@ -293,6 +313,9 @@ class AppRoutes {
           return EditProfileScreen(isOnboarding: isOnboarding);
         },
         createPost: (context) => const CreatePostScreen(),
+        createPoll: (context) => const CreatePollScreen(),
+        fanQuestions: (context) => const FanQuestionsScreen(),
+        askQuestion: (context) => const AskQuestionScreen(),
         artistContentManagement: (context) => const ArtistContentManagementScreen(),
         editPost: (context) {
           final args = ModalRoute.of(context)?.settings.arguments;
