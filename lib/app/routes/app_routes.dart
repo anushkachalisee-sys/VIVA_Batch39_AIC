@@ -48,6 +48,7 @@ import 'package:viva/features/events/presentation/pages/event_location_screen.da
 import 'package:viva/features/events/presentation/pages/event_preview_screen.dart';
 import 'package:viva/features/events/presentation/pages/events_discover_screen.dart';
 import 'package:viva/features/events/presentation/pages/upcoming_events_screen.dart';
+import 'package:viva/features/events/presentation/pages/saved_events_screen.dart';
 import 'package:viva/features/events/presentation/pages/event_reminder_settings_screen.dart';
 import 'package:viva/features/events/presentation/pages/event_notifications_screen.dart';
 import 'package:viva/features/events/presentation/pages/concert_buddies_screen.dart';
@@ -119,6 +120,7 @@ class AppRoutes {
   static const String artistCommunity = '/artist-community';
   static const String eventsDiscover = '/events-discover';
   static const String upcomingEvents = '/upcoming-events';
+  static const String savedEvents = '/saved-events';
   static const String eventDetail = '/event-detail';
   static const String addEvent = '/artist-add-event';
   static const String eventPreview = '/artist-event-preview';
@@ -164,6 +166,7 @@ class AppRoutes {
         lyricsSearch: (context) => const LyricsSearchScreen(),
         eventsDiscover: (context) => const EventsDiscoverScreen(),
         upcomingEvents: (context) => const UpcomingEventsScreen(),
+        savedEvents: (context) => const SavedEventsScreen(),
         eventReminderSettings: (context) => const EventReminderSettingsScreen(),
         notifications: (context) => const EventNotificationsScreen(),
         eventDetail: (context) {
