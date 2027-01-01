@@ -34,6 +34,8 @@ class EventModel {
   final DateTime? eventDateTime;
   final DateTime? createdAt;
   final DateTime? updatedAt;
+  bool isReminderEnabled;
+  String reminderTiming;
 
   EventModel({
     required this.eventId,
@@ -58,11 +60,14 @@ class EventModel {
     this.isThisWeek = false,
     this.ticketUrl = '',
     this.availabilityStatus = 'Tickets Available',
+
     String? status,
     this.isDraft = false,
     this.eventDateTime,
     this.createdAt,
     this.updatedAt,
+    this.isReminderEnabled = true,
+    this.reminderTiming = '1 hour before',
   }) : status = _resolveStatus(
           rawStatus: status,
           isDraft: isDraft,
@@ -180,6 +185,8 @@ class EventModel {
     Object? eventDateTime = _unset,
     Object? createdAt = _unset,
     Object? updatedAt = _unset,
+    bool? isReminderEnabled,
+    String? reminderTiming,
   }) {
     final nextIsDraft = isDraft ?? this.isDraft;
     final String nextStatus;
@@ -226,6 +233,8 @@ class EventModel {
       updatedAt: identical(updatedAt, _unset)
           ? this.updatedAt
           : updatedAt as DateTime?,
+      isReminderEnabled: isReminderEnabled ?? this.isReminderEnabled,
+      reminderTiming: reminderTiming ?? this.reminderTiming,
     );
   }
 
@@ -252,12 +261,15 @@ class EventModel {
         'isThisWeek': isThisWeek,
         'ticketUrl': ticketUrl,
         'availabilityStatus': availabilityStatus,
+
         'status': status,
         'isDraft': isDraft,
         if (eventDateTime != null)
           'eventDateTime': eventDateTime!.toIso8601String(),
         if (createdAt != null) 'createdAt': createdAt!.toIso8601String(),
         if (updatedAt != null) 'updatedAt': updatedAt!.toIso8601String(),
+        'isReminderEnabled': isReminderEnabled,
+        'reminderTiming': reminderTiming,
       };
 
   /// Serializes this model into a Cloud Firestore `events/{eventId}` document.
@@ -300,6 +312,8 @@ class EventModel {
       'updatedAt': updatedAt != null
           ? Timestamp.fromDate(updatedAt!)
           : FieldValue.serverTimestamp(),
+      'isReminderEnabled': isReminderEnabled,
+      'reminderTiming': reminderTiming,
     };
   }
 
@@ -392,6 +406,8 @@ class EventModel {
       eventDateTime: parsedDateTime,
       createdAt: _parseDateTime(map['createdAt']),
       updatedAt: _parseDateTime(map['updatedAt']),
+      isReminderEnabled: map['isReminderEnabled'] ?? true,
+      reminderTiming: map['reminderTiming'] ?? '1 hour before',
     );
   }
 
@@ -555,4 +571,3 @@ class EventModel {
     ];
     return names[(month - 1).clamp(0, 11)];
   }
-}
