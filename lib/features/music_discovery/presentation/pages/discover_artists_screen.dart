@@ -6,6 +6,7 @@ import 'package:viva/app/routes/app_routes.dart';
 import '../../data/models/artist_item.dart';
 import '../viewmodels/artist_discovery_viewmodel.dart';
 import '../viewmodels/artist_relations_viewmodel.dart';
+import '../viewmodels/followed_artist_notification_provider.dart';
 
 class DiscoverArtistsScreen extends StatefulWidget {
   const DiscoverArtistsScreen({super.key});
@@ -396,23 +397,70 @@ class _DiscoverArtistsScreenState extends State<DiscoverArtistsScreen> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: AppColors.surface,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: AppColors.border),
-                          ),
-                          child: IconButton(
-                            padding: EdgeInsets.zero,
-                            icon: const Icon(Icons.notifications_outlined, size: 16, color: Colors.white),
-                            onPressed: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Notifications'), duration: Duration(seconds: 1)),
-                              );
-                            },
-                          ),
+                        Builder(
+                          builder: (context) {
+                            int unread = 0;
+                            try {
+                              final notifProvider =
+                                  Provider.of<FollowedArtistNotificationProvider>(
+                                      context);
+                              unread = notifProvider.unreadCount;
+                            } catch (_) {}
+                            return Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Container(
+                                  width: 36,
+                                  height: 36,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.surface,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: AppColors.border),
+                                  ),
+                                  child: IconButton(
+                                    padding: EdgeInsets.zero,
+                                    icon: const Icon(
+                                      Icons.notifications_outlined,
+                                      size: 16,
+                                      color: Colors.white,
+                                    ),
+                                    onPressed: () async {
+                                      await Navigator.pushNamed(
+                                        context,
+                                        AppRoutes.followedArtistNotifications,
+                                      );
+                                      if (mounted) setState(() {});
+                                    },
+                                  ),
+                                ),
+                                if (unread > 0)
+                                  Positioned(
+                                    top: -2,
+                                    right: -2,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(3),
+                                      decoration: const BoxDecoration(
+                                        color: AppColors.primaryPink,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      constraints: const BoxConstraints(
+                                        minWidth: 14,
+                                        minHeight: 14,
+                                      ),
+                                      child: Text(
+                                        '$unread',
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 8,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            );
+                          },
                         ),
                       ],
                     ),

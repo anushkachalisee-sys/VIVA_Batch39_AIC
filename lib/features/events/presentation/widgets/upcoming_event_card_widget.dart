@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:viva/core/constants/colors.dart';
 import 'package:viva/features/events/data/models/event_model.dart';
+import 'package:viva/features/events/presentation/widgets/events_top_bar.dart';
 
 class UpcomingEventCardWidget extends StatelessWidget {
   final EventModel event;
@@ -32,17 +33,12 @@ class UpcomingEventCardWidget extends StatelessWidget {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(12),
-              child: Image.asset(
+              child: buildEventCoverImage(
                 event.eventImage,
                 width: compactDiscoverStyle ? 64 : 74,
                 height: compactDiscoverStyle ? 64 : 74,
                 fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => Container(
-                  width: compactDiscoverStyle ? 64 : 74,
-                  height: compactDiscoverStyle ? 64 : 74,
-                  color: AppColors.unselectedChip,
-                  child: const Icon(Icons.music_note, color: AppColors.secondaryText),
-                ),
+                fallbackIconSize: 24,
               ),
             ),
             const SizedBox(width: 14),

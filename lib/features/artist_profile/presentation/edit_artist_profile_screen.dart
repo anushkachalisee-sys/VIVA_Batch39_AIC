@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:viva/core/constants/app_assets.dart';
 import 'package:viva/core/constants/colors.dart';
 import 'package:viva/app/theme/app_text_styles.dart';
 import 'package:viva/core/widgets/custom_text_field.dart';
 import 'package:viva/core/widgets/gradient_button.dart';
 import '../../music_discovery/data/models/artist_item.dart';
+import 'providers/artist_profile_provider.dart';
 
 class EditArtistProfileScreen extends StatefulWidget {
   final ArtistItem artist;
@@ -34,6 +36,8 @@ class _EditArtistProfileScreenState extends State<EditArtistProfileScreen> {
   late String _selectedImagePath;
   late String _selectedCoverPath;
   late Set<String> _selectedGenres;
+
+  bool _isInitializedFromBackend = false;
 
   static const List<String> _availableGenres = [
     'Pop',
@@ -77,6 +81,13 @@ class _EditArtistProfileScreenState extends State<EditArtistProfileScreen> {
     _nameController.addListener(() => setState(() {}));
     _bioController.addListener(() => setState(() {}));
     _locationController.addListener(() => setState(() {}));
+
+    // Fetch authenticated artist profile from backend
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<ArtistProfileProvider>().fetchArtistProfile();
+      }
+    });
   }
 
   @override
@@ -176,7 +187,8 @@ class _EditArtistProfileScreenState extends State<EditArtistProfileScreen> {
     );
   }
 
-  void _showSnackBar(String message) {
+  void _showSnackBar(String message, {bool isError = false}) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -185,33 +197,136 @@ class _EditArtistProfileScreenState extends State<EditArtistProfileScreen> {
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: AppColors.primaryPurple),
+          side: BorderSide(color: isError ? AppColors.error : AppColors.primaryPurple),
         ),
       ),
     );
   }
 
-  void _handleSaveChanges() {
-    if (_formKey.currentState?.validate() ?? false) {
-      widget.artist.name = _nameController.text.trim();
-      widget.artist.biography = _bioController.text.trim();
-      widget.artist.description = _bioController.text.trim();
-      widget.artist.location = _locationController.text.trim();
-      widget.artist.imagePath = _selectedImagePath;
-      widget.artist.additionalGenres = _selectedGenres.toList();
-      if (_selectedGenres.isNotEmpty) {
-        widget.artist.genre = _selectedGenres.first;
-      }
+  Future<void> _handleSaveChanges() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
 
-      _showSnackBar('Artist profile updated successfully!');
-      Future.delayed(const Duration(milliseconds: 1000), () {
-        if (mounted) Navigator.pop(context);
-      });
+    final provider = context.read<ArtistProfileProvider>();
+    if (provider.isSaving) return;
+
+    final displayName = _nameController.text.trim();
+
+    final rawUsername = _usernameController.text.trim();
+    final username = rawUsername.isNotEmpty ? rawUsername : null;
+    final clearUsername = rawUsername.isEmpty;
+
+    final rawBio = _bioController.text.trim();
+    final bio = rawBio.isNotEmpty ? rawBio : null;
+    final clearBio = rawBio.isEmpty;
+
+    final rawLocation = _locationController.text.trim();
+    final location = rawLocation.isNotEmpty ? rawLocation : null;
+    final clearLocation = rawLocation.isEmpty;
+
+    final stageName = displayName;
+
+    final genre = _selectedGenres.isNotEmpty
+        ? _selectedGenres.first
+        : widget.artist.genre;
+    final additionalGenres = _selectedGenres
+        .where((g) => g != genre)
+        .toList();
+
+    final socialLinks = <String, dynamic>{
+      if (_instagramController.text.trim().isNotEmpty)
+        'instagram': _instagramController.text.trim(),
+      if (_youtubeController.text.trim().isNotEmpty)
+        'youtube': _youtubeController.text.trim(),
+      if (_tiktokController.text.trim().isNotEmpty)
+        'tiktok': _tiktokController.text.trim(),
+      if (_spotifyController.text.trim().isNotEmpty)
+        'spotify': _spotifyController.text.trim(),
+      if (_websiteController.text.trim().isNotEmpty)
+        'website': _websiteController.text.trim(),
+    };
+
+    final photoUrl = (!_selectedImagePath.startsWith('assets/')) ? _selectedImagePath : provider.artistProfile?.photoUrl;
+    final coverUrl = (!_selectedCoverPath.startsWith('assets/')) ? _selectedCoverPath : provider.artistProfile?.coverUrl;
+
+    final success = await provider.updateArtistProfile(
+      displayName: displayName,
+      username: username,
+      clearUsername: clearUsername,
+      bio: bio,
+      clearBio: clearBio,
+      location: location,
+      clearLocation: clearLocation,
+      photoUrl: photoUrl,
+      stageName: stageName,
+      genre: genre,
+      additionalGenres: additionalGenres,
+      socialLinks: socialLinks,
+      coverUrl: coverUrl,
+    );
+
+    if (!mounted) return;
+
+    if (success) {
+      _showSnackBar(provider.successMessage ?? 'Artist profile updated successfully!');
+      Navigator.pop(context, provider.artistProfile);
+    } else {
+      _showSnackBar(provider.errorMessage ?? 'Failed to update artist profile.', isError: true);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final artistProvider = context.watch<ArtistProfileProvider>();
+
+    // Populate controllers once from backend profile data if available and not yet initialized
+    if (artistProvider.artistProfile != null && !_isInitializedFromBackend) {
+      final profile = artistProvider.artistProfile!;
+      if (profile.displayName.isNotEmpty) {
+        _nameController.text = profile.displayName;
+      }
+      if (profile.username != null && profile.username!.isNotEmpty) {
+        _usernameController.text = profile.username!;
+      }
+      if (profile.bio != null && profile.bio!.isNotEmpty) {
+        _bioController.text = profile.bio!;
+      }
+      if (profile.location != null && profile.location!.isNotEmpty) {
+        _locationController.text = profile.location!;
+      }
+      if (profile.photoUrl != null && profile.photoUrl!.isNotEmpty && !profile.photoUrl!.startsWith('assets/')) {
+        _selectedImagePath = profile.photoUrl!;
+      }
+      if (profile.coverUrl != null && profile.coverUrl!.isNotEmpty && !profile.coverUrl!.startsWith('assets/')) {
+        _selectedCoverPath = profile.coverUrl!;
+      }
+      if (profile.additionalGenres.isNotEmpty || profile.genre != null) {
+        final genresSet = <String>{};
+        if (profile.genre != null && profile.genre!.isNotEmpty) {
+          genresSet.add(profile.genre!);
+        }
+        genresSet.addAll(profile.additionalGenres);
+        _selectedGenres = genresSet;
+      }
+      if (profile.socialLinks.isNotEmpty) {
+        if (profile.socialLinks['instagram'] != null) {
+          _instagramController.text = profile.socialLinks['instagram'].toString();
+        }
+        if (profile.socialLinks['youtube'] != null) {
+          _youtubeController.text = profile.socialLinks['youtube'].toString();
+        }
+        if (profile.socialLinks['tiktok'] != null) {
+          _tiktokController.text = profile.socialLinks['tiktok'].toString();
+        }
+        if (profile.socialLinks['spotify'] != null) {
+          _spotifyController.text = profile.socialLinks['spotify'].toString();
+        }
+        if (profile.socialLinks['website'] != null) {
+          _websiteController.text = profile.socialLinks['website'].toString();
+        }
+      }
+      _isInitializedFromBackend = true;
+    }
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -234,7 +349,7 @@ class _EditArtistProfileScreenState extends State<EditArtistProfileScreen> {
                     child: IconButton(
                       padding: EdgeInsets.zero,
                       icon: const Icon(Icons.arrow_back_ios_new, size: 16, color: Colors.white),
-                      onPressed: () => Navigator.pop(context),
+                      onPressed: artistProvider.isSaving ? null : () => Navigator.pop(context),
                     ),
                   ),
                   const Text(
@@ -246,15 +361,21 @@ class _EditArtistProfileScreenState extends State<EditArtistProfileScreen> {
                     ),
                   ),
                   TextButton(
-                    onPressed: _handleSaveChanges,
-                    child: const Text(
-                      'Save',
-                      style: TextStyle(
-                        color: AppColors.accentCyan,
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
+                    onPressed: artistProvider.isSaving ? null : _handleSaveChanges,
+                    child: artistProvider.isSaving
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accentCyan),
+                          )
+                        : const Text(
+                            'Save',
+                            style: TextStyle(
+                              color: AppColors.accentCyan,
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                   ),
                 ],
               ),
@@ -291,12 +412,29 @@ class _EditArtistProfileScreenState extends State<EditArtistProfileScreen> {
                               children: [
                                 ClipRRect(
                                   borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-                                  child: Image.asset(
-                                    _selectedCoverPath,
-                                    height: 100,
-                                    width: double.infinity,
-                                    fit: BoxFit.cover,
-                                  ),
+                                  child: _selectedCoverPath.startsWith('assets/')
+                                      ? Image.asset(
+                                          _selectedCoverPath,
+                                          height: 100,
+                                          width: double.infinity,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (context, error, stackTrace) => Container(
+                                            height: 100,
+                                            color: AppColors.surface,
+                                          ),
+                                        )
+                                      : Image.network(
+                                          _selectedCoverPath,
+                                          height: 100,
+                                          width: double.infinity,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (context, error, stackTrace) => Image.asset(
+                                            AppAssets.theWeekend,
+                                            height: 100,
+                                            width: double.infinity,
+                                            fit: BoxFit.cover,
+                                          ),
+                                        ),
                                 ),
                                 Positioned(
                                   bottom: 8,
@@ -305,7 +443,9 @@ class _EditArtistProfileScreenState extends State<EditArtistProfileScreen> {
                                     children: [
                                       CircleAvatar(
                                         radius: 24,
-                                        backgroundImage: AssetImage(_selectedImagePath),
+                                        backgroundImage: _selectedImagePath.startsWith('assets/')
+                                            ? AssetImage(_selectedImagePath) as ImageProvider
+                                            : NetworkImage(_selectedImagePath),
                                       ),
                                       const SizedBox(width: 10),
                                       Column(
@@ -420,7 +560,7 @@ class _EditArtistProfileScreenState extends State<EditArtistProfileScreen> {
 
                       // C. Music Identity Section
                       const Text(
-                        'Music Identity & Genres',
+                        'Music Identity &Genres',
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 16,
@@ -508,11 +648,12 @@ class _EditArtistProfileScreenState extends State<EditArtistProfileScreen> {
                       // Save & Cancel Actions
                       GradientButton(
                         text: 'Save Changes',
-                        onPressed: _handleSaveChanges,
+                        isLoading: artistProvider.isSaving,
+                        onPressed: artistProvider.isSaving ? null : _handleSaveChanges,
                       ),
                       const SizedBox(height: 12),
                       OutlinedButton(
-                        onPressed: () => Navigator.pop(context),
+                        onPressed: artistProvider.isSaving ? null : () => Navigator.pop(context),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppColors.secondaryText,
                           minimumSize: const Size.fromHeight(48),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:viva/core/constants/colors.dart';/// Lightweight custom painter widget for the Artist Login stage & microphone artwork.
+import 'package:viva/app/routes/app_routes.dart';
+import 'package:viva/core/constants/colors.dart';
+/// Lightweight custom painter widget for the Artist Login stage & microphone artwork.
 import '../../data/models/mood_model.dart';
 import '../widgets/mood_info_card.dart';
 import '../widgets/mood_playlist_card.dart';
@@ -69,7 +71,13 @@ class _MoodRecommendationsScreenState extends State<MoodRecommendationsScreen>
                 children: [
                   IconButton(
                     icon: const Icon(Icons.arrow_back_ios_new, size: 20),
-                    onPressed: () => Navigator.pop(context),
+                    onPressed: () {
+                      if (Navigator.canPop(context)) {
+                        Navigator.pop(context);
+                      } else {
+                        Navigator.pushReplacementNamed(context, AppRoutes.moodSelection);
+                      }
+                    },
                   ),
                   Row(
                     children: const [
@@ -124,7 +132,9 @@ class _MoodRecommendationsScreenState extends State<MoodRecommendationsScreen>
                     // Selected Mood Info Card with Change Button
                     MoodInfoCard(
                       mood: _currentMood,
-                      onChangePressed: () => Navigator.pop(context),
+                      onChangePressed: () {
+                        Navigator.pushReplacementNamed(context, AppRoutes.moodSelection);
+                      },
                     ),
 
                     const SizedBox(height: 20),

@@ -1,9 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:viva/core/constants/app_assets.dart';
-import 'package:viva/core/constants/colors.dart';/// Lightweight custom painter widget for the Artist Login stage & microphone artwork.
+import 'package:viva/core/constants/colors.dart';
+import '../datasources/mood_firestore_datasource.dart';
 import '../models/mood_model.dart';
 
 class MoodRepository {
+  final MoodFirestoreDataSource _firestoreDataSource;
+
+  MoodRepository({
+    MoodFirestoreDataSource? firestoreDataSource,
+  }) : _firestoreDataSource =
+            firestoreDataSource ?? MoodFirestoreDataSourceImpl();
+
+  /// Fetches moods asynchronously from Cloud Firestore via [MoodFirestoreDataSource].
+  /// Propagates errors and returns empty list if Firestore returns empty.
+  Future<List<Mood>> getMoodsFromFirestore() async {
+    return await _firestoreDataSource.getAllMoods();
+  }
+
+  /// Seeds default moods into Cloud Firestore if they do not already exist,
+  /// using [MoodRepository.getAllMoods()] mock data.
+  Future<void> seedDefaultMoodsToFirestore() async {
+    final defaultMoods = getAllMoods();
+    await _firestoreDataSource.seedMoods(defaultMoods);
+  }
+
+  /// Preserved static synchronous method returning existing mock mood data
+  /// for backward compatibility.
   static List<Mood> getAllMoods() {
     return [
       // 1. CHILL

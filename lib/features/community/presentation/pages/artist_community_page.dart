@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:viva/core/constants/colors.dart';
 import 'package:viva/core/constants/app_assets.dart';
 import 'package:viva/app/routes/app_routes.dart';
+import 'package:viva/features/authentication/presentation/providers/auth_provider.dart';
+import 'package:viva/shared/enums/auth_role.dart';
 import 'package:viva/features/artist_dashboard/data/models/artist_publishing_models.dart';
 import 'package:viva/features/listener_profile/presentation/widgets/profile_bottom_navigation.dart';
 import 'package:viva/features/listener_profile/presentation/pages/listener_profile_page.dart';
@@ -185,6 +188,53 @@ class _ArtistCommunityPageState extends State<ArtistCommunityPage> {
 
   @override
   Widget build(BuildContext context) {
+    final authProvider = context.watch<AuthProvider>();
+    final isArtist = authProvider.currentUser?.role == AuthRole.artist;
+
+    if (!isArtist) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(
+          backgroundColor: AppColors.background,
+          elevation: 0,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
+            onPressed: () => Navigator.pop(context),
+          ),
+          title: const Text(
+            'Access Restricted',
+            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          ),
+        ),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: const [
+                Icon(Icons.lock_outline, color: AppColors.primaryPink, size: 64),
+                SizedBox(height: 16),
+                Text(
+                  'Artist Community Management',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                SizedBox(height: 8),
+                Text(
+                  'This page is reserved for verified artist accounts to manage their communities.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: AppColors.secondaryText, fontSize: 14),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     final filteredDiscussions = _searchQuery.isEmpty
         ? _artistDiscussions
         : _artistDiscussions.where((d) =>

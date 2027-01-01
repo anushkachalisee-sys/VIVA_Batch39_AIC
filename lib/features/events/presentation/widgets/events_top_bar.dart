@@ -119,6 +119,23 @@ class EventsTopBar extends StatelessWidget {
               },
             ),
             const SizedBox(width: 8),
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: AppColors.searchBackground,
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.searchBorder),
+              ),
+              child: IconButton(
+                padding: EdgeInsets.zero,
+                icon: const Icon(Icons.bookmark_border_rounded, color: Colors.white, size: 18),
+                onPressed: () {
+                  Navigator.pushNamed(context, AppRoutes.savedEvents);
+                },
+              ),
+            ),
+            const SizedBox(width: 8),
             GestureDetector(
               onTap: () {
                 Navigator.pushReplacement(
@@ -208,6 +225,78 @@ class EventsSearchBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Renders an event cover image from a network URL or local asset with a
+/// consistent gradient/icon fallback.
+Widget buildEventCoverImage(
+  String imagePath, {
+  double? width,
+  double? height,
+  BoxFit fit = BoxFit.cover,
+  double fallbackIconSize = 36,
+}) {
+  final trimmed = imagePath.trim();
+  final isNetwork = trimmed.toLowerCase().startsWith('http://') ||
+      trimmed.toLowerCase().startsWith('https://');
+
+  Widget fallbackBuilder(BuildContext _, Object _, StackTrace? _) => Container(
+        width: width,
+        height: height,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xFF2D1952), Color(0xFF141126)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: Center(
+          child: Icon(
+            Icons.music_note,
+            color: Colors.white54,
+            size: fallbackIconSize,
+          ),
+        ),
+      );
+
+  if (trimmed.isEmpty) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Color(0xFF2D1952), Color(0xFF141126)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: Center(
+        child: Icon(
+          Icons.music_note,
+          color: Colors.white54,
+          size: fallbackIconSize,
+        ),
+      ),
+    );
+  }
+
+  if (isNetwork) {
+    return Image.network(
+      trimmed,
+      width: width,
+      height: height,
+      fit: fit,
+      errorBuilder: fallbackBuilder,
+    );
+  }
+
+  return Image.asset(
+    trimmed,
+    width: width,
+    height: height,
+    fit: fit,
+    errorBuilder: fallbackBuilder,
+  );
 }
 
 /// Shared bottom-navigation handler for Events screens.

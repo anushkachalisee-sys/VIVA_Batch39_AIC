@@ -67,13 +67,13 @@ class _UserLoginPageState extends State<UserLoginPage> {
           );
         } else {
           final currentRole = authProvider.currentUser?.role;
-          if (currentRole == AuthRole.artist) {
-            await AppNotifications.showSuccess('Welcome back to VIVA Studio!');
+          if (currentRole != AuthRole.listener) {
+            await authProvider.signOut();
             if (!mounted) return;
-            Navigator.pushNamedAndRemoveUntil(
-              context,
-              AppRoutes.artistVerification,
-              (route) => false,
+            await AppNotifications.showError(
+              currentRole == AuthRole.artist
+                  ? 'This account is registered as an Artist. Please log in on the Artist login page.'
+                  : 'Unable to verify listener account role. Please sign in again.',
             );
             return;
           }

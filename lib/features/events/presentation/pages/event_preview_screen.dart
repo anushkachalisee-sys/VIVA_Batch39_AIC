@@ -6,6 +6,7 @@ import 'package:viva/core/utils/app_notifications.dart';
 import 'package:viva/core/widgets/gradient_button.dart';
 import 'package:viva/features/events/data/models/event_model.dart';
 import 'package:viva/features/events/presentation/providers/artist_event_provider.dart';
+import 'package:viva/features/events/presentation/providers/event_provider.dart';
 
 /// Event Preview Screen for Artists (US38).
 /// Displays fan preview of the configured event with artwork, date badge,
@@ -448,13 +449,34 @@ class EventPreviewScreen extends StatelessWidget {
                               height: 48,
                               isLoading: provider.isSubmitting,
                               onPressed: () async {
-                                final publishedEvent = await provider.publishEvent();
+                                final publishedEvent =
+                                    await provider.publishEvent();
                                 if (!context.mounted) return;
+                                if (publishedEvent == null) {
+                                  await AppNotifications.showError(
+                                    provider.errorMessage ??
+                                        'Failed to publish event. Please try again.',
+                                  );
+                                  return;
+                                }
+                                try {
+                                  context
+                                      .read<EventProvider>()
+                                      .upsertPublishedEvent(publishedEvent);
+                                } on ProviderNotFoundException catch (_) {
+                                  // Widget tests may mount EventPreviewScreen without EventProvider.
+                                }
                                 await AppNotifications.showSuccess(
                                   '${publishedEvent.eventName} successfully published!',
                                 );
                                 if (!context.mounted) return;
-                                Navigator.popUntil(context, (route) => route.isFirst || route.settings.name == AppRoutes.artistLogin);
+                                Navigator.popUntil(
+                                  context,
+                                  (route) =>
+                                      route.isFirst ||
+                                      route.settings.name ==
+                                          AppRoutes.artistLogin,
+                                );
                               },
                             ),
                           ),

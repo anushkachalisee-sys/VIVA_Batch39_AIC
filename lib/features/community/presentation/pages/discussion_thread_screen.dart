@@ -20,6 +20,76 @@ class _DiscussionThreadScreenState extends State<DiscussionThreadScreen> {
   String? _replyingToParentId;
   String? _replyingToUsername;
   bool _showAllReplies = false;
+  bool _isSubmitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadReplies();
+    });
+  }
+
+  Future<void> _loadReplies() async {
+    if (!mounted) return;
+    try {
+      final provider = Provider.of<CommunityProvider>(context, listen: false);
+      await provider.loadRepliesForDiscussion(widget.discussion.discussionId);
+    } catch (_) {}
+  }
+
+  Future<void> _submitReply(String discussionId) async {
+    if (_isSubmitting) return;
+    final text = _replyController.text.trim();
+    if (text.isEmpty) return;
+
+    setState(() => _isSubmitting = true);
+    try {
+      final provider = Provider.of<CommunityProvider>(context, listen: false);
+      final success = await provider.addReply(
+        discussionId,
+        text,
+        parentReplyId: _replyingToParentId,
+      );
+
+      if (!mounted) return;
+
+      if (success) {
+        _replyController.clear();
+        setState(() {
+          _replyingToParentId = null;
+          _replyingToUsername = null;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Reply posted successfully!'),
+            backgroundColor: AppColors.cardBackground,
+            duration: Duration(seconds: 1),
+          ),
+        );
+      } else {
+        final errorMsg = provider.errorMessage ?? 'Failed to post reply.';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(errorMsg),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error: $e'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -434,36 +504,22 @@ class _DiscussionThreadScreenState extends State<DiscussionThreadScreen> {
                       ),
                       const SizedBox(width: 10),
                       GestureDetector(
-                        onTap: () {
-                          final text = _replyController.text.trim();
-                          if (text.isNotEmpty) {
-                            provider.addReply(
-                              discussion.discussionId,
-                              text,
-                              parentReplyId: _replyingToParentId,
-                            );
-                            _replyController.clear();
-                            setState(() {
-                              _replyingToParentId = null;
-                              _replyingToUsername = null;
-                            });
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Reply posted successfully!'),
-                                backgroundColor: AppColors.cardBackground,
-                                duration: Duration(seconds: 1),
-                              ),
-                            );
-                          }
-                        },
+                        onTap: _isSubmitting ? null : () => _submitReply(discussion.discussionId),
                         child: Container(
                           width: 40,
                           height: 40,
-                          decoration: const BoxDecoration(
-                            gradient: AppColors.primaryGradient,
+                          decoration: BoxDecoration(
+                            gradient: _isSubmitting ? null : AppColors.primaryGradient,
+                            color: _isSubmitting ? AppColors.secondaryText : null,
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(Icons.send, color: Colors.white, size: 18),
+                          child: _isSubmitting
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                )
+                              : const Icon(Icons.send, color: Colors.white, size: 18),
                         ),
                       ),
                     ],

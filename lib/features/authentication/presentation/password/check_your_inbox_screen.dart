@@ -102,9 +102,8 @@ class _CheckYourInboxScreenState extends State<CheckYourInboxScreen> {
     if (!mounted) return;
 
     if (isVerified) {
-      final effectiveRole =
-          authProvider.currentUser?.role ?? _getEffectiveRole();
-      String targetRoute = AppRoutes.artistVerification;
+      final effectiveRole = authProvider.currentUser?.role;
+      late final String targetRoute;
 
       if (effectiveRole == AuthRole.listener) {
         final musicPreferenceRepository =
@@ -128,6 +127,16 @@ class _CheckYourInboxScreenState extends State<CheckYourInboxScreen> {
           await AppNotifications.showError(e);
           return;
         }
+      } else if (effectiveRole == AuthRole.artist) {
+        targetRoute = AppRoutes.artistVerification;
+      } else {
+        setState(() {
+          _isCheckingVerification = false;
+        });
+        await AppNotifications.showError(
+          'Unable to determine account role. Please sign in again.',
+        );
+        return;
       }
 
       if (!mounted) return;
