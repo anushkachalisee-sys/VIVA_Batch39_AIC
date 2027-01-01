@@ -23,6 +23,9 @@ abstract class ArtistPostRemoteDataSource {
 
   /// Retrieves all posts created by the currently authenticated artist.
   Future<List<ArtistPostModel>> getPostsByCurrentArtist();
+
+  /// Deletes an existing artist post in Firestore.
+  Future<void> deletePost(String postId);
 }
 
 /// Cloud Firestore implementation of [ArtistPostRemoteDataSource].
@@ -170,5 +173,23 @@ class ArtistPostRemoteDataSourceImpl implements ArtistPostRemoteDataSource {
 
     posts.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return posts;
+  }
+
+  @override
+  Future<void> deletePost(String postId) async {
+    final currentUser = await _verifyArtistAuth();
+    final docRef = _postsCollection.doc(postId);
+    final docSnap = await docRef.get();
+
+    if (!docSnap.exists || docSnap.data() == null) {
+      throw const ServerFailure('Post to delete was not found in Firestore.');
+    }
+
+    final post = ArtistPostModel.fromFirestore(docSnap);
+    if (post.artistId != currentUser.uid) {
+      throw const AuthFailure('You can only delete your own posts.');
+    }
+
+    await docRef.delete();
   }
 }

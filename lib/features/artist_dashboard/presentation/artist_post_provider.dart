@@ -155,6 +155,27 @@ class ArtistPostProvider extends ChangeNotifier {
     }
   }
 
+  /// Deletes an existing post or announcement.
+  Future<bool> deletePost(String postId) async {
+    _setLoading(true);
+    _errorMessage = null;
+
+    try {
+      await repository.deletePost(postId);
+      _artistPosts.removeWhere((p) => p.postId == postId);
+      notifyListeners();
+      return true;
+    } on Failure catch (f) {
+      _errorMessage = f.message;
+      return false;
+    } catch (e) {
+      _errorMessage = 'Failed to delete post: ${e.toString()}';
+      return false;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
   void _setLoading(bool value) {
     _isLoading = value;
     notifyListeners();

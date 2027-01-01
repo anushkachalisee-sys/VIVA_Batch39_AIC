@@ -11,9 +11,13 @@ import 'package:viva/features/account_settings/presentation/screens/report_model
 import 'package:viva/features/account_settings/presentation/screens/report_success_screen.dart';
 import 'package:viva/features/account_settings/presentation/screens/settings_screen.dart';
 import 'package:viva/features/artist_dashboard/data/models/poll_model.dart';
+import 'package:viva/features/artist_dashboard/data/artist_post_model.dart';
 import 'package:viva/features/artist_dashboard/presentation/artist_fan_interactions_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/comment_reply_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/create_post_screen.dart';
+import 'package:viva/features/artist_dashboard/presentation/pages/artist_content_management_screen.dart';
+import 'package:viva/features/artist_dashboard/presentation/pages/edit_post_screen.dart';
+import 'package:viva/features/artist_dashboard/presentation/pages/edit_announcement_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/pages/artist_poll_results_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/pages/new_release_screen.dart';
 import 'package:viva/features/artist_dashboard/presentation/pages/poll_response_summary_screen.dart';
@@ -106,6 +110,9 @@ class AppRoutes {
   static const String artistViewProfile = '/artist-view-profile';
   static const String editProfile = '/edit-profile';
   static const String createPost = '/create-post';
+  static const String artistContentManagement = '/artist-content-management';
+  static const String editPost = '/artist-edit-post';
+  static const String editAnnouncement = '/artist-edit-announcement';
   static const String newRelease = '/artist-new-release';
   static const String projectUpdate = '/artist-project-update';
   static const String artistVerification = '/artist-verification';
@@ -253,6 +260,23 @@ class AppRoutes {
           return EditProfileScreen(isOnboarding: isOnboarding);
         },
         createPost: (context) => const CreatePostScreen(),
+        artistContentManagement: (context) => const ArtistContentManagementScreen(),
+        editPost: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final post = args is ArtistPostModel ? args : null;
+          if (post == null) {
+            return const Scaffold(body: Center(child: Text('Invalid post data')));
+          }
+          return EditPostScreen(post: post);
+        },
+        editAnnouncement: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final post = args is ArtistPostModel ? args : null;
+          if (post == null) {
+            return const Scaffold(body: Center(child: Text('Invalid announcement data')));
+          }
+          return EditAnnouncementScreen(announcement: post);
+        },
         newRelease: (context) => const NewReleaseScreen(),
         projectUpdate: (context) => const ProjectUpdateScreen(),
         artistVerification: (context) => const ArtistVerificationScreen(),

@@ -3,6 +3,7 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:viva/features/artist_dashboard/presentation/pages/artist_content_management_screen.dart';
 import 'package:viva/features/community/presentation/pages/community_feed_screen.dart';
 import 'package:viva/features/community_notifications/presentation/providers/community_notification_provider.dart';
 import 'package:viva/features/events/presentation/providers/event_provider.dart';
@@ -21,6 +22,7 @@ import 'features/account_settings/presentation/screens/report_content_screen.dar
 import 'features/account_settings/presentation/screens/report_details_screen.dart';
 import 'features/account_settings/presentation/screens/report_model.dart';
 import 'features/account_settings/presentation/screens/report_success_screen.dart';
+import 'features/artist_dashboard/presentation/artist_post_provider.dart';
 import 'features/artist_dashboard/presentation/pages/artist_poll_results_screen.dart';
 import 'features/artist_dashboard/presentation/pages/poll_response_summary_screen.dart';
 import 'features/artist_view_profile/domain/repositories/artist_view_profile_repository.dart';
@@ -54,6 +56,9 @@ void main() async {
       providers: [
         ChangeNotifierProvider<AuthProvider>.value(
           value: DependencyInjection.authProvider,
+        ),
+        ChangeNotifierProvider<ArtistPostProvider>.value(
+          value: DependencyInjection.artistPostProvider,
         ),
         Provider<MusicPreferenceRepository>.value(
           value: DependencyInjection.musicPreferenceRepository,
@@ -130,7 +135,7 @@ class VivaApp extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.dark,
       routes: AppRoutes.routes,
-      home: const FollowedArtistNotificationsScreen(),
+      home: const ArtistContentManagementScreen(),
     );
   }
 }
